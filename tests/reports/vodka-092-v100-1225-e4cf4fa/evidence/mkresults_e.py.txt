@@ -1,0 +1,404 @@
+#!/usr/bin/env python
+"""Assemble the redacted results package for task vodka-v100-20261227-e4cf4fa.
+
+Output: C:/v100-work-gpubvh/pkg/vodka-v100-20261227-e4cf4fa/
+  REPORT.md (copied from REPORT-e.md), summary.json, STATUS.json, build-info.json,
+  sha256.txt, artifact/, evidence/, logs/, screenshots/
+"""
+import datetime
+import gzip
+import hashlib
+import json
+import os
+import re
+import shutil
+
+from PIL import Image
+
+BASE = r'C:\v100-work-gpubvh'
+OUT = os.path.join(BASE, 'pkg', 'vodka-v100-20261227-e4cf4fa')
+ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+GRP = 'grp-e'
+TAGS = ['w0', 'r1', 'q1']
+G = 'E'
+TASK_ID = 'vodka-v100-20261227-e4cf4fa'
+
+KEY_PATTERNS = [
+    'private BVH GPU-resident BLAS build landed',
+    'private BVH GPU-resident TLAS snapshot landed',
+    'private BVH GPU-resident TLAS copy recorded',
+    'SSGI GPU-resident TLAS join and partial BVH query dispatched',
+    'private BVH GPU input receipt',
+    'private BVH input refused',
+    'private BVH exact instance snapshot landed',
+    'private BVH opaque geometry snapshot landed',
+    'native BVH SSGI exact diffuse trace receipts',
+    'native BVH SSGI query GPU readback',
+    'known_opaque_hits=',
+    'SSGI native BVH requested but no validated',
+    'mesh mixed PREP_FAST actual dispatch reduction',
+    'mesh grouped PREP_FAST actual dispatch reduction',
+    'mesh_emu/frame',
+    'freeze: frame',
+    'private BVH GPU resident BLAS builder unavailable',
+    'GPU-resident BVH join unavailable',
+]
+
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def redact(s):
+    s = s.replace('C:\\v100-work-gpubvh', '<work>').replace('C:/v100-work-gpubvh', '<work>')
+    s = s.replace('D:\\GTA6.CYBERLEEK', '<game>').replace('D:/GTA6.CYBERLEEK', '<game>')
+    s = s.replace('C:\\v100-caches', '<cache>').replace('C:/v100-caches', '<cache>')
+    s = s.replace('DESKTOP-07RSBUG', '<host>')
+    s = re.sub(r'G:\\\\?trade\\\\?[^,\r\n]*', '<third-party-process>', s)
+    s = re.sub(r'G:/trade/[^,\r\n]*', '<third-party-process>', s)
+    s = re.sub(r'\\\\\?\\\\[^\\\s]+', '<path>', s)
+    return s
+
+
+def w(path, text, binary=False):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if binary:
+        with open(path, 'wb') as f:
+            f.write(text)
+    else:
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+
+
+def cp(src, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(src, dst)
+
+
+def read(p):
+    return open(p, encoding='utf-8', errors='replace').read()
+
+
+def main():
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(OUT)
+
+    # ---------- artifact (metadata only) ----------
+    art = os.path.join(OUT, 'artifact', 'candidate-e4cf4fa')
+    cp(os.path.join(BASE, 'dl', 'e4cf4fa', 'candidate092.json'), os.path.join(art, 'candidate092.json'))
+    cp(os.path.join(BASE, 'grp-e', 'artifact', 'SHA256SUMS.txt'), os.path.join(art, 'SHA256SUMS.txt'))
+    cp(os.path.join(BASE, 'grp-e', 'artifact', 'BUILD-ID.txt'), os.path.join(art, 'BUILD-ID.txt'))
+    w(os.path.join(art, 'DOWNLOAD.txt'),
+      'repo: cgz12345/vodka-legacy\n'
+      'workflow run: 52004576400\n'
+      'artifact id: 17935152901\n'
+      'artifact url: https://github.com/cgz12345/vodka-legacy/actions/runs/52004576400/artifacts/17935152901\n'
+      'download: gh api -H "Accept: application/vnd.github+json" repos/cgz12345/vodka-legacy/actions/artifacts/17935152901/zip\n'
+      'archive bytes: 59888960\n'
+      'archive sha256: 5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb (= task artifact_sha256)\n'
+      'inner package: vodka-win64.zip bytes 59992150 sha256 634348c0e2139be25fb6877929fae952004034afefe4ee46dca038441767155b (= SHA256SUMS.txt)\n'
+      'note: archive/inner zip/EXE/DLL/runtime installers are NOT committed to results; only these metadata files.\n')
+
+    cand = json.load(open(os.path.join(BASE, 'dl', 'e4cf4fa', 'candidate092.json'), encoding='utf-8'))
+    build_info = {
+        'candidate': {
+            'branch': 'vodka-dev',
+            'wrapper_commit': 'e4cf4faa2781cb2168f7293c3413892a349ac51a',
+            'source_tree': cand.get('source_tree'),
+            'artifact_id': 17935152901,
+            'artifact_url': 'https://github.com/cgz12345/vodka-legacy/actions/runs/52004576400/artifacts/17935152901',
+            'run_id': 52004576400,
+            'artifact_zip_bytes': 59888960,
+            'artifact_sha256': '5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb',
+            'zip_name': 'vodka-win64.zip',
+            'zip_bytes': 59992150,
+            'zip_sha256': '634348c0e2139be25fb6877929fae952004034afefe4ee46dca038441767155b',
+            'shader_replace_files': sum(len(f) for _r, _d, f in os.walk(os.path.join(BASE, GRP, 'play', 'shader-replace'))),
+            'source_commit': cand.get('source_commit'),
+            'upstream_commit': cand.get('upstream_commit'),
+            'base_source_tree': cand.get('base_source_tree'),
+            'composite_tree': cand.get('composite_tree'),
+            'hardware_test_base': cand.get('hardware_test_base'),
+            'hardware_test_wrapper': cand.get('hardware_test_wrapper'),
+            'maintenance_stage': cand.get('maintenance_stage'),
+            'production_ready': cand.get('production_ready'),
+            'candidate': cand.get('candidate'),
+            'compact_experiment': cand.get('compact_experiment'),
+            'shader_cache_identity': cand.get('shader_cache_identity'),
+            'post_patches_count': len(cand.get('post_patches') or []),
+            'build_id': read(os.path.join(BASE, GRP, 'artifact', 'BUILD-ID.txt')).strip(),
+            'vodka_exe_bytes': os.path.getsize(os.path.join(BASE, GRP, 'play', 'vodka.exe')),
+            'vodka_exe_sha256': sha256(os.path.join(BASE, GRP, 'play', 'vodka.exe')),
+            'launcher_bytes': os.path.getsize(os.path.join(BASE, GRP, 'play', 'vodka-launcher.exe')),
+            'launcher_sha256': sha256(os.path.join(BASE, GRP, 'play', 'vodka-launcher.exe')),
+        },
+        'install': {
+            'root': '<work>/grp-e',
+            'cache_junction': 'grp-e/cache -> <cache>/gpubvh-e (new empty dir; warm after w0)',
+            'runs': '<work>/grp-e/runs/<tag>/data (copy of test-1225/shared/data-master)',
+            'runtimes': 'package scripts/get-runtimes.ps1 (Agility 1.620.2, DLSS 310.9.16, Streamline 2.14.16, MFG 1.7.3, FSR 2.4.0, XeSS 3.0.2, SDL3 3.4.20)',
+            'env': read(os.path.join(BASE, GRP, 'runs', 'r1', 'env.txt')).split('argv=')[0].split('\n')[1:4],
+        },
+        'baseline': {
+            'task': 'vodka-v100-20261227-cf322eb',
+            'results_path': 'workbuddy/results/vodka-v100-20261227-cf322eb/',
+            'A_official_092a_fps': 19.89,
+            'B_candidate_defaults_fps': 20.0,
+            'C_candidate_gpu_bvh_fps': 15.61,
+            'note': 'A/B not rerun (task rule: reuse prior report); same machine/route, concurrent third-party GPU workload present then and now.',
+        },
+    }
+    w(os.path.join(OUT, 'build-info.json'), json.dumps(build_info, indent=2, ensure_ascii=False))
+
+    # ---------- logs ----------
+    key_lines = []
+    runs_summary = {}
+    for tag in TAGS:
+        src = os.path.join(BASE, GRP, 'runs', tag)
+        dst = os.path.join(OUT, 'logs', f'{G}-{tag}')
+        os.makedirs(dst, exist_ok=True)
+        for name in ('env.txt', 'out.txt'):
+            p = os.path.join(src, name)
+            if os.path.exists(p):
+                w(os.path.join(dst, name), redact(read(p)))
+        for name in ('timeline.json', 'analysis.json'):
+            p = os.path.join(BASE, GRP, 'logs', f'{tag}-{name}')
+            if os.path.exists(p):
+                cp(p, os.path.join(dst, name))
+        rl = os.path.join(BASE, 'logs', f'{G}-{tag}-run.log')
+        if os.path.exists(rl):
+            w(os.path.join(dst, 'run.log'), redact(read(rl)))
+        gp = os.path.join(src, 'gpu-procs.txt')
+        if os.path.exists(gp):
+            w(os.path.join(dst, 'gpu-procs-redacted.txt'), redact(read(gp)))
+        gc = os.path.join(src, 'gpu.csv')
+        if os.path.exists(gc):
+            cp(gc, os.path.join(dst, 'gpu.csv'))
+        bc = os.path.join(src, 'bench.cpu.csv')
+        if os.path.exists(bc):
+            w(os.path.join(dst, 'bench.cpu.csv.gz'), gzip.compress(open(bc, 'rb').read(), 9), binary=True)
+        # full larp log: strip ANSI + redact, keep .gz and plain
+        ep = os.path.join(src, 'err.txt')
+        if os.path.exists(ep):
+            raw = read(ep)
+            txt = redact(ANSI.sub('', raw))
+            w(os.path.join(dst, 'larp.log'), txt)
+            w(os.path.join(dst, 'larp.log.gz'), gzip.compress(txt.encode('utf-8'), 9), binary=True)
+            lines = txt.splitlines()
+            key_lines.append(f'===== {G}-{tag} ({len(lines)} lines) =====')
+            for pat in KEY_PATTERNS:
+                hits = [l for l in lines if pat in l]
+                if hits:
+                    key_lines.append(f'-- {pat}  x{len(hits)}')
+                    for l in hits[:2] + ([hits[-1]] if len(hits) > 2 else []):
+                        key_lines.append('   ' + l[:420])
+                else:
+                    key_lines.append(f'-- {pat}  x0')
+        # in-window rows of bench.csv (small, per-frame columns + CPU columns)
+        an = json.load(open(os.path.join(BASE, GRP, 'logs', f'{tag}-analysis.json'), encoding='utf-8'))
+        win = an['window']
+        a, b = win['start_s'] * 1e6, win['end_s'] * 1e6
+        rows = open(os.path.join(src, 'bench.csv'), encoding='utf-8', errors='replace').read().splitlines()
+        hdr = rows[0]
+        sel = [hdr]
+        for r in rows[1:]:
+            c = r.split(',', 1)[0]
+            try:
+                v = int(c)
+            except ValueError:
+                continue
+            if a <= v <= b:
+                sel.append(r)
+        w(os.path.join(dst, 'bench-window.csv'), '\n'.join(sel) + '\n')
+        # summary entry
+        f = an['frames']
+        tl = an['timeline']
+        ev = {k: v.get('count') for k, v in an['evidence'].items() if isinstance(v, dict)}
+        runs_summary[f'{G}-{tag}'] = {
+            'group': 'E', 'tag': tag, 'label': tl.get('label'), 'build_id': tl.get('build_id'),
+            'role': {'w0': 'warm-cache consistency short run (30+20 s, cold cache first)',
+                     'r1': 'official 60 s measurement (warm cache, --focus)',
+                     'q1': 'optional short diagnostic LARP_TITLE_BVH_QUERY_STATS=1 (30+15 s, not part of timing)'}[tag],
+            'warmup_s': tl.get('warmup'), 'measure_s': tl.get('measure'),
+            'returncode': tl.get('returncode'), 'launch_time': tl.get('launch_time'),
+            'title_seconds': tl.get('title_seconds'), 'world_seconds': tl.get('world_seconds'),
+            'world_elapsed_us': tl.get('world_elapsed_us'), 'close_seconds': tl.get('close_seconds'),
+            'total_seconds': tl.get('total_seconds'),
+            'window_seconds': round(f['span_s'], 2), 'frames': f['n'],
+            'fps_inverse_mean': f['fps_inverse_mean'], 'fps_count_over_span': f['fps_count_over_span'],
+            'fps_1pct_low': f['fps_1pct_low'], 'slowest_1pct_n': f.get('slowest_1pct_n'),
+            'slowest_1pct_mean_ms': f['slowest_1pct_mean_ms'],
+            'median_ms': f['median_ms'], 'min_ms': f['min_ms'], 'p95_ms': f['p95_ms'],
+            'p99_ms': f['p99_ms'], 'max_ms': f['max_ms'],
+            'frames_ge_50ms': f['ge50ms'], 'frames_ge_100ms': f['ge100ms'], 'frames_ge_200ms': f['ge200ms'],
+            'vram_local_mib': {'median': an['vram_mib']['local_median'], 'max': an['vram_mib']['local_max']},
+            'presents': an['presents'],
+            'mesh_prep_window': an['mesh_prep_window'],
+            'card_window_lines': len(an.get('card_window_lines', [])),
+            'evidence': ev,
+        }
+    w(os.path.join(OUT, 'evidence', 'key-lines.txt'), '\n'.join(key_lines) + '\n')
+
+    # ---------- screenshots ----------
+    shots = os.path.join(OUT, 'screenshots')
+    os.makedirs(shots, exist_ok=True)
+    for name in ('world-entry.jpg', 'measure-mid.jpg'):
+        p = os.path.join(BASE, GRP, 'runs', 'r1', 'desktop', name)
+        if os.path.exists(p):
+            im = Image.open(p).convert('RGB')
+            if im.width > 1600:
+                im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
+            im.save(os.path.join(shots, 'r1-' + name), quality=80)
+    w(os.path.join(shots, 'README.md'),
+      '# Screenshots\n\n'
+      '- `r1-world-entry.jpg` — desktop window grab of the game window (1707x960 -> resized 1600 wide) shortly after entering the world (+10 s) in run E-r1.\n'
+      '- `r1-measure-mid.jpg` — desktop window grab near the middle of the 60 s measurement window in run E-r1.\n\n'
+      'Both show the porch-bench base viewpoint (character on bench, cabin facade, CLOSED sign). '
+      'The scripted move/look route was NOT run for this task, so the task visual_targets (bed glow, '
+      'window sill bright spots, building brightness while turning, wet reflection, black ground) are not '
+      'covered by these two frames. See REPORT.md section 5/6.\n')
+
+    # ---------- evidence scripts ----------
+    for name in ('deploy4.py', 'run4.py', 'patch_run4.py', 'analyze3.py', 'mkresults_e.py'):
+        p = os.path.join(BASE, name)
+        if os.path.exists(p):
+            cp(p, os.path.join(OUT, 'evidence', name + '.txt'))
+    gl = os.path.join(BASE, GRP, 'logs', 'get-runtimes.log')
+    if os.path.exists(gl):
+        cp(gl, os.path.join(OUT, 'logs', 'get-runtimes.log'))
+
+    # ---------- summary.json ----------
+    limitations = [
+        'Third-party user GPU compute process present during all runs (redacted as <third-party-process>, pile ~534 MiB, util 99-100%); left untouched. Baseline cf322eb was measured under the same concurrent load, so comparison is valid, but absolute frame times should be re-checked on an idle GPU.',
+        'w0 title/account prompt spend: run w0 (no --focus) stayed ~6.5 min at the title account prompt until the tester focused the window and sent keys; this is a test-driver input/focus issue, not a candidate hang/crash. w0 world-entry time is therefore not used for startup comparisons; r1/q1 with --focus entered in ~37 s.',
+        'Only one official 60 s measurement run (task min_runs=1, preferred_runs=1); w0 and q1 are short consistency/diagnostic runs.',
+        'Task C_env sets LARP_CARD_TIMES=0 (old C used 1), so no per-frame card time lines exist; task C_env adds LARP_PRIVATE_BVH_GPU_LOCALITY=1. Performance recovery vs old C cannot be attributed to a single switch, and it is not caused by GPU BVH compute (BLAS never landed).',
+        'LARP_TITLE_BVH_QUERY_STATS=1 was used only in q1 (not part of timing); still no known_opaque_hits / query GPU readback.',
+        'Screenshots cover only the porch-bench base viewpoint; the scripted move/look route was not run, so visual_targets are not covered.',
+        'w0 produced one WARN larp_gpu::stall::freeze line: frame 21379 took 2507 ms (longest waits ~101 ms each, during world-entry / first TLAS copy recording); no freeze lines in r1 or q1, session continued normally and exited rc=0.',
+        'DRED/GPU_TIMING disabled per task; original title BVH builder not forced; NoMesh configuration unchanged.',
+    ]
+    summary = {
+        'schema': 1,
+        'id': TASK_ID,
+        'kind': 'vodka_v100_benchmark',
+        'candidate': build_info['candidate'],
+        'baseline': build_info['baseline'],
+        'host': {
+            'gpu': 'NVIDIA Tesla V100-SXM2-16GB (LARP_ADAPTER=V100, no native mesh shaders)',
+            'resolution': '1920x1080', 'upscaler': 'XeSS Balanced', 'frame_generation': 'off',
+            'display_mode': 'borderless', 'window_grab': '1707x960', 'language': 'zh-CN', 'log': 'info',
+            'bench_cpu_columns': True, 'dred': False, 'gpu_timing': False,
+            'concurrent_third_party_gpu_compute': 'present throughout, redacted, untouched',
+        },
+        'runs': runs_summary,
+        'verdict': {
+            'group_C_live_input': 'E-w0/E-r1/E-q1 all entered the 3D world and exited rc=0 with 0 ERROR/panic/device-removed/DRED/GPU_TIMING. Official E-r1 60 s window: 20.09 fps, 1% low 19.02, P50 49.77 ms, P99 52.01 ms, max 53.78 ms, 0 frames >=100 ms, VRAM local median 6675.1 MiB / max 6715.5 MiB. This matches the old A/B baseline (19.89 / 20.00 fps) and is +28.7% vs old C (15.61 fps), but the proof gate is NOT met.',
+            'proof_gate': 'unproved',
+            'proof_detail': 'BLAS build landed 0/0/0; TLAS join+partial BVH query dispatched 0/0/0; query GPU readback 0/0/0; known_opaque_hits 0/0/0; scene_ready always 0 (diffuse receipt lines 8/17/7). Only partial GPU-resident TLAS copy recorded (w0 2, q1 15, r1 0) and opaque geometry snapshot landed (w0 1: 2609 tris; q1 1: 454 tris; r1 0). GPU input refused 16/17/13 (UnprovedPiece 11/11/10, PlanRefused 9/10/9; piece rejected OutsideUsedSpan 11/11/10).',
+            'release_recommendation': 'do not release on this evidence',
+        },
+        'limitations': limitations,
+        'notes': 'REPORT.md is the authoritative write-up. Same report and redacted logs also pushed to vodka-dev branch tests/reports/vodka-092-v100-1225-e4cf4fa/. No main-branch change, no release/tag, no Codex.',
+    }
+    w(os.path.join(OUT, 'summary.json'), json.dumps(summary, indent=2, ensure_ascii=False))
+
+    # ---------- REPORT.md ----------
+    cp(os.path.join(BASE, 'REPORT-e.md'), os.path.join(OUT, 'REPORT.md'))
+
+    # ---------- STATUS.json ----------
+    now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    r1 = runs_summary['E-r1']
+    status = {
+        'schema': 1,
+        'id': TASK_ID,
+        'task_id': TASK_ID,
+        'kind': 'vodka_v100_benchmark',
+        'status': 'complete',
+        'timestamp': now,
+        'claimed_at': '2026-12-26T21:47:00Z',
+        'completed_at': now,
+        'candidate': {
+            'branch': 'vodka-dev',
+            'wrapper_commit': 'e4cf4faa2781cb2168f7293c3413892a349ac51a',
+            'source_tree': '9f213af65af9e90b7b4e22a9a4bdb2433ffeb2a6',
+            'artifact_id': 17935152901,
+            'artifact_sha256': '5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb',
+            'build_id': '54300479dd1b-20261226204403',
+            'zip_sha256': '634348c0e2139be25fb6877929fae952004034afefe4ee46dca038441767155b',
+            'candidate_json_source_tree_matches': True,
+        },
+        'tester': 'WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)',
+        'local_workdir': 'C:/v100-work-gpubvh',
+        'report_path': f'workbuddy/results/{TASK_ID}/REPORT.md',
+        'summary_path': f'workbuddy/results/{TASK_ID}/summary.json',
+        'groups': {
+            'E': {
+                'label': 'candidate e4cf4fa C live-input GPU BVH (BUILD-ID 54300479dd1b-20261226204403)',
+                'env': 'task C_env (LARP_RT=off, LARP_RT_MISS=1, LARP_PRIVATE_BVH_SSGI/GPU_INPUT/GPU_RESIDENT/GPU_BLAS=1, LARP_TITLE_BVH_SSGI=0, LARP_TITLE_BVH_BUILD_PROBE=0, LARP_D3D12_DRED=0, LARP_CARD_TIMES=0, LARP_PRIVATE_BVH_GPU_LOCALITY=1)',
+                'official_run': 'r1', 'extra_runs': ['w0', 'q1'],
+            }
+        },
+        'metrics': {
+            'r1_official_60s': {k: r1[k] for k in ('fps_inverse_mean', 'fps_count_over_span', 'fps_1pct_low', 'slowest_1pct_mean_ms',
+                                                   'median_ms', 'p95_ms', 'p99_ms', 'max_ms', 'frames_ge_50ms',
+                                                   'frames_ge_100ms', 'frames_ge_200ms', 'frames', 'window_seconds',
+                                                   'vram_local_mib', 'world_seconds', 'title_seconds', 'total_seconds',
+                                                   'returncode')},
+            'w0_short_20s': {k: runs_summary['E-w0'][k] for k in ('fps_inverse_mean', 'fps_1pct_low', 'median_ms', 'p99_ms',
+                                                                   'max_ms', 'frames_ge_50ms', 'frames_ge_100ms', 'frames', 'window_seconds', 'returncode')},
+            'q1_diagnostic_15s': {k: runs_summary['E-q1'][k] for k in ('fps_inverse_mean', 'fps_1pct_low', 'median_ms', 'p99_ms',
+                                                                       'max_ms', 'frames', 'window_seconds', 'returncode')},
+            'mesh_prep_r1_window': {
+                'mesh_lines': r1['mesh_prep_window']['mesh_lines'],
+                'mesh': r1['mesh_prep_window']['mesh'],
+            },
+            'errors': {'ERROR': 0, 'panicked': 0, 'device_removed': 0, 'DRED': 0, 'GPU_TIMING': 0,
+                       'w0_freeze_warn': 1, 'r1_freeze_warn': 0, 'q1_freeze_warn': 0},
+            'evidence_counts': {'E-w0': runs_summary['E-w0']['evidence'], 'E-r1': runs_summary['E-r1']['evidence'],
+                                'E-q1': runs_summary['E-q1']['evidence']},
+            'baseline_compare': {'prior_ffps_A': 19.89, 'prior_ffps_B': 20.0, 'prior_ffps_C': 15.61,
+                                 'delta_fps_vs_prior_C_pct': 28.7, 'note': 'comparison valid under same concurrent load; attribution not singular (CARD_TIMES 1->0, GPU_LOCALITY=1, per-frame TLAS snapshot/copy logging zero in r1)'},
+        },
+        'conclusion': 'complete; C group live-input e4cf4fa performs at baseline (20.09 fps, 1% low 19.02, P99 52.01 ms, 0 frames >=100 ms) and is clean (rc=0, no errors), but the BVH proof gate is unproved: 0 landed GPU BLAS, 0 join/query dispatches, 0 GPU readbacks, 0 known_opaque_hits, scene_ready always 0; GPU input still refused as UnprovedPiece/PlanRefused (OutsideUsedSpan). Not a success; do not release.',
+        'proof_gate': {
+            'actual_gpu_blas_landed': False,
+            'gpu_resident_tlas_landed': 'partial only (w0 2 copies, q1 15 snapshots+15 copies with QUERY_STATS=1; r1 0; partial opaque snapshot 2609 tris w0 / 454 tris q1)',
+            'ssgi_exact_diffuse_trace_or_query_dispatched': False,
+            'positive_known_opaque_hit_count': 0,
+            'verdict': 'unproved',
+        },
+        'blocking_reason': None,
+        'crashes_or_hangs': 'none; all 3 runs rc=0. w0 had one 2507 ms freeze WARN at world entry/first TLAS copy (frame 21379); w0 title account prompt wait was a tester focus/input issue, not a candidate hang.',
+        'visual': {
+            'coverage': ['porch bench base viewpoint (r1 two window grabs)'],
+            'not_reached': ['bed glow', 'window sill bright spots', 'building brightness while turning', 'wet reflection', 'black ground (scripted move/look route not run)'],
+            'path': f'workbuddy/results/{TASK_ID}/screenshots/',
+        },
+        'disclosure': 'Third-party user GPU compute process was present during all runs (redacted, ~534 MiB, util 99-100%); it was neither touched nor interrupted. Baseline cf322eb also had this concurrent load.',
+        'limitations': limitations,
+        'notes': 'Task rules honored: no DRED/GPU_TIMING, original title BVH builder not forced, NoMesh configuration preserved, no repeated C retries after unproved BLAS. Report/logs also pushed to vodka-dev branch tests/reports/vodka-092-v100-1225-e4cf4fa/. No main/release/tag changes, no Codex.',
+    }
+    w(os.path.join(OUT, 'STATUS.json'), json.dumps(status, indent=2, ensure_ascii=False))
+
+    # ---------- sha256.txt ----------
+    rows = []
+    for root, _dirs, files in os.walk(OUT):
+        for fn in sorted(files):
+            p = os.path.join(root, fn)
+            rel = os.path.relpath(p, OUT).replace('\\', '/')
+            if rel == 'sha256.txt':
+                continue
+            rows.append(f'{sha256(p)}  {rel}')
+    w(os.path.join(OUT, 'sha256.txt'), '\n'.join(rows) + '\n')
+    print('files', len(rows))
+    print('size MB', round(sum(os.path.getsize(os.path.join(r, f)) for r, _d, fs in os.walk(OUT) for f in fs) / 1e6, 2))
+
+
+if __name__ == '__main__':
+    main()

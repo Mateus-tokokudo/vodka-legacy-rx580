@@ -1,0 +1,51 @@
+src = open(r'C:\v100-work-gpubvh\run3.py', encoding='utf-8').read()
+s = src
+s = s.replace('''"""Run one warm/measure session of the three-group V100 comparison.''',
+              '''"""Run one warm/measure session of the e4cf4fa C-group V100 test (group E).''')
+s = s.replace('''C_ENV = {
+    'LARP_PRIVATE_BVH_SSGI': '1',
+    'LARP_PRIVATE_BVH_GPU_INPUT': '1',
+    'LARP_PRIVATE_BVH_GPU_RESIDENT': '1',
+    'LARP_PRIVATE_BVH_GPU_BLAS': '1',
+    'LARP_TITLE_BVH_SSGI': '0',
+    'LARP_TITLE_BVH_BUILD_PROBE': '0',
+    'LARP_D3D12_DRED': '0',
+    'LARP_CARD_TIMES': '1',
+}''', '''C_ENV = {
+    'LARP_PRIVATE_BVH_SSGI': '1',
+    'LARP_PRIVATE_BVH_GPU_INPUT': '1',
+    'LARP_PRIVATE_BVH_GPU_RESIDENT': '1',
+    'LARP_PRIVATE_BVH_GPU_BLAS': '1',
+    'LARP_TITLE_BVH_SSGI': '0',
+    'LARP_TITLE_BVH_BUILD_PROBE': '0',
+    'LARP_D3D12_DRED': '0',
+    'LARP_CARD_TIMES': '1',
+}
+
+# e4cf4fa task C_env (live-input candidate GPU BVH)
+E_ENV = {
+    'LARP_RT': 'off',
+    'LARP_RT_MISS': '1',
+    'LARP_PRIVATE_BVH_SSGI': '1',
+    'LARP_PRIVATE_BVH_GPU_INPUT': '1',
+    'LARP_PRIVATE_BVH_GPU_RESIDENT': '1',
+    'LARP_PRIVATE_BVH_GPU_BLAS': '1',
+    'LARP_TITLE_BVH_SSGI': '0',
+    'LARP_TITLE_BVH_BUILD_PROBE': '0',
+    'LARP_D3D12_DRED': '0',
+    'LARP_CARD_TIMES': '0',
+    'LARP_PRIVATE_BVH_GPU_LOCALITY': '1',
+}''')
+s = s.replace('''    'C': {'root': 'grp-c', 'label': 'candidate cf322eb + Private BVH GPU build/resident join + CARD_TIMES'},
+}''', '''    'C': {'root': 'grp-c', 'label': 'candidate cf322eb + Private BVH GPU build/resident join + CARD_TIMES'},
+    'E': {'root': 'grp-e', 'label': 'candidate e4cf4fa C live-input GPU BVH (BUILD-ID 54300479dd1b-20261226204403)'},
+}''')
+s = s.replace("ap.add_argument('--group', required=True, choices=['A', 'B', 'C'])",
+              "ap.add_argument('--group', required=True, choices=['A', 'B', 'C', 'E'])")
+s = s.replace('''    if args.group == 'C':
+        env.update(C_ENV)''', '''    if args.group == 'C':
+        env.update(C_ENV)
+    if args.group == 'E':
+        env.update(E_ENV)''')
+open(r'C:\v100-work-gpubvh\run4.py', 'w', encoding='utf-8', newline='\n').write(s)
+print('written run4.py')

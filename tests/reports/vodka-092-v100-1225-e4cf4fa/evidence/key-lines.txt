@@ -1,0 +1,116 @@
+===== E-w0 (1257 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x0
+-- private BVH GPU-resident TLAS copy recorded  x2
+   2026-12-26T21:53:16.647231Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=21381 count=1779 total=1
+   2026-12-26T21:53:16.648391Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=21381 count=652 total=2
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x20
+   2026-12-26T21:53:14.083907Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=1
+   2026-12-26T21:53:14.083939Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=2
+   2026-12-26T21:54:02.970828Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=64
+-- private BVH input refused  x16
+   2026-12-26T21:53:14.083941Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=1 gpu_requested=true
+   2026-12-26T21:53:14.083967Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=2 gpu_requested=true
+   2026-12-26T21:54:09.643108Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=true count=2048 gpu_requested=true
+-- private BVH exact instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x1
+   2026-12-26T21:53:14.646361Z  INFO larp_gpu::bvh: private BVH opaque geometry snapshot landed; partial scene only generation=6 triangles=2609 selected_triangles=2609
+-- native BVH SSGI exact diffuse trace receipts  x8
+   2026-12-26T21:53:23.919277Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=35 bound_without_proved_scene=85 scene_ready=0
+   2026-12-26T21:53:31.691921Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=54 bound_without_proved_scene=66 scene_ready=0
+   2026-12-26T21:54:07.248170Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=87 bound_without_proved_scene=33 scene_ready=0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x1
+   2026-12-26T21:53:16.643482Z  WARN larp_gpu::ambient: SSGI native BVH requested but no validated game scene snapshot yet; ordinary screen PSO, BVH requests skipped
+-- mesh mixed PREP_FAST actual dispatch reduction  x11
+   2026-12-26T21:53:16.621126Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=29.77777777777778 saved_dispatches_per_frame=110.94444444444444
+   2026-12-26T21:53:21.807498Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7588.5625 saved_dispatches_per_frame=26943.0
+   2026-12-26T21:54:08.255891Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=4968.0952380952385 saved_dispatches_per_frame=17739.04761904762
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh_emu/frame  x11
+   2026-12-26T21:53:16.621127Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=13 (batch 12, imm 0), indirect=141 (batch 141, imm 0), flushes=4 (avg_batch=39.4, arena_ovf=1), hwm_seen=23 (gt1k=0, max=1020), shadow_skip=0, direct_groups=143, direct_Mverts=0.05, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers=3, imm_scoped=0, im
+   2026-12-26T21:53:21.807499Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=6715 (batch 6193, imm 522), indirect=34851 (batch 34589, imm 262), flushes=1923 (avg_batch=21.2, arena_ovf=57), hwm_seen=251 (gt1k=3, max=1083), shadow_skip=0, direct_groups=36910, direct_Mverts=14.17, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers
+   2026-12-26T21:54:08.255893Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=5398 (batch 4828, imm 570), indirect=23173 (batch 22782, imm 391), flushes=1281 (avg_batch=21.6, arena_ovf=59), hwm_seen=375 (gt1k=3, max=1083), shadow_skip=0, direct_groups=31470, direct_Mverts=12.08, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers
+-- freeze: frame  x1
+   2026-12-26T21:53:16.626766Z  WARN larp_gpu::stall::freeze: freeze: frame 21379 took 2507 ms; longest waits: ThinWait 101 ms (thread 36780 ""), PipelineMake 101 ms (thread 35268 "larp-list-4"), PipelineWait 101 ms (thread 2324 "larp-list-2"), PipelineMake 101 ms (thread 34076 "larp-list-1"), PipelineWait 101 ms (thread 39320 "larp-list-0"), PipelineWait 101 ms (thread 35268 "larp-list-4"), PipelineMake 101 ms (thread 
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== E-r1 (938 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x0
+-- private BVH GPU-resident TLAS copy recorded  x0
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x21
+   2026-12-26T21:55:32.435177Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=1
+   2026-12-26T21:55:32.435216Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=2
+   2026-12-26T21:56:05.111055Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=PlanRefused count=32
+-- private BVH input refused  x17
+   2026-12-26T21:55:32.435218Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=1 gpu_requested=true
+   2026-12-26T21:55:32.435252Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=2 gpu_requested=true
+   2026-12-26T21:57:16.277894Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=true count=4096 gpu_requested=true
+-- private BVH exact instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x0
+-- native BVH SSGI exact diffuse trace receipts  x17
+   2026-12-26T21:55:42.821987Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=26 bound_without_proved_scene=94 scene_ready=0
+   2026-12-26T21:55:48.670159Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=23 bound_without_proved_scene=97 scene_ready=0
+   2026-12-26T21:57:18.032099Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=67 bound_without_proved_scene=53 scene_ready=0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x1
+   2026-12-26T21:55:33.749976Z  WARN larp_gpu::ambient: SSGI native BVH requested but no validated game scene snapshot yet; ordinary screen PSO, BVH requests skipped
+-- mesh mixed PREP_FAST actual dispatch reduction  x21
+   2026-12-26T21:55:36.058120Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=4378.823529411765 saved_dispatches_per_frame=15559.529411764706
+   2026-12-26T21:55:41.231981Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=6158.111111111111 saved_dispatches_per_frame=21843.333333333332
+   2026-12-26T21:57:19.098602Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5202.05 saved_dispatches_per_frame=18660.35
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh_emu/frame  x22
+   2026-12-26T21:55:30.420659Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=0 (batch 0, imm 0), indirect=0 (batch 0, imm 0), flushes=0 (avg_batch=1.0, arena_ovf=0), hwm_seen=0 (gt1k=0, max=0), shadow_skip=0, direct_groups=7, direct_Mverts=0.00, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers=0, imm_scoped=0, imm_global=0, p
+   2026-12-26T21:55:36.058121Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=4479 (batch 3984, imm 495), indirect=20153 (batch 19980, imm 173), flushes=1129 (avg_batch=21.2, arena_ovf=36), hwm_seen=254 (gt1k=3, max=1082), shadow_skip=0, direct_groups=23753, direct_Mverts=9.12, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers=
+   2026-12-26T21:57:19.098603Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=5502 (batch 4924, imm 578), indirect=24340 (batch 23941, imm 399), flushes=1292 (avg_batch=22.3, arena_ovf=70), hwm_seen=378 (gt1k=3, max=1082), shadow_skip=0, direct_groups=31056, direct_Mverts=11.93, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers
+-- freeze: frame  x0
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== E-q1 (797 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x15
+   2026-12-26T21:58:41.717390Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=1492 generation=407 total=1
+   2026-12-26T21:58:41.717403Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=1492 generation=408 total=2
+   2026-12-26T21:59:06.773736Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=2005 generation=1440 total=1024
+-- private BVH GPU-resident TLAS copy recorded  x15
+   2026-12-26T21:58:38.852916Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1434 count=1960 total=1
+   2026-12-26T21:58:38.853231Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1434 count=743 total=2
+   2026-12-26T21:59:03.874112Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1947 count=747 total=1024
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x19
+   2026-12-26T21:58:28.445915Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=1
+   2026-12-26T21:58:28.445952Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=2
+   2026-12-26T21:59:02.251596Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=PlanRefused count=16
+-- private BVH input refused  x13
+   2026-12-26T21:58:28.445954Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=1 gpu_requested=true
+   2026-12-26T21:58:28.446004Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=2 gpu_requested=true
+   2026-12-26T21:58:36.317130Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=true count=256 gpu_requested=true
+-- private BVH exact instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x1
+   2026-12-26T21:58:38.808256Z  INFO larp_gpu::bvh: private BVH opaque geometry snapshot landed; partial scene only generation=284 triangles=454 selected_triangles=454
+-- native BVH SSGI exact diffuse trace receipts  x7
+   2026-12-26T21:58:38.840724Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=37 bound_without_proved_scene=83 scene_ready=0
+   2026-12-26T21:58:44.651000Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=17 bound_without_proved_scene=103 scene_ready=0
+   2026-12-26T21:59:14.142653Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=95 bound_without_proved_scene=25 scene_ready=0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x1
+   2026-12-26T21:58:29.799088Z  WARN larp_gpu::ambient: SSGI native BVH requested but no validated game scene snapshot yet; ordinary screen PSO, BVH requests skipped
+-- mesh mixed PREP_FAST actual dispatch reduction  x10
+   2026-12-26T21:58:31.327217Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=3381.8823529411766 saved_dispatches_per_frame=11989.176470588236
+   2026-12-26T21:58:36.568473Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7110.705882352941 saved_dispatches_per_frame=25180.0
+   2026-12-26T21:59:17.698464Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5138.8 saved_dispatches_per_frame=18354.3
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh_emu/frame  x11
+   2026-12-26T21:58:26.174245Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=0 (batch 0, imm 0), indirect=0 (batch 0, imm 0), flushes=0 (avg_batch=1.0, arena_ovf=0), hwm_seen=0 (gt1k=0, max=0), shadow_skip=0, direct_groups=7, direct_Mverts=0.00, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers=0, imm_scoped=0, imm_global=0, p
+   2026-12-26T21:58:31.327218Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=3463 (batch 3077, imm 386), indirect=15533 (batch 15400, imm 134), flushes=895 (avg_batch=20.7, arena_ovf=26), hwm_seen=256 (gt1k=3, max=1081), shadow_skip=0, direct_groups=17973, direct_Mverts=6.90, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers=9
+   2026-12-26T21:59:17.698465Z  INFO larp_gpu::mesh_emu: mesh_emu/frame: direct=5485 (batch 4944, imm 541), indirect=23978 (batch 23571, imm 407), flushes=1313 (avg_batch=21.7, arena_ovf=62), hwm_seen=376 (gt1k=3, max=1083), shadow_skip=0, direct_groups=31292, direct_Mverts=12.02, fast_direct=0, fast_indirect=0, fast_wide=0.00, fast_wide_cap_miss=0.00, indexed_unpack=0, prep_skipped=0, scoped_barriers=0, global_barriers
+-- freeze: frame  x0
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0

@@ -1,0 +1,9 @@
+repo: cgz12345/vodka-legacy
+workflow run: 52004576400
+artifact id: 17935152901
+artifact url: https://github.com/cgz12345/vodka-legacy/actions/runs/52004576400/artifacts/17935152901
+download: gh api -H "Accept: application/vnd.github+json" repos/cgz12345/vodka-legacy/actions/artifacts/17935152901/zip
+archive bytes: 59888960
+archive sha256: 5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb (= task artifact_sha256)
+inner package: vodka-win64.zip bytes 59992150 sha256 634348c0e2139be25fb6877929fae952004034afefe4ee46dca038441767155b (= SHA256SUMS.txt)
+note: archive/inner zip/EXE/DLL/runtime installers are NOT committed to results; only these metadata files.

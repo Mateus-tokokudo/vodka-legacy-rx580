@@ -1,0 +1,364 @@
+#!/usr/bin/env python
+"""Run one warm/measure session of the e4cf4fa C-group V100 test (group E).
+
+Groups (all under C:/v100-work-gpubvh):
+  A  official v0.9.2-a package, NoMesh V100 base env
+  B  candidate cf322eb (BUILD-ID e501bde2e8ef-...) default, same base env
+  C  B + LARP_PRIVATE_BVH_SSGI/GPU_INPUT/GPU_RESIDENT/GPU_BLAS=1,
+     LARP_TITLE_BVH_SSGI=0, LARP_TITLE_BVH_BUILD_PROBE=0,
+     LARP_D3D12_DRED=0, LARP_CARD_TIMES=1 (base env otherwise unchanged)
+"""
+import argparse
+import csv
+import ctypes
+import ctypes.wintypes as wt
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+BASE = r'C:\v100-work-gpubvh'
+GAME = r'D:\GTA6.CYBERLEEK\GTA6.Xbox.v1.0.2.1-CYBERLEEK'
+GAME_EXE = os.path.join(GAME, 'game_scarlett_master.exe')
+MASTER = r'D:\GTA6.CYBERLEEK\test-1225\shared\data-master'
+TOOLS = r'D:\GTA6.CYBERLEEK\test-1225\tools'
+NVSMI = r'C:\Windows\System32\nvidia-smi.exe'
+sys.path.insert(0, TOOLS)
+import harness  # noqa: E402
+
+user32 = harness.user32
+WNDENUMPROC = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+user32.EnumWindows.argtypes = [WNDENUMPROC, wt.LPARAM]
+user32.EnumWindows.restype = wt.BOOL
+user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+
+# Common V100 "NoMesh" launch configuration (same as the previous V100 plays).
+BASE_ENV = {
+    'LARP_RT': 'off',
+    'LARP_RT_MISS': '1',
+    'LARP_ALLOW_NO_RT': '1',
+    'LARP_AMBIENT_EXACT_DEPTH': '0',
+    'LARP_AMBIENT_WORLD_VISIBILITY': '0',
+    'LARP_AMBIENT_WORLD_DIFFUSE': '0',
+    'LARP_AMBIENT_WORLD_CACHE': '0',
+    'LARP_AMBIENT_SSGI_BITMASK': '1',
+    'LARP_AMBIENT_SSGI_BVH_REQUESTS': '0',
+    'LARP_AMBIENT_HISTORY': '0',
+    'LARP_AMBIENT_ONCE': '0',
+    'LARP_AMBIENT_STABLE': '0',
+    'LARP_AMBIENT_TINTED_FILL': '0',
+    'LARP_AMBIENT_REFLECTION_CONFIDENCE': '1',
+    'LARP_EXPOSURE_WAIT': '1',
+    'LARP_TITLE_BVH_SSGI': '0',
+    'LARP_TITLE_BVH_QUERY_STATS': '0',
+    'LARP_TITLE_BVH_BUILD_PROBE': '0',
+    'LARP_TITLE_BVH_FULL_CAPTURE': '0',
+    'LARP_TITLE_BVH_HEADER_PROBE': '0',
+    'LARP_TITLE_BVH_RELAXED_SUBMIT': '0',
+    'LARP_SOFTWARE_BVH_CAPTURE_STATS': '0',
+    'LARP_RESOLUTION': '1920x1080',
+    'LARP_UPSCALER': 'xess',
+    'LARP_UPSCALER_SCALE': 'balanced',
+    'LARP_FRAME_GENERATION': 'off',
+    'LARP_ADAPTER': 'V100',
+    'LARP_SKIP_SHADOW_MESH': '0',
+    'LARP_PROMPTS': 'auto',
+    'LARP_DSP_REVERB': '1',
+    'LARP_LANGUAGE': 'zh-CN',
+    'LARP_LAZY_PIPELINES': '1',
+    'LARP_DISPLAY_MODE': 'borderless',
+    'LARP_LOG': 'info',
+    # diagnostic columns only (same as the earlier V100 matrix); not a render switch
+    'LARP_BENCH_CPU': '1',
+}
+
+C_ENV = {
+    'LARP_PRIVATE_BVH_SSGI': '1',
+    'LARP_PRIVATE_BVH_GPU_INPUT': '1',
+    'LARP_PRIVATE_BVH_GPU_RESIDENT': '1',
+    'LARP_PRIVATE_BVH_GPU_BLAS': '1',
+    'LARP_TITLE_BVH_SSGI': '0',
+    'LARP_TITLE_BVH_BUILD_PROBE': '0',
+    'LARP_D3D12_DRED': '0',
+    'LARP_CARD_TIMES': '1',
+}
+
+# e4cf4fa task C_env (live-input candidate GPU BVH)
+E_ENV = {
+    'LARP_RT': 'off',
+    'LARP_RT_MISS': '1',
+    'LARP_PRIVATE_BVH_SSGI': '1',
+    'LARP_PRIVATE_BVH_GPU_INPUT': '1',
+    'LARP_PRIVATE_BVH_GPU_RESIDENT': '1',
+    'LARP_PRIVATE_BVH_GPU_BLAS': '1',
+    'LARP_TITLE_BVH_SSGI': '0',
+    'LARP_TITLE_BVH_BUILD_PROBE': '0',
+    'LARP_D3D12_DRED': '0',
+    'LARP_CARD_TIMES': '0',
+    'LARP_PRIVATE_BVH_GPU_LOCALITY': '1',
+}
+
+GROUPS = {
+    'A': {'root': 'grp-a', 'label': 'official v0.9.2-a (BUILD-ID 65a06186a950-20261225110622)'},
+    'B': {'root': 'grp-b', 'label': 'candidate cf322eb default (BUILD-ID e501bde2e8ef-20261226173832)'},
+    'C': {'root': 'grp-c', 'label': 'candidate cf322eb + Private BVH GPU build/resident join + CARD_TIMES'},
+    'E': {'root': 'grp-e', 'label': 'candidate e4cf4fa C live-input GPU BVH (BUILD-ID 54300479dd1b-20261226204403)'},
+}
+
+
+def windows_of_pid(pid):
+    out = []
+
+    def cb(hwnd, lparam):
+        p = ctypes.c_uint(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+        if p.value == pid:
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, buf, 256)
+            r = wt.RECT()
+            ok = bool(user32.GetWindowRect(hwnd, ctypes.byref(r)))
+            out.append({'hwnd': hwnd, 'title': buf.value,
+                        'w': (r.right - r.left) if ok else 0, 'h': (r.bottom - r.top) if ok else 0,
+                        'area': ((r.right - r.left) * (r.bottom - r.top)) if ok else 0, 'visible': bool(user32.IsWindowVisible(hwnd))})
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(cb), 0)
+    return out
+
+
+class Tail:
+    def __init__(self, path):
+        self.path = path
+        self.rows = []
+
+    def refresh(self):
+        if not os.path.exists(self.path):
+            return self.rows
+        try:
+            with open(self.path, 'r', encoding='utf-8', errors='replace', newline='') as f:
+                r = list(csv.reader(f))
+        except OSError:
+            return self.rows
+        out = []
+        for row in r[1:]:
+            if len(row) < 4:
+                continue
+            try:
+                out.append((int(row[0]), int(row[1]), int(row[2]) if row[2] else 0, int(row[3]) if row[3] else 0))
+            except ValueError:
+                continue
+        self.rows = out
+        return out
+
+
+def median(xs):
+    xs = sorted(xs)
+    return xs[len(xs) // 2] if xs else 0
+
+
+def gpu_procs():
+    try:
+        return subprocess.run([NVSMI, '--query-compute-apps=pid,process_name,used_memory', '--format=csv,noheader'],
+                              capture_output=True, text=True, timeout=15).stdout.strip().splitlines()
+    except Exception as e:
+        return [f'nvidia-smi failed: {e}']
+
+
+def gpu_sampler(rund, stop):
+    with open(os.path.join(rund, 'gpu.csv'), 'w', encoding='utf-8') as f:
+        f.write('unix_time,util_gpu_pct,mem_used_mib,power_w,temp_c\n')
+        f.flush()
+        while not stop.is_set():
+            try:
+                out = subprocess.run([NVSMI, '--query-gpu=utilization.gpu,memory.used,power.draw,temperature.gpu',
+                                      '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=15).stdout.strip()
+                v = [x.strip() for x in out.split(',')]
+                if len(v) >= 4:
+                    f.write(f'{time.time():.0f},{v[0]},{v[1]},{v[2]},{v[3]}\n')
+                    f.flush()
+            except Exception:
+                pass
+            stop.wait(3.0)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--group', required=True, choices=['A', 'B', 'C', 'E'])
+    ap.add_argument('--tag', required=True)
+    ap.add_argument('--warmup', type=int, default=45)
+    ap.add_argument('--measure', type=int, default=60)
+    ap.add_argument('--start-timeout', type=int, default=900)
+    ap.add_argument('--close-timeout', type=int, default=180)
+    ap.add_argument('--extras', default='')
+    ap.add_argument('--enter-every', type=int, default=4)
+    ap.add_argument('--focus', action='store_true')
+    args = ap.parse_args()
+
+    root = os.path.join(BASE, GROUPS[args.group]['root'])
+    play = os.path.join(root, 'play')
+    rund = os.path.join(root, 'runs', args.tag)
+    logdir = os.path.join(root, 'logs')
+    os.makedirs(logdir, exist_ok=True)
+    if os.path.isdir(rund):
+        shutil.rmtree(rund, ignore_errors=True)
+    os.makedirs(rund, exist_ok=True)
+    data_dir = os.path.join(rund, 'data')
+    shutil.copytree(MASTER, data_dir)
+    os.makedirs(os.path.join(root, 'cache'), exist_ok=True)
+
+    env = dict(os.environ)
+    for k in list(env):
+        if k.startswith('LARP_') or k.startswith('LMB_'):
+            env.pop(k)
+    env.update({
+        'LARP_HOME': rund,
+        'LARP_DATA_DIR': data_dir,
+        'LARP_GAME_DIR': GAME,
+        'LARP_CACHE_DIR': os.path.join(root, 'cache'),
+        'LARP_SHADER_REPLACE': os.path.join(play, 'shader-replace'),
+        'LARP_XESS_PATH': os.path.join(play, 'xess'),
+        'LARP_FSR_PATH': os.path.join(play, 'fsr'),
+        'LARP_BENCH_CSV': os.path.join(rund, 'bench.csv'),
+    })
+    env.update(BASE_ENV)
+    if args.group == 'C':
+        env.update(C_ENV)
+    if args.group == 'E':
+        env.update(E_ENV)
+    extras = {}
+    for kv in [x for x in args.extras.split(';') if x.strip()]:
+        k, v = kv.split('=', 1)
+        extras[k.strip()] = v.strip()
+        env[k.strip()] = v.strip()
+
+    build_id = open(os.path.join(play, 'BUILD-ID.txt'), encoding='utf-8').read().strip()
+    argv = [os.path.join(play, 'vodka.exe'), 'run', '--execute', '--console', 'series-s', '--card-budget', '14848', GAME_EXE]
+    with open(os.path.join(rund, 'env.txt'), 'w', encoding='utf-8') as f:
+        f.write(f'group={args.group} label={GROUPS[args.group]["label"]}\n')
+        f.write(f'build_id={build_id}\nargv=' + json.dumps(argv) + '\n')
+        for k in sorted(env):
+            if k.startswith('LARP_') or k.startswith('LMB_'):
+                f.write(f'{k}={env[k]}\n')
+    with open(os.path.join(rund, 'gpu-procs.txt'), 'w', encoding='utf-8') as f:
+        f.write('== at launch ==\n' + '\n'.join(gpu_procs()) + '\n')
+
+    out_f = open(os.path.join(rund, 'out.txt'), 'w', encoding='utf-8', errors='replace')
+    err_f = open(os.path.join(rund, 'err.txt'), 'w', encoding='utf-8', errors='replace')
+    stop_evt = threading.Event()
+    threading.Thread(target=gpu_sampler, args=(rund, stop_evt), daemon=True).start()
+
+    t0 = time.time()
+    proc = subprocess.Popen(argv, cwd=play, env=env, stdout=out_f, stderr=err_f)
+    tl = {'group': args.group, 'label': GROUPS[args.group]['label'], 'build_id': build_id, 'argv': argv,
+          'extras': extras, 'warmup': args.warmup, 'measure': args.measure,
+          'launch_time': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t0))}
+    tail = Tail(os.path.join(rund, 'bench.csv'))
+    hwnd = 0
+    title_seen = None
+    world_seen = None
+    last_enter = 0.0
+    print(f'[{args.tag}] launched pid={proc.pid} build={build_id} at {tl["launch_time"]}', flush=True)
+
+    while True:
+        if proc.poll() is not None:
+            print(f'[{args.tag}] process exited early rc={proc.returncode}', flush=True)
+            break
+        rows = tail.refresh()
+        now = time.time()
+        if rows and not hwnd:
+            hwnd = rows[-1][1]
+            tl['hwnd'] = hwnd
+        tail_rows = rows[-40:]
+        if hwnd and tail_rows:
+            med = median([r[2] for r in tail_rows])
+            loc = tail_rows[-1][3]
+            if title_seen is None and len(rows) > 10 and med <= 20000:
+                title_seen = now - t0
+                tl['title_seconds'] = round(title_seen, 1)
+                tl['title_elapsed_us'] = tail_rows[-1][0]
+                print(f'[{args.tag}] title at +{title_seen:.1f}s elapsed_us={tail_rows[-1][0]}', flush=True)
+                print(f'[{args.tag}] show: {harness.make_visible(hwnd)}', flush=True)
+            if title_seen is not None and world_seen is None:
+                if now - last_enter >= args.enter_every:
+                    harness.post_key(hwnd, 0x0D)
+                    tl['enters'] = tl.get('enters', 0) + 1
+                    if args.focus and harness.focus_game(hwnd):
+                        harness.key(0x0D)
+                    last_enter = now
+                if med >= 28000 and loc >= 2_000_000_000 and len(rows) > 60:
+                    world_seen = now - t0
+                    tl['world_seconds'] = round(world_seen, 1)
+                    tl['world_elapsed_us'] = tail_rows[-1][0]
+                    tl['world_first_row'] = [tail_rows[-1][0], tail_rows[-1][2], tail_rows[-1][3]]
+                    print(f'[{args.tag}] WORLD at +{world_seen:.1f}s elapsed_us={tail_rows[-1][0]} '
+                          f'frame_us={tail_rows[-1][2]} local_used={tail_rows[-1][3]}', flush=True)
+            if world_seen is not None:
+                break
+        if now - t0 > args.start_timeout:
+            print(f'[{args.tag}] start timeout {args.start_timeout}s', flush=True)
+            tl['timeout'] = True
+            break
+        time.sleep(0.3)
+
+    rc = None
+    if proc.poll() is not None:
+        rc = proc.returncode
+    elif world_seen is None:
+        time.sleep(5)
+        try:
+            user32.PostMessageW(hwnd, 0x0010, 0, 0)
+            rc = proc.wait(timeout=90)
+        except Exception:
+            proc.terminate()
+            rc = proc.wait()
+        tl['no_world'] = True
+    else:
+        want = (tl['world_elapsed_us'] / 1e6) + args.warmup + args.measure
+        print(f'[{args.tag}] measuring world_start={tl["world_elapsed_us"]/1e6:.1f}s until elapsed {want:.1f}s', flush=True)
+        while True:
+            if proc.poll() is not None:
+                break
+            rows = tail.refresh()
+            if rows and rows[-1][0] >= want * 1e6:
+                break
+            time.sleep(0.4)
+        if proc.poll() is None:
+            print(f'[{args.tag}] WM_CLOSE at +{time.time()-t0:.0f}s', flush=True)
+            t_close = time.time()
+            user32.PostMessageW(hwnd, 0x0010, 0, 0)
+            try:
+                rc = proc.wait(timeout=args.close_timeout)
+            except subprocess.TimeoutExpired:
+                print(f'[{args.tag}] close timeout -> terminate', flush=True)
+                tl['close_timeout'] = True
+                proc.terminate()
+                try:
+                    rc = proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    rc = proc.wait()
+            tl['close_seconds'] = round(time.time() - t_close, 1)
+        else:
+            rc = proc.returncode
+    out_f.close()
+    err_f.close()
+    stop_evt.set()
+    with open(os.path.join(rund, 'gpu-procs.txt'), 'a', encoding='utf-8') as f:
+        f.write('== at end ==\n' + '\n'.join(gpu_procs()) + '\n')
+    if rc is None and proc.poll() is not None:
+        rc = proc.returncode
+    tl['returncode'] = rc
+    tl['total_seconds'] = round(time.time() - t0, 1)
+    with open(os.path.join(rund, 'timeline.json'), 'w', encoding='utf-8') as f:
+        json.dump(tl, f, indent=2)
+    # keep harness-style logs in group logs dir
+    shutil.copy2(os.path.join(rund, 'timeline.json'), os.path.join(logdir, f'{args.tag}-timeline.json'))
+    print(f'[{args.tag}] done rc={rc} total={tl["total_seconds"]}s', flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
