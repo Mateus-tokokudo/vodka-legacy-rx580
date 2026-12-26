@@ -3,16 +3,295 @@
   "id": "vodka-v100-20261227-e4cf4fa",
   "task_id": "vodka-v100-20261227-e4cf4fa",
   "kind": "vodka_v100_benchmark",
-  "status": "running",
-  "timestamp": "2026-12-26T21:47:00Z",
+  "status": "complete",
+  "timestamp": "2026-12-26T22:08:01Z",
   "claimed_at": "2026-12-26T21:47:00Z",
+  "completed_at": "2026-12-26T22:08:01Z",
   "candidate": {
     "branch": "vodka-dev",
     "wrapper_commit": "e4cf4faa2781cb2168f7293c3413892a349ac51a",
     "source_tree": "9f213af65af9e90b7b4e22a9a4bdb2433ffeb2a6",
     "artifact_id": 17935152901,
-    "artifact_sha256": "5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb"
+    "artifact_sha256": "5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb",
+    "build_id": "54300479dd1b-20261226204403",
+    "zip_sha256": "634348c0e2139be25fb6877929fae952004034afefe4ee46dca038441767155b",
+    "candidate_json_source_tree_matches": true
   },
   "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
-  "local_workdir": "C:/v100-work-gpubvh"
+  "local_workdir": "C:/v100-work-gpubvh",
+  "report_path": "workbuddy/results/vodka-v100-20261227-e4cf4fa/REPORT.md",
+  "summary_path": "workbuddy/results/vodka-v100-20261227-e4cf4fa/summary.json",
+  "groups": {
+    "E": {
+      "label": "candidate e4cf4fa C live-input GPU BVH (BUILD-ID 54300479dd1b-20261226204403)",
+      "env": "task C_env (LARP_RT=off, LARP_RT_MISS=1, LARP_PRIVATE_BVH_SSGI/GPU_INPUT/GPU_RESIDENT/GPU_BLAS=1, LARP_TITLE_BVH_SSGI=0, LARP_TITLE_BVH_BUILD_PROBE=0, LARP_D3D12_DRED=0, LARP_CARD_TIMES=0, LARP_PRIVATE_BVH_GPU_LOCALITY=1)",
+      "official_run": "r1",
+      "extra_runs": [
+        "w0",
+        "q1"
+      ]
+    }
+  },
+  "metrics": {
+    "r1_official_60s": {
+      "fps_inverse_mean": 20.09,
+      "fps_count_over_span": 20.11,
+      "fps_1pct_low": 19.02,
+      "slowest_1pct_mean_ms": 52.56,
+      "median_ms": 49.77,
+      "p95_ms": 51.11,
+      "p99_ms": 52.01,
+      "max_ms": 53.78,
+      "frames_ge_50ms": 400,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "frames": 1205,
+      "window_seconds": 59.93,
+      "vram_local_mib": {
+        "median": 6675.1,
+        "max": 6715.5
+      },
+      "world_seconds": 37.1,
+      "title_seconds": 3.4,
+      "total_seconds": 144.7,
+      "returncode": 0
+    },
+    "w0_short_20s": {
+      "fps_inverse_mean": 20.17,
+      "fps_1pct_low": 18.97,
+      "median_ms": 49.59,
+      "p99_ms": 51.84,
+      "max_ms": 53.95,
+      "frames_ge_50ms": 85,
+      "frames_ge_100ms": 0,
+      "frames": 404,
+      "window_seconds": 19.98,
+      "returncode": 0
+    },
+    "q1_diagnostic_15s": {
+      "fps_inverse_mean": 20.19,
+      "fps_1pct_low": 18.32,
+      "median_ms": 49.45,
+      "p99_ms": 53.03,
+      "max_ms": 56.64,
+      "frames": 303,
+      "window_seconds": 14.96,
+      "returncode": 0
+    },
+    "mesh_prep_r1_window": {
+      "mesh_lines": 11,
+      "mesh": {
+        "direct": {
+          "n": 11,
+          "median": 5373.0,
+          "mean": 5423.64,
+          "max": 5654.0
+        },
+        "indirect": {
+          "n": 11,
+          "median": 23651.0,
+          "mean": 23876.45,
+          "max": 24688.0
+        },
+        "fast_direct": {
+          "n": 11,
+          "median": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "fast_indirect": {
+          "n": 11,
+          "median": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "prep_skipped": {
+          "n": 11,
+          "median": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "prep_root_elided": {
+          "n": 11,
+          "median": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "direct_groups": {
+          "n": 11,
+          "median": 30789.0,
+          "mean": 30904.18,
+          "max": 31919.0
+        },
+        "flushes": {
+          "n": 11,
+          "median": 1273.0,
+          "mean": 1282.18,
+          "max": 1322.0
+        },
+        "direct_Mverts": {
+          "n": 11,
+          "median": 11.82,
+          "mean": 11.87,
+          "max": 12.26
+        },
+        "hwm_seen": {
+          "n": 11,
+          "median": 368.0,
+          "mean": 370.36,
+          "max": 375.0
+        },
+        "extra_root_elided": {
+          "n": 11,
+          "median": 39061.0,
+          "mean": 39464.27,
+          "max": 40867.0
+        }
+      }
+    },
+    "errors": {
+      "ERROR": 0,
+      "panicked": 0,
+      "device_removed": 0,
+      "DRED": 0,
+      "GPU_TIMING": 0,
+      "w0_freeze_warn": 1,
+      "r1_freeze_warn": 0,
+      "q1_freeze_warn": 0
+    },
+    "evidence_counts": {
+      "E-w0": {
+        "gpu_blas_landed": 0,
+        "tlas_snapshot_landed": 0,
+        "tlas_copy_recorded": 2,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 20,
+        "input_refused": 16,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 1,
+        "diffuse_receipts": 8,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 75,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 0,
+        "freeze": 1,
+        "unhandled": 0,
+        "panic": 0
+      },
+      "E-r1": {
+        "gpu_blas_landed": 0,
+        "tlas_snapshot_landed": 0,
+        "tlas_copy_recorded": 0,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 21,
+        "input_refused": 17,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 0,
+        "diffuse_receipts": 17,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 71,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 0,
+        "freeze": 0,
+        "unhandled": 0,
+        "panic": 0
+      },
+      "E-q1": {
+        "gpu_blas_landed": 0,
+        "tlas_snapshot_landed": 15,
+        "tlas_copy_recorded": 15,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 19,
+        "input_refused": 13,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 1,
+        "diffuse_receipts": 7,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 62,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 0,
+        "freeze": 0,
+        "unhandled": 0,
+        "panic": 0
+      }
+    },
+    "baseline_compare": {
+      "prior_ffps_A": 19.89,
+      "prior_ffps_B": 20.0,
+      "prior_ffps_C": 15.61,
+      "delta_fps_vs_prior_C_pct": 28.7,
+      "note": "comparison valid under same concurrent load; attribution not singular (CARD_TIMES 1->0, GPU_LOCALITY=1, per-frame TLAS snapshot/copy logging zero in r1)"
+    }
+  },
+  "conclusion": "complete; C group live-input e4cf4fa performs at baseline (20.09 fps, 1% low 19.02, P99 52.01 ms, 0 frames >=100 ms) and is clean (rc=0, no errors), but the BVH proof gate is unproved: 0 landed GPU BLAS, 0 join/query dispatches, 0 GPU readbacks, 0 known_opaque_hits, scene_ready always 0; GPU input still refused as UnprovedPiece/PlanRefused (OutsideUsedSpan). Not a success; do not release.",
+  "proof_gate": {
+    "actual_gpu_blas_landed": false,
+    "gpu_resident_tlas_landed": "partial only (w0 2 copies, q1 15 snapshots+15 copies with QUERY_STATS=1; r1 0; partial opaque snapshot 2609 tris w0 / 454 tris q1)",
+    "ssgi_exact_diffuse_trace_or_query_dispatched": false,
+    "positive_known_opaque_hit_count": 0,
+    "verdict": "unproved"
+  },
+  "blocking_reason": null,
+  "crashes_or_hangs": "none; all 3 runs rc=0. w0 had one 2507 ms freeze WARN at world entry/first TLAS copy (frame 21379); w0 title account prompt wait was a tester focus/input issue, not a candidate hang.",
+  "visual": {
+    "coverage": [
+      "porch bench base viewpoint (r1 two window grabs)"
+    ],
+    "not_reached": [
+      "bed glow",
+      "window sill bright spots",
+      "building brightness while turning",
+      "wet reflection",
+      "black ground (scripted move/look route not run)"
+    ],
+    "path": "workbuddy/results/vodka-v100-20261227-e4cf4fa/screenshots/"
+  },
+  "disclosure": "Third-party user GPU compute process was present during all runs (redacted, ~534 MiB, util 99-100%); it was neither touched nor interrupted. Baseline cf322eb also had this concurrent load.",
+  "limitations": [
+    "Third-party user GPU compute process present during all runs (redacted as <third-party-process>, pile ~534 MiB, util 99-100%); left untouched. Baseline cf322eb was measured under the same concurrent load, so comparison is valid, but absolute frame times should be re-checked on an idle GPU.",
+    "w0 title/account prompt spend: run w0 (no --focus) stayed ~6.5 min at the title account prompt until the tester focused the window and sent keys; this is a test-driver input/focus issue, not a candidate hang/crash. w0 world-entry time is therefore not used for startup comparisons; r1/q1 with --focus entered in ~37 s.",
+    "Only one official 60 s measurement run (task min_runs=1, preferred_runs=1); w0 and q1 are short consistency/diagnostic runs.",
+    "Task C_env sets LARP_CARD_TIMES=0 (old C used 1), so no per-frame card time lines exist; task C_env adds LARP_PRIVATE_BVH_GPU_LOCALITY=1. Performance recovery vs old C cannot be attributed to a single switch, and it is not caused by GPU BVH compute (BLAS never landed).",
+    "LARP_TITLE_BVH_QUERY_STATS=1 was used only in q1 (not part of timing); still no known_opaque_hits / query GPU readback.",
+    "Screenshots cover only the porch-bench base viewpoint; the scripted move/look route was not run, so visual_targets are not covered.",
+    "w0 produced one WARN larp_gpu::stall::freeze line: frame 21379 took 2507 ms (longest waits ~101 ms each, during world-entry / first TLAS copy recording); no freeze lines in r1 or q1, session continued normally and exited rc=0.",
+    "DRED/GPU_TIMING disabled per task; original title BVH builder not forced; NoMesh configuration unchanged."
+  ],
+  "notes": "Task rules honored: no DRED/GPU_TIMING, original title BVH builder not forced, NoMesh configuration preserved, no repeated C retries after unproved BLAS. Report/logs also pushed to vodka-dev branch tests/reports/vodka-092-v100-1225-e4cf4fa/. No main/release/tag changes, no Codex."
 }
