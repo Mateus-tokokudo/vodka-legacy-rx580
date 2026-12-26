@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage62",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "lmb-v100-20261227-stage61",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "dbbca7c8445c4d67091303c9e5f75854ea08d34d",
+    "source_tree": "0961abd1cf3dcdda562f66ba316691670fb01f0c",
+    "artifact_id": 17931291164,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/51994388069/artifacts/17931291164",
+    "artifact_sha256": "df82e10432347a3e8c4b8d6d4864945a7ac8311f7483133e658056b2d225c06a",
+    "status": "Stage62 full Windows CI and native FXC/WARP passed; physical FPS unverified"
+  },
+  "test": {
+    "goal": "Measure Stage62 prefix atomic contention reduction against the completed Stage61 baseline; use identical route, settings, and scene where available. If Stage61 cannot enter world, attempt Stage62 once and record exact outcome.",
+    "resolution": "1920x1080 if playable, otherwise explicit 1280x720 separate profile",
+    "upscaler": "consistent existing tested LMB profile, FG off",
+    "route": "same existing saved world scene where practical; separate candidate directory and cache",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 3,
+    "groups": [
+      "LMB62 candidate"
+    ],
+    "metrics": [
+      "real FPS",
+      "1% low",
+      "P99",
+      "50/100ms stalls",
+      "GPU busy and wait",
+      "mesh prepare/packet dispatch counts",
+      "VRAM and actual errors",
+      "first world landing"
+    ],
+    "rules": [
+      "Use LMB's matching launcher/runtime/shader pack; do not borrow Vodka flags or overwrite Vodka directories",
+      "no test while previous V100 task or user game is active",
+      "if fails to enter world, stop and preserve exact crash/pipeline logs; no multiple blind retries",
+      "avoid DRED for baseline timing",
+      "capture similar scene screenshots if accessible; report limits",
+      "return logs and concise report, not full local game data",
+      "Reuse Stage61 report as baseline rather than rerunning it; report measured differences only. Do not rerun an unplayable group blindly."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage62/REPORT.md"
+}
