@@ -1,0 +1,9 @@
+# Exact live CPU/GPU BVH inputs and TLAS waste gate
+
+The WorkBuddy V100 report for cf322eb (2026-12-27 Beijing) shows 19.89/20.00/15.61 FPS (A/B/C), zero GPU BLAS landing, zero query dispatch/hits, and 2,890 TLAS snapshots with 3,276 copies in the timed C session; no crashes. The GPU queue is not the only place where compute dispatches may execute, so absence of the actual BLAS/query receipts, not a queue label alone, is the decisive evidence.
+
+The resident builder previously rejected a plan containing only proven CPU-authored sources even though those bytes were uploaded to private GPU buffers. It also verified widened DWORD-aligned source ranges, which unnecessarily rejected exact CPU registrations ending at six-byte triangle indices. The new route copies only the exact logical bytes, zeroes private padding, preserves actual logical bounds and revalidates the same CPU digest at submission. GPU-owned sources still demand an exact aligned materialized live piece and do not get relaxed checks. Piece refusal reasons now distinguish missing/unready/out-of-used-range.
+
+A bounded budget permits up to three candidate validations per frame, but at most one actual resident BLAS dispatch; failed first descriptions no longer block the entire frame. Resident TLAS and GPU top readback are skipped if no live candidate BLAS could be consumed, without changing normal screen fallback. Existing full frame/source/submission checks are retained. Rate-limited TLAS receipt totals preserve evidence without per-frame INFO output.
+
+CI must exercise exact CPU-only and GPU-owned production builder data through real WARP, strict CPU admission/budget/ledger tests, previous locality ray equality and full native regression. No physical FPS, BLAS, TLAS match, or in-game lighting success claimed until WorkBuddy measures it.
