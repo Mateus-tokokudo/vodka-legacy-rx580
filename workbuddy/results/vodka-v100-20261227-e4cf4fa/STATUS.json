@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-e4cf4fa",
+  "task_id": "vodka-v100-20261227-e4cf4fa",
+  "kind": "vodka_v100_benchmark",
+  "status": "running",
+  "timestamp": "2026-12-26T21:47:00Z",
+  "claimed_at": "2026-12-26T21:47:00Z",
+  "candidate": {
+    "branch": "vodka-dev",
+    "wrapper_commit": "e4cf4faa2781cb2168f7293c3413892a349ac51a",
+    "source_tree": "9f213af65af9e90b7b4e22a9a4bdb2433ffeb2a6",
+    "artifact_id": 17935152901,
+    "artifact_sha256": "5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb"
+  },
+  "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
+  "local_workdir": "C:/v100-work-gpubvh"
+}
