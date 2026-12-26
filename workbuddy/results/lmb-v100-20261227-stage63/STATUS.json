@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage63",
+  "task_id": "lmb-v100-20261227-stage63",
+  "kind": "lmb_v100_benchmark",
+  "status": "running",
+  "timestamp": "2026-12-26T23:20:30Z",
+  "claimed_at": "2026-12-26T23:20:30Z",
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "93afb01ea37ed83114a4e88470a5f621148629a3",
+    "source_tree": "ae7d395a23559e0bb579d4c54d341772d96da07f",
+    "artifact_id": 17938626292,
+    "artifact_sha256": "6ade1e9d06623893917bdf428dae3c0eed80008e3dbf7b54e1532e8a96def166"
+  },
+  "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
+  "local_workdir": "C:/v100-work-lmb"
+}
