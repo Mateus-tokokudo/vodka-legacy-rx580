@@ -1,0 +1,7 @@
+artifact: run 52011987545 (repo cgz12345/vodka-legacy) / artifact id 17938626292
+artifact archive sha256: 6ade1e9d06623893917bdf428dae3c0eed80008e3dbf7b54e1532e8a96def166 (= task artifact_sha256)
+downloaded archive: /c/v100-work-lmb/dl-stage63/artifact-17938626292.zip (local only)
+inner package: lmb-legacy-dev-93afb01ea37e.zip; inner source: lmb-legacy-source-73a881233688.zip
+verified in extracted bin: larp.exe d3baf78fbe825e2710c2c4a2a95c2d06795f3382e63a6fa6897f34226ce3db6a (matches SHA256SUMS.txt)
+larp-launcher.exe 097d0df3cb5b4ffb27eceddcb0b8d70ad262296d191fd30689926dbbd90ad684 (matches SHA256SUMS.txt)
+shader_tune_table.json 240a83a1675a983f9e458c26fd91ab7d67d2404b33cc01941626553577478e53 (matches SHA256SUMS.txt)

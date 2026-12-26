@@ -1,0 +1,77 @@
+===== 1080p-r1 (s63-r1, 1920x1080) lines=5227 =====
+-- LMB NoMesh: real enhanced compute/raster route selected  x1
+   2026-12-26T23:21:33.662320Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true
+-- LMB NoMesh private indirect scratch selected  x1
+   2026-12-26T23:24:15.836027Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=268435456
+-- mesh shaders supported=false  x1
+   2026-12-26T23:21:22.324568Z  INFO larp_gpu::host: host device: mesh shaders supported=false
+-- every queued one is made  x1
+   2026-12-26T23:22:52.664843Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5006 skipped_with_blob=5451 created_without_blob=59158
+-- host pipeline: refused  x1256
+   2026-12-26T23:21:33.927849Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex 5e124ccacb2c4d64, pixel 59b32256ab61be31]
+   2026-12-26T23:21:33.933355Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex 5e124ccacb2c4d64, pixel 59b32256ab61be31]
+   2026-12-26T23:24:09.722358Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex be6991243d260649, pixel 255ae9814dd7963a]
+-- NoMesh raster link refused  x342
+   2026-12-26T23:23:14.850270Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported hash=72da0ba1efaec1e0
+   2026-12-26T23:23:14.866418Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported hash=afd3e04650b44596
+   2026-12-26T23:24:08.105591Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x6404: no input row left for emulated mesh corner is not supported hash=8a621a22094767f3
+-- packed sibling refuses  x2418
+   2026-12-26T23:21:54.829331Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=4212796ebece9dc0
+   2026-12-26T23:21:54.930453Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=4212796ebece9dc0
+   2026-12-26T23:24:16.345931Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=7cf19b4fb4254927
+-- audio spatial stream activated  x2
+   2026-12-26T23:21:23.460288Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observed=true pcm_observed=false
+   2026-12-26T23:23:09.976513Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observed=true pcm_observed=false
+-- times between presents over  x54
+   2026-12-26T23:21:27.781587Z  INFO larp_gpu::host: times between presents over 175 frames: shortest 2.2 ms, median 27.3, 95th percentile 33.4, 99th 33.5, longest 352.8; change from one to the next: median 0.1 ms, 95th percentile 1.1, largest 350.6
+   2026-12-26T23:21:33.604865Z  INFO larp_gpu::host: times between presents over 134 frames: shortest 31.9 ms, median 33.3, 95th percentile 33.6, 99th 36.1, longest 1387.0; change from one to the next: median 0.1 ms, 95th percentile 1.3, largest 1353.7
+   2026-12-26T23:26:27.234079Z  INFO larp_gpu::host: times between presents over 4 frames: shortest 1491.8 ms, median 1503.1, 95th percentile 1505.7, 99th 1505.7, longest 1505.7; change from one to the next: median 2.6 ms, 95th percentile 10.9, largest 10.9
+-- Reflex telemetry since the last line  x54
+   2026-12-26T23:21:27.781903Z  INFO larp_gpu::reflex: Reflex telemetry since the last line (GetSleepStatus, GetLatency p50) present_frames=0 low_latency_mode=true sleep_interval_us=33333 sim_us=0 render_submit_us=236 os_queue_us=31406 gpu_render_us=239 sleeps=0 slept_ms=0.0 marker_refused=0 async_refused=0 async_off=false oob_present_queue=None
+   2026-12-26T23:21:33.604886Z  INFO larp_gpu::reflex: Reflex telemetry since the last line (GetSleepStatus, GetLatency p50) present_frames=0 low_latency_mode=true sleep_interval_us=33333 sim_us=0 render_submit_us=307 os_queue_us=32253 gpu_render_us=240 sleeps=0 slept_ms=0.0 marker_refused=0 async_refused=0 async_off=false oob_present_queue=None
+   2026-12-26T23:26:27.234115Z  INFO larp_gpu::reflex: Reflex telemetry since the last line (GetSleepStatus, GetLatency p50) present_frames=0 low_latency_mode=true sleep_interval_us=71428 sim_us=1516683 render_submit_us=1511442 os_queue_us=2992092 gpu_render_us=600000 sleeps=4 slept_ms=0.0045 marker_refused=0 async_refused=0 async_off=false oob_present_queue=None
+-- LMB NoMesh recorder interval  x0
+-- DRED  x0
+-- GPU_TIMING  x0
+-- panicked  x0
+-- ERROR   x0
+===== diag-d1 (s63-d1, 1920x1080) lines=4971 =====
+-- LMB NoMesh: real enhanced compute/raster route selected  x1
+   2026-12-26T23:27:04.614372Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true
+-- LMB NoMesh private indirect scratch selected  x1
+   2026-12-26T23:28:35.495122Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=268435456
+-- mesh shaders supported=false  x1
+   2026-12-26T23:27:03.222839Z  INFO larp_gpu::host: host device: mesh shaders supported=false
+-- every queued one is made  x1
+   2026-12-26T23:28:11.856669Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=83319 resident_graphics=1770 loaded_with_blob=31030 skipped_with_blob=38568 created_without_blob=83814
+-- host pipeline: refused  x1284
+   2026-12-26T23:27:10.154278Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex 9191bb307ab9040d, pixel d3218e1fab9a8401]
+   2026-12-26T23:27:10.158158Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex adc6d1dfc605cdee, pixel 8d01f757c456b5fe]
+   2026-12-26T23:28:35.875021Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex ec6e4c363cf9ef2b, pixel c7e1d6e5307bc44f]
+-- NoMesh raster link refused  x342
+   2026-12-26T23:27:05.735289Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x6744: no input row left for emulated mesh corner is not supported hash=9080bc6aad1062a8
+   2026-12-26T23:27:05.867777Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x6744: no input row left for emulated mesh corner is not supported hash=9080bc6aad1062a8
+   2026-12-26T23:27:44.776294Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported hash=c53c69116e9f28fc
+-- packed sibling refuses  x2436
+   2026-12-26T23:27:19.187831Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=3e204286d3b81cf6
+   2026-12-26T23:27:19.220186Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=4a2dbe863545f0a3
+   2026-12-26T23:28:07.608084Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=800559dd98fb7737
+-- audio spatial stream activated  x2
+   2026-12-26T23:27:04.506928Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observed=true pcm_observed=false
+   2026-12-26T23:28:29.124148Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observed=true pcm_observed=false
+-- times between presents over  x30
+   2026-12-26T23:27:08.682499Z  INFO larp_gpu::host: times between presents over 175 frames: shortest 1.9 ms, median 26.3, 95th percentile 33.3, 99th 112.6, longest 367.9; change from one to the next: median 0.2 ms, 95th percentile 1.3, largest 366.0
+   2026-12-26T23:27:14.427788Z  INFO larp_gpu::host: times between presents over 170 frames: shortest 18.2 ms, median 23.6, 95th percentile 28.2, 99th 92.5, longest 1286.9; change from one to the next: median 0.1 ms, 95th percentile 0.8, largest 1268.7
+   2026-12-26T23:29:52.554095Z  INFO larp_gpu::host: times between presents over 4 frames: shortest 1482.4 ms, median 1511.4, 95th percentile 1514.2, 99th 1514.2, longest 1514.2; change from one to the next: median 10.8 ms, 95th percentile 18.2, largest 18.2
+-- Reflex telemetry since the last line  x30
+   2026-12-26T23:27:08.682529Z  INFO larp_gpu::reflex: Reflex telemetry since the last line (GetSleepStatus, GetLatency p50) present_frames=0 low_latency_mode=true sleep_interval_us=33333 sim_us=0 render_submit_us=270 os_queue_us=28132 gpu_render_us=239 sleeps=0 slept_ms=0.0 marker_refused=0 async_refused=0 async_off=false oob_present_queue=None
+   2026-12-26T23:27:14.427834Z  INFO larp_gpu::reflex: Reflex telemetry since the last line (GetSleepStatus, GetLatency p50) present_frames=0 low_latency_mode=true sleep_interval_us=27787 sim_us=0 render_submit_us=354 os_queue_us=19403 gpu_render_us=284 sleeps=0 slept_ms=0.0 marker_refused=0 async_refused=0 async_off=false oob_present_queue=None
+   2026-12-26T23:29:52.554124Z  INFO larp_gpu::reflex: Reflex telemetry since the last line (GetSleepStatus, GetLatency p50) present_frames=0 low_latency_mode=true sleep_interval_us=71428 sim_us=1360583 render_submit_us=1492579 os_queue_us=2974039 gpu_render_us=600000 sleeps=4 slept_ms=0.00425 marker_refused=0 async_refused=0 async_off=false oob_present_queue=None
+-- LMB NoMesh recorder interval  x12
+   2026-12-26T23:28:41.109446Z  INFO larp_gpu::draw: LMB NoMesh recorder interval (CPU totals, recorded commands; active GPU counts unknown) single=31545 multi=0 refused=1097 record_cpu_ms=4425.0714 compute_packets=276963 raster_packets=276963 windows=0 mapped_windows=0 max_scratch_bytes=268435456 max_title_records=1 max_recorded_packets=253
+   2026-12-26T23:28:46.346009Z  INFO larp_gpu::draw: LMB NoMesh recorder interval (CPU totals, recorded commands; active GPU counts unknown) single=25721 multi=0 refused=880 record_cpu_ms=2790.3715 compute_packets=230407 raster_packets=230407 windows=0 mapped_windows=0 max_scratch_bytes=268435456 max_title_records=1 max_recorded_packets=253
+   2026-12-26T23:29:52.554110Z  INFO larp_gpu::draw: LMB NoMesh recorder interval (CPU totals, recorded commands; active GPU counts unknown) single=26384 multi=0 refused=941 record_cpu_ms=2365.6007 compute_packets=268228 raster_packets=268228 windows=0 mapped_windows=0 max_scratch_bytes=268435456 max_title_records=1 max_recorded_packets=253
+-- DRED  x0
+-- GPU_TIMING  x0
+-- panicked  x0
+-- ERROR   x0
