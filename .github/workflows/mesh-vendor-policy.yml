@@ -192,7 +192,7 @@ jobs:
         working-directory: vodka-candidate
         run: |
           foreach ($filter in @('vendor::tests::only_vendor_module_selects_host_policy','private_blas_constructs_verified_gpu_abi','private_blas_subset_narrows_claim_without_changing_generation','private_blas_decode_omits_bad_geometry_and_never_invents_a_triangle','private_packed_readback_layout_refuses_overflow_and_has_no_padding','grouped_prep_record_partition_and_constants_are_exact','mixed_prep_selects_better_plan_and_packs_exact_sources','private_geometry_decodes_quantised_packed_and_refuses_bad_indices','private_geometry_float_index_and_transform','private_geometry_native_vertex_formats','resident_scene_submission_proof_rejects_missing_and_rebuilt_geometry','resident_blas_layout_balanced_four_way_relative_offsets_are_bounded','resident_local_uses_only_ordered_copy_or_same_queue_landing','private_blas_lifetime_is_independent_of_title_allocation_size','pending_or_mismatched_tlas_input_never_proves_reuse','private_gpu_readback_requires_landing_and_repeated_bytes','private_bvh_streamed_receipt_rejects_unallocated_slots_and_tail','private_rehydrated_streamed_receipts_invalidate_on_release_and_reuse','private_unmaterialized_registration_refuses_reuse_and_nested_range','private_bvh_interval_lookup_matches_disjoint_full_scan','private_bvh_dense_invalidation_preserves_disjoint_snapshots','private_bvh_does_not_run_request_planner_without_proved_scene','private_bvh_selects_actual_opaque_subset_without_claiming_other_geometry','private_bvh_capture_budget_separates_inspection_and_eligible_attempts')) {
-            $log = $filter + '.log'
+            $log = ($filter -replace '[^A-Za-z0-9_-]', '_') + '.log'
             cargo test --locked -p larp-gpu --lib $filter -- --nocapture 2>&1 | Tee-Object $log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path $log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw "missing private BVH test $filter" }
@@ -401,7 +401,7 @@ jobs:
           )
           foreach ($test in $tests) {
             $package = $test[0]; $filter = $test[1]
-            $log = $filter + '.log'
+            $log = ($filter -replace '[^A-Za-z0-9_-]', '_') + '.log'
             cargo test --locked -p $package --lib $filter -- --nocapture 2>&1 | Tee-Object $log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path $log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw "missing exact test $($test[1])" }
@@ -435,7 +435,7 @@ jobs:
         run: |
           $env:VODKA_VIRAGE_TEST_BUNDLE = (Resolve-Path '../../../virage-bundle/virage-v0.7.3-win-x64.zip').Path
           foreach ($filter in @('diagnostic_cpu_brand_and_usable_features_are_distinct_from_gpu', 'safe_issue_form_is_allowlisted_and_contains_no_report_data', 'memory_report_lists_layout_and_each_module')) {
-            $log = $filter + '.log'
+            $log = ($filter -replace '[^A-Za-z0-9_-]', '_') + '.log'
             cargo test --locked $filter -- --nocapture 2>&1 | Tee-Object $log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path $log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw "missing exact launcher test $filter" }
