@@ -1,0 +1,7 @@
+[cap] launched pid=30320 build=e501bde2e8ef-20261226173832 at 2026-12-26T19:44:32Z
+[cap] title at +4.9s elapsed_us=1075063
+[cap] show: {'visible_before': True, 'style_before': '0x14000000', 'visible_after': True, 'style_after': '0x14000000'}
+[cap] WORLD at +39.2s elapsed_us=35316360 frame_us=71703 local_used=6578360320
+[cap] measuring world_start=35.3s until elapsed 180.3s
+[cap] WM_CLOSE at +185s
+[cap] done rc=0 total=187.1s

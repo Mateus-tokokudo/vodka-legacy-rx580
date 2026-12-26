@@ -1,0 +1,33 @@
+{
+  "group": "B",
+  "label": "candidate cf322eb default (BUILD-ID e501bde2e8ef-20261226173832)",
+  "build_id": "e501bde2e8ef-20261226173832",
+  "argv": [
+    "C:\\v100-work-gpubvh\\grp-b\\play\\vodka.exe",
+    "run",
+    "--execute",
+    "--console",
+    "series-s",
+    "--card-budget",
+    "14848",
+    "D:\\GTA6.CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe"
+  ],
+  "extras": {},
+  "warmup": 30,
+  "measure": 20,
+  "launch_time": "2026-12-26T19:21:51Z",
+  "hwnd": 923818,
+  "title_seconds": 7.0,
+  "title_elapsed_us": 1179955,
+  "enters": 23,
+  "world_seconds": 98.2,
+  "world_elapsed_us": 92551454,
+  "world_first_row": [
+    92551454,
+    61640,
+    6315683840
+  ],
+  "close_seconds": 2.2,
+  "returncode": 0,
+  "total_seconds": 150.9
+}

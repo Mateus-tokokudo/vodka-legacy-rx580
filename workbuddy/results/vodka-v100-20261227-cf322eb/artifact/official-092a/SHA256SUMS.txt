@@ -1,0 +1,2 @@
+5a38f4dae3e701000c687716b3de4021cbfe59ef7f9f655bb1a3d7700d619213  vodka-win64.zip
+e89ff4acd5aa9f2ef1ec01fa97a94baba40411dbb10c20211395bb3898006fc4  vodka-legacy-v0.9.2-a-source.zip

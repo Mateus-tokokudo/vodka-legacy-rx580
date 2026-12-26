@@ -1,0 +1,40 @@
+{
+  "candidate": {
+    "wrapper_commit": "cf322eb57516c486a2c936b9f2c07e37851c9021",
+    "workflow": "private-bvh-gpu-builder.yml",
+    "run_id": 51982538238,
+    "run_conclusion": "failure",
+    "artifact_id": 17926362824,
+    "artifact_name": "vodka-legacy-092-gpu-blas-research-cf322eb57516c486a2c936b9f2c07e37851c9021",
+    "artifact_size": 59883248,
+    "artifact_digest": "sha256:67538cfcf4db81a823db10c3fb0f0ad6198438ee175eb9d632e10317061005ff",
+    "source_tree": "b8ba5ccac9bdf587f39275c3d8f83a27ab8b0dfa",
+    "source_commit": "e501bde2e8efb89a0d6a965311f57c6cab4472cb",
+    "maintenance_stage": "isolated-private-bvh-gpu-builder",
+    "candidate": true,
+    "production_ready": false,
+    "post_patches": 147,
+    "last_patch_name": "maintenance-private-bvh-gpu-builder.patch",
+    "last_patch_sha256": "369860525b21398ee20b52397b6ceabc08e5f332b304387d0527effe7213a2a4",
+    "zip_name": "vodka-win64.zip",
+    "zip_bytes": 59986136,
+    "zip_sha256": "59b06fc5e8ba276f938967af14188c80167d4d452ad96b5c9f679d6c109c1b7d",
+    "shader_replace_entries": 360,
+    "build_id": "e501bde2e8ef-20261226173832",
+    "vodka_exe_bytes": 40257536,
+    "vodka_exe_sha256": "521b66852af9c36745f7690e84fd5f76cc670db868512a3b2879ff4eb893c247",
+    "launcher_bytes": 21387776,
+    "launcher_sha256": "387d849f8648a5c129273e19675631a9716de0190d7f536a8aab47c23ea9b553",
+    "shader_replace_files": 187
+  },
+  "official_baseline": {
+    "build_id": "65a06186a950-20261225110622",
+    "zip_sha256": "5a38f4dae3e701000c687716b3de4021cbfe59ef7f9f655bb1a3d7700d619213",
+    "vodka_exe_bytes": 39665664,
+    "vodka_exe_sha256": "d6f5f3dadb72b83b13fa7e206fb50b464778d4e1b8e0fd56737584a9aabda08c",
+    "launcher_bytes": 21280768,
+    "launcher_sha256": "9b5874d0ae9753c0033990cc17e8623470121d89dbff611426ac2afb74050729",
+    "shader_replace_files": 187,
+    "source_ledger_sha256": "1ea2dffb9e0cdd9ba1db7d53755caeb8a89b6ff51c6cdc1cd5a477f15b98201b"
+  }
+}

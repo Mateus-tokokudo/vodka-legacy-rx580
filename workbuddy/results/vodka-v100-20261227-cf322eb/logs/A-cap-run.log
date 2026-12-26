@@ -1,0 +1,41 @@
+[A/cap] launch
+[cap] world detected hwnd=1710274 at +37s
+[cap] base shot1: ['frame-1494.png', 'frame-1495.png', 'frame-1496.png', 'frame-1497.png']
+[cap] desktop base-1 1707x960
+[cap] base shot2: ['frame-1565.png']
+[cap] desktop base-2 1707x960
+[cap] up shot1: ['frame-1665.png']
+[cap] desktop up-1 1707x960
+[cap] up shot2: ['frame-1730.png']
+[cap] desktop up-2 1707x960
+[cap] down shot1: ['frame-1831.png']
+[cap] desktop down-1 1707x960
+[cap] turn1 shot1: ['frame-1917.png', 'frame-1918.png']
+[cap] desktop turn1-1 1707x960
+[cap] turn1 shot2: ['frame-1972.png', 'frame-1973.png', 'frame-1974.png']
+[cap] desktop turn1-2 1707x960
+[cap] turn2 shot1: ['frame-2056.png']
+[cap] desktop turn2-1 1707x960
+[cap] turn2 shot2: ['frame-2123.png']
+[cap] desktop turn2-2 1707x960
+[cap] turn3 shot1: ['frame-2221.png', 'frame-2222.png', 'frame-2223.png']
+[cap] desktop turn3-1 1707x960
+[cap] turn3 shot2: ['frame-2289.png']
+[cap] desktop turn3-2 1707x960
+[cap] turn4 shot1: ['frame-2389.png']
+[cap] desktop turn4-1 1707x960
+[cap] turn4 shot2: ['frame-2476.png', 'frame-2477.png']
+[cap] desktop turn4-2 1707x960
+[cap] w1 shot1: ['frame-2643.png']
+[cap] desktop w1-1 1707x960
+[cap] w1 shot2: ['frame-2725.png']
+[cap] desktop w1-2 1707x960
+[cap] w2 shot1: ['frame-2971.png']
+[cap] desktop w2-1 1707x960
+[cap] w2 shot2: ['frame-3053.png']
+[cap] desktop w2-2 1707x960
+[cap] back shot1: ['frame-3170.png', 'frame-3171.png', 'frame-3172.png']
+[cap] desktop back-1 1707x960
+[cap] drive done frames=29
+[A/cap] runner exited rc=0 drive=0 hwnd=1710274
+RC=0
