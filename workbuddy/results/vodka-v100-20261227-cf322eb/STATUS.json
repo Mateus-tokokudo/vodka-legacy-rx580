@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-cf322eb",
+  "task_id": "vodka-v100-20261227-cf322eb",
+  "status": "running",
+  "timestamp": "2026-12-26T19:18:06Z",
+  "claimed_at": "2026-12-26T19:18:06Z",
+  "kind": "vodka_v100_benchmark",
+  "candidate": {
+    "wrapper_commit": "cf322eb57516c486a2c936b9f2c07e37851c9021",
+    "source_tree": "b8ba5ccac9bdf587f39275c3d8f83a27ab8b0dfa",
+    "artifact_id": 17926362824,
+    "artifact_sha256": "67538cfcf4db81a823db10c3fb0f0ad6198438ee175eb9d632e10317061005ff"
+  },
+  "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
+  "local_workdir": "C:/v100-work-gpubvh",
+  "notes": "Claimed for the three groups A/B/C on the same save copy and route, 1920x1080 XeSS Balanced, frame generation off, independent warmed caches, 60 s measurement per group; existing NoMesh launch configuration preserved, DRED/GPU_TIMING not used, original title BVH builder not forced."
+}
