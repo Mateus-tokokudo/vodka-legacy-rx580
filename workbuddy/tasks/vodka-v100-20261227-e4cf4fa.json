@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-e4cf4fa",
+  "kind": "vodka_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "lmb-v100-20261227-stage62",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "vodka-dev",
+    "wrapper_commit": "e4cf4faa2781cb2168f7293c3413892a349ac51a",
+    "source_tree": "9f213af65af9e90b7b4e22a9a4bdb2433ffeb2a6",
+    "artifact_id": 17935152901,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52004576400/artifacts/17935152901",
+    "artifact_sha256": "5078f3e8439dea2d0ffc67383a94c49c75e09901228e330a4106efd881cffefb",
+    "status": "Full Windows CI and native WARP passed; actual title integration and FPS unverified"
+  },
+  "baseline": "Reuse prior cf322eb report (A 19.89, B 20.00, C 15.61 native FPS, GPU BLAS/query receipts zero); do not rerun A/B unless C is successful and an idle-GPU comparison is feasible.",
+  "test": {
+    "resolution": "1920x1080",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "route": "identical copy of existing save and route, independent warmed caches",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "C live-input candidate GPU BVH"
+    ],
+    "C_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_PRIVATE_BVH_SSGI": "1",
+      "LARP_PRIVATE_BVH_GPU_INPUT": "1",
+      "LARP_PRIVATE_BVH_GPU_RESIDENT": "1",
+      "LARP_PRIVATE_BVH_GPU_BLAS": "1",
+      "LARP_TITLE_BVH_SSGI": "0",
+      "LARP_TITLE_BVH_BUILD_PROBE": "0",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0",
+      "LARP_PRIVATE_BVH_GPU_LOCALITY": "1"
+    },
+    "metrics": [
+      "native FPS, 1% low, P99 and stalls",
+      "private BVH exact input GPU build recorded: cpu_spans, gpu_spans, geometry",
+      "private BVH GPU-resident BLAS build landed, exact TLAS receipt totals, native SSGI dispatch and actual GPU readback hit count",
+      "private BVH exact piece source rejected reason/count and GPU input receipt negatives",
+      "disclose concurrent compute workload; do not touch it"
+    ],
+    "proof": [
+      "actual GPU BLAS landed",
+      "GPU-resident TLAS landed",
+      "SSGI exact diffuse trace/query dispatched",
+      "positive known opaque hit count, separate optional short LARP_TITLE_BVH_QUERY_STATS=1 run not part of timing"
+    ],
+    "visual_targets": [
+      "bed glow",
+      "window sill bright spots",
+      "building brightness while turning",
+      "wet reflection",
+      "black ground"
+    ],
+    "rules": [
+      "preserve existing NoMesh configuration across groups",
+      "do not use DRED, GPU_TIMING or force original title BVH builder",
+      "stop a crashing or hanging group and retain logs",
+      "if no actual positive BVH proof, report unproved, not success",
+      "do not interrupt an existing test or user activity",
+      "Use one independent C warm-cache route (60s) and separate short diagnostic pass if playable; compare to existing baseline, note differing compute load.",
+      "If no positive landed BLAS, do not spend time repeating C, preserve reason counters/logs.",
+      "If a concurrent owner workload is present, disclose and do not stop or alter it."
+    ]
+  },
+  "report_path": "workbuddy/results/vodka-v100-20261227-e4cf4fa/REPORT.md"
+}
