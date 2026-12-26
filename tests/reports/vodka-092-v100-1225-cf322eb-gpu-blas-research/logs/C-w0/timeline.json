@@ -1,0 +1,33 @@
+{
+  "group": "C",
+  "label": "candidate cf322eb + Private BVH GPU build/resident join + CARD_TIMES",
+  "build_id": "e501bde2e8ef-20261226173832",
+  "argv": [
+    "C:\\v100-work-gpubvh\\grp-c\\play\\vodka.exe",
+    "run",
+    "--execute",
+    "--console",
+    "series-s",
+    "--card-budget",
+    "14848",
+    "D:\\GTA6.CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe"
+  ],
+  "extras": {},
+  "warmup": 30,
+  "measure": 20,
+  "launch_time": "2026-12-26T19:30:14Z",
+  "hwnd": 1710432,
+  "title_seconds": 7.0,
+  "title_elapsed_us": 1140366,
+  "enters": 23,
+  "world_seconds": 97.1,
+  "world_elapsed_us": 91299025,
+  "world_first_row": [
+    91299025,
+    72267,
+    6547492864
+  ],
+  "close_seconds": 2.5,
+  "returncode": 0,
+  "total_seconds": 149.6
+}

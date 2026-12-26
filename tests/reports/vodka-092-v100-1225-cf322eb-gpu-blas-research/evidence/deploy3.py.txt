@@ -1,0 +1,69 @@
+import hashlib, json, os, shutil, subprocess, sys, zipfile, _winapi
+
+BASE = r'C:/v100-work-gpubvh'
+DL = os.path.join(BASE, 'dl')
+CAND_ZIP = os.path.join(DL, 'vodka-candidate', 'dist', 'vodka-win64.zip')
+OFFICIAL_DIR = r'D:/GTA6.CYBERLEEK/test-1225/official-092a'
+OFFICIAL_ZIP = os.path.join(OFFICIAL_DIR, 'vodka-win64.zip')
+OLD_PLAY = r'C:/v100-work-pbvh2/pbvh-f1da2a0a/play'
+MASTER = r'D:/GTA6.CYBERLEEK/test-1225/shared/data-master'
+RUNTIME_ITEMS = ['xess', 'fsr', 'dlss', 'mfg', 'streamline', 'D3D12', 'SDL3.dll', 'sdl3-license.txt']
+
+
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for c in iter(lambda: f.read(1 << 20), b''):
+            h.update(c)
+    return h.hexdigest()
+
+
+def prep(group, src_zip, expect_sha):
+    root = os.path.join(BASE, group)
+    play = os.path.join(root, 'play')
+    cache = r'C:\v100-caches\gpubvh-' + group[-1]
+    os.makedirs(os.path.join(root, 'logs'), exist_ok=True)
+    os.makedirs(os.path.join(root, 'runs'), exist_ok=True)
+    os.makedirs(os.path.join(root, 'artifact'), exist_ok=True)
+    got = sha(src_zip)
+    print(group, 'zip', src_zip, got, 'expect', expect_sha, 'OK' if got == expect_sha else 'MISMATCH')
+    if not os.path.isdir(play):
+        with zipfile.ZipFile(src_zip) as z:
+            z.extractall(play)
+        print(group, 'extracted ->', play)
+    os.makedirs(cache, exist_ok=True)
+    link = os.path.join(root, 'cache')
+    if not os.path.exists(link):
+        _winapi.CreateJunction(cache, link)
+    print(group, 'cache junction', os.path.isdir(link), 'entries', os.listdir(link))
+    shutil.copy2(src_zip, os.path.join(root, 'artifact', 'vodka-win64.zip'))
+    bid = open(os.path.join(play, 'BUILD-ID.txt'), encoding='utf-8').read().strip()
+    print(group, 'BUILD-ID', repr(bid))
+    print(group, 'exe', os.path.getsize(os.path.join(play, 'vodka.exe')), sha(os.path.join(play, 'vodka.exe')))
+    print(group, 'launcher', os.path.getsize(os.path.join(play, 'vodka-launcher.exe')), sha(os.path.join(play, 'vodka-launcher.exe')))
+    print(group, 'shader files', sum(len(f) for _, _, f in os.walk(os.path.join(play, 'shader-replace'))))
+    return root
+
+
+roots = {}
+roots['grp-a'] = prep('grp-a', OFFICIAL_ZIP, '5a38f4dae3e701000c687716b3de4021cbfe59ef7f9f655bb1a3d7700d619213')
+roots['grp-b'] = prep('grp-b', CAND_ZIP, '59b06fc5e8ba276f938967af14188c80167d4d452ad96b5c9f679d6c109c1b7d')
+roots['grp-c'] = prep('grp-c', CAND_ZIP, '59b06fc5e8ba276f938967af14188c80167d4d452ad96b5c9f679d6c109c1b7d')
+
+for g, root in roots.items():
+    art = os.path.join(root, 'artifact')
+    srcs = [(os.path.join(DL, 'candidate092.json'), 'candidate092.json')] if g != 'grp-a' else []
+    if g == 'grp-a':
+        srcs.append((os.path.join(OFFICIAL_DIR, 'SHA256SUMS.txt'), 'SHA256SUMS.txt'))
+        srcs.append((os.path.join(OFFICIAL_DIR, 'SOURCE-LEDGER.json'), 'SOURCE-LEDGER.json'))
+    else:
+        srcs.append((os.path.join(DL, 'vodka-candidate', 'dist', 'SHA256SUMS.txt'), 'SHA256SUMS.txt'))
+    for src, name in srcs:
+        dst = os.path.join(art, name)
+        if os.path.exists(src) and not os.path.exists(dst):
+            shutil.copy2(src, dst)
+    shutil.copy2(os.path.join(root, 'play', 'BUILD-ID.txt'), os.path.join(art, 'BUILD-ID.txt'))
+
+print('--- DONE ---')
+for g, root in roots.items():
+    print(g, sorted(os.listdir(root)))

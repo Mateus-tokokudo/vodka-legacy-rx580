@@ -1,0 +1,193 @@
+#!/usr/bin/env python
+"""Capture same-route screenshots for one group (A/B/C).
+
+Launches run3.py with LARP_CAPTURE (scene plane, 4 consecutive frames per
+trigger) and drives a scripted route: base -> look up -> turn right (360 in
+steps) -> walk forward -> longer walk -> look around.  Desktop screenshots
+are taken at each trigger as well.
+"""
+import argparse
+import ctypes
+import csv
+import os
+import statistics
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, r'D:\GTA6.CYBERLEEK\test-1225\tools')
+import harness as H  # noqa: E402
+
+BASE = r'C:\v100-work-gpubvh'
+RUNNER = os.path.join(HERE, 'run3.py')
+MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_ABSOLUTE = 0x8000
+
+
+def rows_now(csvp):
+    try:
+        with open(csvp, encoding='utf-8', errors='replace', newline='') as f:
+            r = list(csv.reader(f))
+    except OSError:
+        return []
+    out = []
+    for row in r[1:][-80:]:
+        if len(row) < 4:
+            continue
+        try:
+            out.append((int(row[0]), int(row[1]), int(row[2]) if row[2] else 0, int(row[3]) if row[3] else 0))
+        except ValueError:
+            pass
+    return out
+
+
+def desk_shot(hwnd, outdir, name):
+    try:
+        from PIL import ImageGrab
+    except Exception as e:
+        print('[cap] PIL missing', e, flush=True)
+        return
+    r = H.wt.RECT()
+    if not H.user32.GetWindowRect(hwnd, ctypes.byref(r)):
+        return
+    try:
+        im = ImageGrab.grab(bbox=(r.left, r.top, r.right, r.bottom))
+        p = os.path.join(outdir, name + '.jpg')
+        im.convert('RGB').save(p, quality=88)
+        print(f'[cap] desktop {name} {im.size[0]}x{im.size[1]}', flush=True)
+    except Exception as e:
+        print('[cap] desktop failed', e, flush=True)
+
+
+def trigger(frames_dir, wait=30):
+    before = set(os.listdir(frames_dir)) if os.path.isdir(frames_dir) else set()
+    tmp = os.path.join(frames_dir, 'now.tmp')
+    with open(tmp, 'w') as f:
+        f.write('1')
+    os.replace(tmp, os.path.join(frames_dir, 'now'))
+    t0 = time.time()
+    new = []
+    while time.time() - t0 < wait:
+        cur = set(os.listdir(frames_dir))
+        new = [f for f in cur - before if f.startswith('frame-') and f.endswith('.png')]
+        if new:
+            break
+        time.sleep(0.2)
+    new.sort(key=lambda x: int(''.join(c for c in x if c.isdigit()) or 0))
+    return new
+
+
+def mouse_rel(dx, dy, steps=10, delay=0.03):
+    for _ in range(steps):
+        H.user32.mouse_event(MOUSEEVENTF_MOVE, dx, dy, 0, None)
+        time.sleep(delay)
+
+
+def drive(csvp, frames_dir, outdir, plan=None):
+    hwnd = 0
+    t0 = time.time()
+    world = False
+    while time.time() - t0 < 900:
+        rows = rows_now(csvp)
+        if rows:
+            hwnd = rows[-1][1]
+            med = statistics.median([r[2] for r in rows[-40:]])
+            loc = rows[-1][3]
+            if len(rows) >= 12 and med >= 28000 and loc >= 2_000_000_000:
+                world = True
+                break
+        time.sleep(0.4)
+    if not world:
+        print('[cap] world not detected', flush=True)
+        return 1, hwnd
+    print(f'[cap] world detected hwnd={hwnd} at +{time.time()-t0:.0f}s', flush=True)
+    time.sleep(10)
+
+    def stage(name, count=2, interval=4.0):
+        got = []
+        for i in range(1, count + 1):
+            new = trigger(frames_dir)
+            print(f'[cap] {name} shot{i}: {new}', flush=True)
+            got += new
+            time.sleep(max(0.6, interval - 1.0))
+            desk_shot(hwnd, outdir, f'{name}-{i}')
+        return got
+
+    all_frames = []
+    all_frames += stage('base', 2)
+    # look up (window / roofline)
+    if H.focus_game(hwnd):
+        H.key(0x26, 0.25)
+    time.sleep(1.5)
+    all_frames += stage('up', 2)
+    # look down
+    if H.focus_game(hwnd):
+        H.key(0x28, 0.30)
+    time.sleep(1.5)
+    all_frames += stage('down', 1)
+    # turn right in steps for a 360 sweep (bright spots when turning view)
+    for turn in range(1, 5):
+        if H.focus_game(hwnd):
+            mouse_rel(1800, 0, steps=12, delay=0.02)
+        time.sleep(1.2)
+        all_frames += stage(f'turn{turn}', 2)
+    # walk forward to the door / porch
+    if H.focus_game(hwnd):
+        H.key(0x57, 1.6)
+    time.sleep(1.5)
+    all_frames += stage('w1', 2)
+    # keep walking
+    if H.focus_game(hwnd):
+        H.key(0x57, 5.0)
+    time.sleep(1.5)
+    all_frames += stage('w2', 2)
+    # turn around and look back
+    if H.focus_game(hwnd):
+        mouse_rel(3600, 0, steps=24, delay=0.02)
+    time.sleep(1.2)
+    all_frames += stage('back', 1)
+    print(f'[cap] drive done frames={len(all_frames)}', flush=True)
+    return 0, hwnd
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--group', required=True, choices=['A', 'B', 'C'])
+    ap.add_argument('--tag', default='cap')
+    args = ap.parse_args()
+    root = os.path.join(BASE, {'A': 'grp-a', 'B': 'grp-b', 'C': 'grp-c'}[args.group])
+    rund = os.path.join(root, 'runs', args.tag)
+    frames = os.path.join(rund, 'frames')
+    outdir = os.path.join(rund, 'desktop')
+    logdir = os.path.join(root, 'logs')
+    os.makedirs(logdir, exist_ok=True)
+    extra = f'LARP_CAPTURE={frames};LARP_CAPTURE_SCENE=1;LARP_CAPTURE_FRAMES=4'
+    cmd = [sys.executable, '-u', RUNNER, '--group', args.group, '--tag', args.tag,
+           '--warmup', '5', '--measure', '140', '--start-timeout', '900', '--focus', '--extras', extra]
+    log = os.path.join(logdir, f'{args.tag}-run.log')
+    lf = open(log, 'w', encoding='utf-8', errors='replace')
+    print(f'[{args.group}/{args.tag}] launch', flush=True)
+    proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+    for _ in range(150):
+        if os.path.isdir(rund):
+            break
+        time.sleep(0.1)
+    os.makedirs(frames, exist_ok=True)
+    os.makedirs(outdir, exist_ok=True)
+    rc, hwnd = drive(os.path.join(rund, 'bench.csv'), frames, outdir)
+    try:
+        proc.wait(timeout=420)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    lf.close()
+    print(f'[{args.group}/{args.tag}] runner exited rc={proc.returncode} drive={rc} hwnd={hwnd}', flush=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,7 @@
+[r1] launched pid=6552 build=e501bde2e8ef-20261226173832 at 2026-12-26T19:25:00Z
+[r1] title at +6.7s elapsed_us=1121087
+[r1] show: {'visible_before': True, 'style_before': '0x14000000', 'visible_after': True, 'style_after': '0x14000000'}
+[r1] WORLD at +40.7s elapsed_us=35181730 frame_us=60339 local_used=6682095616
+[r1] measuring world_start=35.2s until elapsed 140.2s
+[r1] WM_CLOSE at +146s
+[r1] done rc=0 total=148.7s

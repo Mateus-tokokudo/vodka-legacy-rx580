@@ -1,0 +1,244 @@
+===== A-w0 (561 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x0
+-- private BVH GPU-resident TLAS copy recorded  x0
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x0
+-- private BVH input refused  x0
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x0
+-- native BVH SSGI exact diffuse trace receipts  x0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x0
+-- ambient SSGI: sparse BVH request planner  x0
+-- mesh mixed PREP_FAST actual dispatch reduction  x0
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:16:12.521321Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false fast=false wide_fast=false out_va_range=0x3b2600000..0x3d0600000
+-- shader cache:   x4
+   2026-12-26T19:15:41.590938Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:15:41.597904Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=fc5d893e8c009b32882797e88f4ddcb2 reason="host or build"
+   2026-12-26T19:16:10.211155Z  INFO larp_gpu::drivercache: driver shader cache: startup warm-map probe=true unmapped_mb=5120 status="compiled" views=2 mapped_mb=4608 warm_mapped=true skipped=0 elapsed_ms=584
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== A-r1 (838 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x0
+-- private BVH GPU-resident TLAS copy recorded  x0
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x0
+-- private BVH input refused  x0
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x0
+-- native BVH SSGI exact diffuse trace receipts  x0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x0
+-- ambient SSGI: sparse BVH request planner  x0
+-- mesh mixed PREP_FAST actual dispatch reduction  x0
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:19:34.257267Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false fast=false wide_fast=false out_va_range=0x3a8400000..0x3c4400000
+-- shader cache:   x6
+   2026-12-26T19:19:03.480666Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:19:03.489708Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=fc5d893e8c009b32882797e88f4ddcb2 reason="host or build"
+   2026-12-26T19:20:06.858990Z  INFO larp_gpu::drivercache: driver shader cache: checked views during pipeline creation mapped_mb=4096 new_views=0 retrim=true skipped=0 elapsed_ms=234
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== B-w0 (667 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x0
+-- private BVH GPU-resident TLAS copy recorded  x0
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x0
+-- private BVH input refused  x0
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x0
+-- native BVH SSGI exact diffuse trace receipts  x0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x0
+-- ambient SSGI: sparse BVH request planner  x0
+-- mesh mixed PREP_FAST actual dispatch reduction  x11
+   2026-12-26T19:23:28.957590Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=1346.1666666666667 saved_dispatches_per_frame=4832.055555555556
+   2026-12-26T19:23:34.024197Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7333.4375 saved_dispatches_per_frame=26063.0625
+   2026-12-26T19:24:20.368299Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5040.476190476191 saved_dispatches_per_frame=17936.14285714286
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:23:22.221075Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 balanced_arena_requested=false adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false grouped_prep=true mixed_prep=true fast=false wide_fast=false out_va_range=0x3ae600000..0x3cf200000
+-- shader cache:   x4
+   2026-12-26T19:21:57.162704Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:21:57.178372Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=e729aa11b7764e6fee718fb33dd67f5d reason="host or build"
+   2026-12-26T19:23:20.150187Z  INFO larp_gpu::drivercache: driver shader cache: startup warm-map probe=true unmapped_mb=5120 status="compiled" views=2 mapped_mb=4608 warm_mapped=true skipped=0 elapsed_ms=579
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== B-r1 (735 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x0
+-- private BVH GPU-resident TLAS copy recorded  x0
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x0
+-- private BVH input refused  x0
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x0
+-- native BVH SSGI exact diffuse trace receipts  x0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x0
+-- ambient SSGI: sparse BVH request planner  x0
+-- mesh mixed PREP_FAST actual dispatch reduction  x21
+   2026-12-26T19:25:41.254913Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=3295.529411764706 saved_dispatches_per_frame=11707.64705882353
+   2026-12-26T19:25:46.406081Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7341.6875 saved_dispatches_per_frame=26129.6875
+   2026-12-26T19:27:23.646508Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5075.476190476191 saved_dispatches_per_frame=18193.47619047619
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:25:35.316152Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 balanced_arena_requested=false adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false grouped_prep=true mixed_prep=true fast=false wide_fast=false out_va_range=0x39ea00000..0x3cc000000
+-- shader cache:   x4
+   2026-12-26T19:25:05.328683Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:25:05.336986Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=e729aa11b7764e6fee718fb33dd67f5d reason="host or build"
+   2026-12-26T19:25:33.193084Z  INFO larp_gpu::drivercache: driver shader cache: startup warm-map probe=true unmapped_mb=5120 status="compiled" views=2 mapped_mb=4608 warm_mapped=true skipped=0 elapsed_ms=135
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== C-w0 (4676 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x1158
+   2026-12-26T19:31:58.058058Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=3766 generation=249
+   2026-12-26T19:31:58.058078Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=3766 generation=250
+   2026-12-26T19:32:42.333231Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=4505 generation=1578
+-- private BVH GPU-resident TLAS copy recorded  x1535
+   2026-12-26T19:31:49.288710Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=3647 count=1752
+   2026-12-26T19:31:49.289758Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=3647 count=654
+   2026-12-26T19:32:42.361824Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=4506 count=739
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x24
+   2026-12-26T19:31:46.761414Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=1
+   2026-12-26T19:31:46.761459Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=2
+   2026-12-26T19:32:39.709967Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=PlanRefused count=32
+-- private BVH input refused  x10
+   2026-12-26T19:31:46.761461Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=1 gpu_requested=true
+   2026-12-26T19:31:46.761481Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=2 gpu_requested=true
+   2026-12-26T19:32:34.644241Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=32 gpu_requested=true
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x1
+   2026-12-26T19:31:47.406527Z  INFO larp_gpu::bvh: private BVH opaque geometry snapshot landed; partial scene only generation=5 triangles=3634 selected_triangles=3640
+-- native BVH SSGI exact diffuse trace receipts  x6
+   2026-12-26T19:31:57.955206Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=14 bound_without_proved_scene=106 scene_ready=0
+   2026-12-26T19:32:07.681293Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=14 bound_without_proved_scene=106 scene_ready=0
+   2026-12-26T19:32:38.995162Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=98 bound_without_proved_scene=22 scene_ready=0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x1
+   2026-12-26T19:31:49.278714Z  WARN larp_gpu::ambient: SSGI native BVH requested but no validated game scene snapshot yet; ordinary screen PSO, BVH requests skipped
+-- ambient SSGI: sparse BVH request planner  x1
+   2026-12-26T19:31:47.182282Z  INFO larp_gpu::ambient: ambient SSGI: sparse BVH request planner; traversal requires verified native scene native_query_requested=true
+-- mesh mixed PREP_FAST actual dispatch reduction  x10
+   2026-12-26T19:31:51.281506Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=2749.4666666666667 saved_dispatches_per_frame=9818.533333333333
+   2026-12-26T19:31:56.513001Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7199.428571428572 saved_dispatches_per_frame=25531.571428571428
+   2026-12-26T19:32:38.219015Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5039.125 saved_dispatches_per_frame=17964.6875
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:31:43.543260Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 balanced_arena_requested=false adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false grouped_prep=true mixed_prep=true fast=false wide_fast=false out_va_range=0x3b9e00000..0x3d9e00000
+-- shader cache:   x4
+   2026-12-26T19:30:19.736773Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:30:19.766253Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=e729aa11b7764e6fee718fb33dd67f5d reason="host or build"
+   2026-12-26T19:31:41.520129Z  INFO larp_gpu::drivercache: driver shader cache: startup warm-map probe=true unmapped_mb=5120 status="compiled" views=2 mapped_mb=4608 warm_mapped=true skipped=0 elapsed_ms=130
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== C-r1 (8499 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x2890
+   2026-12-26T19:33:47.662001Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=1353 generation=254
+   2026-12-26T19:33:47.662012Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=1353 generation=255
+   2026-12-26T19:35:27.220336Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=2953 generation=3323
+-- private BVH GPU-resident TLAS copy recorded  x3276
+   2026-12-26T19:33:38.654431Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1235 count=1761
+   2026-12-26T19:33:38.654770Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1235 count=656
+   2026-12-26T19:35:27.248329Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=2954 count=726
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x22
+   2026-12-26T19:33:38.011603Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=1
+   2026-12-26T19:33:38.011637Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=2
+   2026-12-26T19:34:15.242317Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=PlanRefused count=16
+-- private BVH input refused  x10
+   2026-12-26T19:33:38.011639Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=1 gpu_requested=true
+   2026-12-26T19:33:38.011654Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=2 gpu_requested=true
+   2026-12-26T19:34:52.560777Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=32 gpu_requested=true
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x1
+   2026-12-26T19:33:38.417927Z  INFO larp_gpu::bvh: private BVH opaque geometry snapshot landed; partial scene only generation=3 triangles=2609 selected_triangles=2609
+-- native BVH SSGI exact diffuse trace receipts  x13
+   2026-12-26T19:33:50.022962Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=13 bound_without_proved_scene=107 scene_ready=0
+   2026-12-26T19:33:57.831664Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=13 bound_without_proved_scene=107 scene_ready=0
+   2026-12-26T19:35:22.935584Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=52 bound_without_proved_scene=68 scene_ready=0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x1
+   2026-12-26T19:33:39.402598Z  WARN larp_gpu::ambient: SSGI native BVH requested but no validated game scene snapshot yet; ordinary screen PSO, BVH requests skipped
+-- ambient SSGI: sparse BVH request planner  x1
+   2026-12-26T19:33:38.312730Z  INFO larp_gpu::ambient: ambient SSGI: sparse BVH request planner; traversal requires verified native scene native_query_requested=true
+-- mesh mixed PREP_FAST actual dispatch reduction  x21
+   2026-12-26T19:33:40.697408Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=3008.4285714285716 saved_dispatches_per_frame=10725.92857142857
+   2026-12-26T19:33:45.972529Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7100.571428571428 saved_dispatches_per_frame=25141.785714285714
+   2026-12-26T19:35:24.757707Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5254.375 saved_dispatches_per_frame=18865.4375
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:33:34.716221Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 balanced_arena_requested=false adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false grouped_prep=true mixed_prep=true fast=false wide_fast=false out_va_range=0x3b5c00000..0x3d3c00000
+-- shader cache:   x4
+   2026-12-26T19:33:04.799375Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:33:04.807249Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=e729aa11b7764e6fee718fb33dd67f5d reason="host or build"
+   2026-12-26T19:33:32.606194Z  INFO larp_gpu::drivercache: driver shader cache: startup warm-map probe=true unmapped_mb=5120 status="compiled" views=2 mapped_mb=4608 warm_mapped=true skipped=0 elapsed_ms=133
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0
+===== C-q1 (3781 lines) =====
+-- private BVH GPU-resident BLAS build landed  x0
+-- private BVH GPU-resident TLAS snapshot landed  x1028
+   2026-12-26T19:37:09.194614Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=1342 generation=254
+   2026-12-26T19:37:09.194625Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=1342 generation=255
+   2026-12-26T19:37:49.143620Z  INFO larp_gpu::bvh: private BVH GPU-resident TLAS snapshot landed; no CPU readback frame=2039 generation=1500
+-- private BVH GPU-resident TLAS copy recorded  x1466
+   2026-12-26T19:37:00.282607Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1224 count=1750
+   2026-12-26T19:37:00.282935Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=1224 count=655
+   2026-12-26T19:37:49.172178Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU-resident TLAS copy recorded frame=2040 count=764
+-- SSGI GPU-resident TLAS join and partial BVH query dispatched  x0
+-- private BVH GPU input receipt  x22
+   2026-12-26T19:36:59.642899Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=1
+   2026-12-26T19:36:59.642931Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=UnprovedPiece count=2
+   2026-12-26T19:37:31.145238Z  INFO larp_gpu::rt::private_gpu_inputs: private BVH GPU input receipt e=PlanRefused count=16
+-- private BVH input refused  x9
+   2026-12-26T19:36:59.642979Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=1 gpu_requested=true
+   2026-12-26T19:36:59.643005Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=2 gpu_requested=true
+   2026-12-26T19:37:14.929850Z  INFO larp_gpu::rt: private BVH input refused: unsupported or unproved source top=false count=16 gpu_requested=true
+-- private BVH exact GPU instance snapshot landed  x0
+-- private BVH exact CPU instance snapshot landed  x0
+-- private BVH opaque geometry snapshot landed  x1
+   2026-12-26T19:36:59.981038Z  INFO larp_gpu::bvh: private BVH opaque geometry snapshot landed; partial scene only generation=6 triangles=2609 selected_triangles=2609
+-- native BVH SSGI exact diffuse trace receipts  x6
+   2026-12-26T19:37:11.674958Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=11 bound_without_proved_scene=109 scene_ready=0
+   2026-12-26T19:37:19.128594Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=19 bound_without_proved_scene=101 scene_ready=0
+   2026-12-26T19:37:48.985264Z  INFO larp_gpu::bvh: native BVH SSGI exact diffuse trace receipts missing_or_conflicting_trace=89 bound_without_proved_scene=31 scene_ready=0
+-- native BVH SSGI query GPU readback  x0
+-- known_opaque_hits=  x0
+-- SSGI native BVH requested but no validated  x1
+   2026-12-26T19:37:01.195553Z  WARN larp_gpu::ambient: SSGI native BVH requested but no validated game scene snapshot yet; ordinary screen PSO, BVH requests skipped
+-- ambient SSGI: sparse BVH request planner  x1
+   2026-12-26T19:37:00.075520Z  INFO larp_gpu::ambient: ambient SSGI: sparse BVH request planner; traversal requires verified native scene native_query_requested=true
+-- mesh mixed PREP_FAST actual dispatch reduction  x10
+   2026-12-26T19:37:01.614687Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=2049.0714285714284 saved_dispatches_per_frame=7305.928571428572
+   2026-12-26T19:37:06.891916Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=7216.142857142857 saved_dispatches_per_frame=25661.5
+   2026-12-26T19:37:48.621197Z  INFO larp_gpu::mesh_emu: mesh mixed PREP_FAST actual dispatch reduction dispatches_per_frame=5074.529411764706 saved_dispatches_per_frame=18169.235294117647
+-- mesh grouped PREP_FAST actual dispatch reduction  x0
+-- mesh emulation runtime buffers ready  x1
+   2026-12-26T19:36:56.516535Z  INFO larp_gpu::mesh_emu: mesh emulation runtime buffers ready arenas=4 arena_mb=112 output_mb=32 compact_kb=64 ring=64 pool_mb=460 balanced_arena_requested=false adaptive_wide=true max_group_cap=4096 batch=true batch_limit=64 compact=false root_delta=false grouped_prep=true mixed_prep=true fast=false wide_fast=false out_va_range=0x3bbc00000..0x3d7c00000
+-- shader cache:   x4
+   2026-12-26T19:36:25.561360Z  INFO larp_gpu::drivercache: driver shader cache: already mapped, trimming at the start mapped_mb=4096
+   2026-12-26T19:36:25.571167Z  INFO larp_gpu::shader_cache: shader cache: translation identity profile=None signature=e729aa11b7764e6fee718fb33dd67f5d reason="host or build"
+   2026-12-26T19:36:54.351163Z  INFO larp_gpu::drivercache: driver shader cache: startup warm-map probe=true unmapped_mb=5120 status="compiled" views=2 mapped_mb=4608 warm_mapped=true skipped=0 elapsed_ms=133
+-- private BVH GPU resident BLAS builder unavailable  x0
+-- GPU-resident BVH join unavailable  x0

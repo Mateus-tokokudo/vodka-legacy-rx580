@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-cf322eb",
+  "task_id": "vodka-v100-20261227-cf322eb",
+  "kind": "vodka_v100_benchmark",
+  "status": "complete",
+  "timestamp": "2026-12-26T19:54:45Z",
+  "claimed_at": "2026-12-26T19:18:06Z",
+  "completed_at": "2026-12-26T19:54:45Z",
+  "candidate": {
+    "wrapper_commit": "cf322eb57516c486a2c936b9f2c07e37851c9021",
+    "source_tree": "b8ba5ccac9bdf587f39275c3d8f83a27ab8b0dfa",
+    "artifact_id": 17926362824,
+    "artifact_sha256": "67538cfcf4db81a823db10c3fb0f0ad6198438ee175eb9d632e10317061005ff",
+    "build_id": "e501bde2e8ef-20261226173832",
+    "candidate_json_source_tree_matches": true
+  },
+  "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
+  "local_workdir": "C:/v100-work-gpubvh",
+  "report_path": "workbuddy/results/vodka-v100-20261227-cf322eb/REPORT.md",
+  "summary_path": "workbuddy/results/vodka-v100-20261227-cf322eb/summary.json",
+  "results": {
+    "A_official_092a": {
+      "run_tag": "r1",
+      "build_id": "65a06186a950-20261225110622",
+      "fps": 19.89,
+      "fps_1pct_low": 18.45,
+      "p50_ms": 50.0,
+      "p99_ms": 53.44,
+      "max_ms": 55.95,
+      "frames_ge_50ms": 736,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "frames": 1193
+    },
+    "B_candidate_defaults": {
+      "run_tag": "r1",
+      "build_id": "e501bde2e8ef-20261226173832",
+      "fps": 20.0,
+      "fps_1pct_low": 18.8,
+      "p50_ms": 50.0,
+      "p99_ms": 52.61,
+      "max_ms": 53.95,
+      "frames_ge_50ms": 538,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "frames": 1200,
+      "mesh_mixed_prep_fast_dispatches_per_frame_median": 5070.575,
+      "mesh_mixed_prep_fast_saved_dispatches_per_frame_median": 18159.588
+    },
+    "C_candidate_gpu_bvh": {
+      "run_tag": "r1",
+      "build_id": "e501bde2e8ef-20261226173832",
+      "fps": 15.61,
+      "fps_1pct_low": 14.51,
+      "p50_ms": 64.24,
+      "p99_ms": 68.41,
+      "max_ms": 70.59,
+      "frames_ge_50ms": 936,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "frames": 936,
+      "mesh_mixed_prep_fast_dispatches_per_frame_median": 5013.438,
+      "mesh_mixed_prep_fast_saved_dispatches_per_frame_median": 18019.375,
+      "gpu_blas_build_landed": 0,
+      "tlas_snapshot_landed": 2890,
+      "tlas_copy_recorded": 3276,
+      "join_query_dispatched": 0,
+      "query_gpu_readback": 0,
+      "known_opaque_hits": 0,
+      "scene_ready_max": 0,
+      "compute_queue_ms_per_frame": 0.0
+    },
+    "C_query_stats_short_run": {
+      "run_tag": "q1",
+      "note": "supplemental, not part of timing",
+      "gpu_blas_build_landed": 0,
+      "join_query_dispatched": 0,
+      "query_gpu_readback": 0,
+      "known_opaque_hits": 0,
+      "scene_ready_max": 0
+    }
+  },
+  "proof_gate": {
+    "actual_gpu_blas_landed": false,
+    "gpu_resident_tlas_landed": "partial (snapshot + copy recorded; opaque geometry snapshot partial scene only)",
+    "ssgi_query_dispatched": false,
+    "positive_known_opaque_hits": false,
+    "verdict": "unproved"
+  },
+  "visual": {
+    "coverage": [
+      "porch bench (base)",
+      "exterior windowsill / ICE PACK window (w1, w2)",
+      "doors and facade (base, up, down)",
+      "turning views across the lot (turn1-turn4)",
+      "parking lot / boats / cars (turn, back)"
+    ],
+    "not_reached": [
+      "indoor bed view",
+      "rain-wet ground"
+    ],
+    "path": "workbuddy/results/vodka-v100-20261227-cf322eb/screenshots/"
+  },
+  "crashes_or_hangs": "none (all 10 sessions rc=0, no ERROR/panic/device-removed)",
+  "limitations": [
+    "Third-party GPU process present during all runs (redacted; nvidia-smi compute app list stable, VRAM ~0.5-0.9 GiB, GPU util saturated). No user process was terminated; owner may re-verify on an idle GPU.",
+    "C group perf includes LARP_CARD_TIMES=1 per-frame logging overhead required by the task env; frame cadence 58-64 ms vs 50 ms baseline is mostly GPU-side (reflex_wait 53.7 ms/s, gpu_wait_ms 0).",
+    "Capture route reached porch/bench, exterior windowsill (ICE PACK poster), lot/boat, turning views; no indoor bed view or rain-wet ground was reached by the scripted route.",
+    "World-entry time varied between runs (40.7-98.2 s) due to warm-cache/startup variance; not part of benchmark window."
+  ],
+  "notes": "A/B/C measured 1x60 s each (min_runs=1); third-party GPU compute process present during all runs was left untouched and is disclosed; C proof gate failed (unproved), performance C ~15.6 fps vs A/B ~20 fps. Report and logs also pushed to vodka-dev branch tests/reports/vodka-092-v100-1225-cf322eb-gpu-blas-research/. No release/tag/main-branch change."
+}
