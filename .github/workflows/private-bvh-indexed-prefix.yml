@@ -165,7 +165,7 @@ jobs:
           python (Join-Path $fixed "tools/prepare-vodka092.py") --vodka vodka-base --out vodka-candidate --ledger candidate092.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $ledger = Get-Content candidate092.json -Raw | ConvertFrom-Json
-          if ($ledger.source_tree -ne "350901bb3fd977e6a56e5c95a7e53da2ad1fea6c" -or $ledger.production_ready -or $ledger.maintenance_stage -ne "isolated-pascal-wine-xid13") { throw "invalid isolated maintenance receipt" }
+          if ($ledger.source_tree -ne "5387b2a5ef01bbbfc9ea4c019c8164ddb037457e" -or $ledger.production_ready -or $ledger.maintenance_stage -ne "isolated-private-bvh-indexed-prefix") { throw "invalid isolated maintenance receipt" }
           python tools/test-verify-vodka-package-coherence.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/test-verify-vodka-symbols.py
@@ -402,7 +402,7 @@ jobs:
           Get-FileHash $zip -Algorithm SHA256
       - uses: actions/upload-artifact@v4
         with:
-          name: vodka-legacy-092-pascal-wine-xid13-research-${{ github.sha }}
+          name: vodka-legacy-092-indexed-prefix-research-${{ github.sha }}
           path: |
             vodka-candidate/dist/vodka-win64.zip
             vodka-candidate/dist/SHA256SUMS.txt
@@ -572,7 +572,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: vodka-legacy-092-pascal-wine-xid13-symbols-${{ github.sha }}
+          name: vodka-legacy-092-indexed-prefix-symbols-${{ github.sha }}
           path: |
             vodka-candidate/target/x86_64-pc-windows-msvc/release/vodka.pdb
             vodka-symbols.json
