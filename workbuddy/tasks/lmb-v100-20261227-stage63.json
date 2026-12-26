@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage63",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "vodka-v100-20261227-e4cf4fa",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "93afb01ea37ed83114a4e88470a5f621148629a3",
+    "source_tree": "ae7d395a23559e0bb579d4c54d341772d96da07f",
+    "artifact_id": 17938626292,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52011987545/artifacts/17938626292",
+    "artifact_sha256": "6ade1e9d06623893917bdf428dae3c0eed80008e3dbf7b54e1532e8a96def166",
+    "status": "Stage63 exact full Windows CI success; hardware speed not yet measured"
+  },
+  "test": {
+    "goal": "Measure whether explicitly enabled wide scratch for proved readonly mesh pairs reduces real packet overhead versus Stage62 0.4 FPS. Record exact selected scratch bytes.",
+    "resolution": "1920x1080",
+    "upscaler": "same existing LMB profile, FG off",
+    "route": "same Stage62 saved world, isolated candidate and cache",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "LMB63 wide enabled"
+    ],
+    "env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1"
+    },
+    "metrics": [
+      "real FPS",
+      "1% low",
+      "P99",
+      "GPU and CPU time",
+      "packet and mesh prepare counts",
+      "actual scratch bytes",
+      "VRAM and errors"
+    ],
+    "rules": [
+      "Use matching LMB launcher/runtime/shaders, no Vodka flags. Explicitly set LMB_NOMESH_WIDE_SCRATCH=1 even if harness does not automatically parse test.env.",
+      "No other GPU test or user game; never stop unrelated process.",
+      "One 1080p baseline-equivalent run; do not repeat 720p or blindly retry unplayable groups. Optional short diagnostic with LMB_NOMESH_METRICS=1 to verify selected scratch, packet counts; not used for timing.",
+      "Use Stage62 report as baseline, do not rerun it. Report exact logs, scratch caps and differences, no unsupported inference. If blocked stop and preserve logs. No main/release/tag changes or Codex."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage63/REPORT.md"
+}
