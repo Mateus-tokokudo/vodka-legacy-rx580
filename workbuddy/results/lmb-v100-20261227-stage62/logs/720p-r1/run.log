@@ -1,0 +1,33 @@
+[s62-r4] profile settings.ini resolution -> 1280x720 (1 edit)
+[s62-r4] launched pid=38700 at 2026-12-26T21:34:35Z
+[s62-r4] window 0x18614b2 title='Americas' 1280x720 visible=True
+[s62-r4] +8s title frames=0 no-frames enters=0 lag=
+[s62-r4] first frame stats at +11.7s fps=11.8 draws=1
+[s62-r4] +19s title frames=2 fps=35.3 ms=28.4 draws=7 making=70330 enters=1 lag=1.8
+[s62-r4] +29s title frames=4 fps=32.6 ms=30.6 draws=8 making=69036 enters=3 lag=1.9
+[s62-r4] +39s title frames=6 fps=31.2 ms=32.1 draws=8 making=67652 enters=6 lag=1.7
+[s62-r4] +49s title frames=8 fps=33.5 ms=29.8 draws=8 making=65325 enters=8 lag=1.9
+[s62-r4] +59s title frames=10 fps=59.8 ms=16.7 draws=8 making=60772 enters=11 lag=1.6
+[s62-r4] +70s title frames=12 fps=60.0 ms=16.7 draws=8 making=50504 enters=13 lag=1.8
+[s62-r4] +80s title frames=14 fps=60.0 ms=16.7 draws=8 making=0 enters=16 lag=1.9
+[run] desktop shot title-ready 2560x1440
+[s62-r4] +90s title frames=16 fps=60.0 ms=16.7 draws=4 making=0 enters=18 lag=2.0
+[s62-r4] +100s title frames=18 fps=60.0 ms=16.7 draws=12 making=0 enters=21 lag=1.8
+[s62-r4] IN WORLD at +103.2s fps=18.0 ms=55.4 draws=248
+[run] desktop shot world-entry 2560x1440
+[s62-r4] +110s world frames=20 fps=0.4 ms=2275.3 draws=9053 making=0 enters=21 lag=0.3
+[run] desktop shot world-plus10 2560x1440
+[s62-r4] +120s world frames=21 fps=0.4 ms=2314.7 draws=9188 making=0 enters=21 lag=3.3
+[s62-r4] +130s world frames=22 fps=0.4 ms=2340.6 draws=9365 making=0 enters=21 lag=6.5
+[run] desktop shot warm 2560x1440
+[s62-r4] +140s world frames=24 fps=0.4 ms=2381.3 draws=9409 making=0 enters=21 lag=2.3
+[s62-r4] +150s world frames=25 fps=0.4 ms=2366.6 draws=9297 making=0 enters=21 lag=5.3
+[s62-r4] +160s world frames=27 fps=0.4 ms=2341.7 draws=9179 making=0 enters=21 lag=1.0
+[run] desktop shot measure-mid 2560x1440
+[s62-r4] +170s world frames=28 fps=0.4 ms=2339.9 draws=9169 making=0 enters=21 lag=4.3
+[s62-r4] +180s world frames=30 fps=0.4 ms=2315.4 draws=9229 making=0 enters=21 lag=0.3
+[s62-r4] +190s world frames=31 fps=0.4 ms=2332.6 draws=9429 making=0 enters=21 lag=3.3
+[run] desktop shot measure-end 2560x1440
+[s62-r4] WM_CLOSE sent
+[s62-r4] still running after WM_CLOSE, terminating own child
+[s62-r4] done rc=1 total=225.1s frames=34 reason=None

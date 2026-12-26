@@ -1,0 +1,522 @@
+{
+  "run_dir": "stage62/runs/s62-r3",
+  "warmup_s": 30,
+  "measure_s": 60,
+  "timeline": {
+    "tag": "s62-r3",
+    "argv": [
+      "C:\\v100-work-lmb\\stage62\\bin\\larp.exe",
+      "run",
+      "D:\\GTA6.CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe",
+      "--execute",
+      "--console",
+      "series-s",
+      "--card-budget",
+      "14848"
+    ],
+    "cwd": "C:\\v100-work-lmb\\stage62",
+    "extras": {
+      "LMB_NOMESH_METRICS": "1"
+    },
+    "env_effective_larp": {
+      "LARP_GAME_DIR": "D:\\GTA6.CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK",
+      "LARP_CACHE_DIR": "C:\\v100-caches\\lmb62",
+      "LARP_DATA_DIR": "C:\\v100-work-lmb\\stage62\\runs\\s62-r3\\data",
+      "LARP_HOME": "C:\\v100-work-lmb\\stage62\\runs\\s62-r3",
+      "LARP_DISPLAY_MODE": "windowed",
+      "LARP_RESOLUTION": "1920x1080",
+      "LARP_FRAME_GENERATION": "off",
+      "LARP_LOG": "info",
+      "LARP_LANGUAGE": "zh-CN",
+      "LARP_PROMPTS": "auto",
+      "LARP_ALLOW_NO_RT": "1",
+      "LARP_ADAPTER": "V100",
+      "LARP_CARD_CLOCK": "1",
+      "LARP_SKIP_NV_PROFILE_PROMPT": "1"
+    },
+    "launch_time": "2026-12-26T21:30:44Z",
+    "warmup": 30,
+    "measure": 60,
+    "pid": 41208,
+    "hwnd": 5312322,
+    "window": {
+      "hwnd": 5312322,
+      "title": "Americas",
+      "w": 1621,
+      "h": 912,
+      "area": 1478352,
+      "visible": true
+    },
+    "title_seconds": 10.3,
+    "title_first_record": {
+      "ts": "2026-12-26T21:30:54.483645Z",
+      "unix": 1798320654.5725412,
+      "fps": 30.0,
+      "ms": 33.3,
+      "cpu_ms": 0.1,
+      "copy_ms": 0.0,
+      "copy_mb": 0.0,
+      "gpu_ms": 0.0,
+      "back_ms": 0.0,
+      "back_mb": 0.0,
+      "draws": 1,
+      "dropped": 0,
+      "making": 71474,
+      "indirect": 0,
+      "busy": "the card about 6% busy"
+    },
+    "show": {
+      "visible_before": true,
+      "style_before": "0x14cf0000",
+      "visible_after": true,
+      "style_after": "0x14cf0000"
+    },
+    "enters": 20,
+    "world_seconds": 102.7,
+    "world_first_record": {
+      "ts": "2026-12-26T21:32:27.027738Z",
+      "unix": 1798320747.0375216,
+      "fps": 15.2,
+      "ms": 65.9,
+      "cpu_ms": 0.6,
+      "copy_ms": 0.0,
+      "copy_mb": 0.0,
+      "gpu_ms": 0.0,
+      "back_ms": 0.0,
+      "back_mb": 0.0,
+      "draws": 302,
+      "dropped": 1,
+      "making": 0,
+      "indirect": 7,
+      "busy": "the card about 15% busy"
+    },
+    "close_seconds": 30.0,
+    "forced_terminate": true,
+    "returncode": 1,
+    "total_seconds": 224.7,
+    "reason": null,
+    "screenshots": [
+      "title-ready.jpg",
+      "world-entry.jpg",
+      "world-plus10.jpg",
+      "warm.jpg",
+      "measure-mid.jpg",
+      "measure-end.jpg"
+    ],
+    "frame_lines": 34,
+    "memory_lines": 0,
+    "recorder_lines": 16
+  },
+  "launch_time": "2026-12-26T21:30:44Z",
+  "counts": {
+    "frames": 34,
+    "world_frames": 15,
+    "window_frames": 8,
+    "presents": 34,
+    "window_presents": 8,
+    "mem": 34,
+    "recorder": 16,
+    "window_recorder": 8
+  },
+  "cutscene_or_2d_records": [
+    {
+      "ts": "2026-12-26T21:32:27.027738Z",
+      "fps": 15.2,
+      "ms": 65.9,
+      "draws": 302
+    }
+  ],
+  "world_all": {
+    "n": 15,
+    "fps": {
+      "n": 15,
+      "min": 0.4,
+      "median": 0.4,
+      "mean": 0.4,
+      "p95": 0.4,
+      "max": 0.4
+    },
+    "ms": {
+      "n": 15,
+      "min": 2285.1,
+      "median": 2370.9,
+      "mean": 2361.16,
+      "p95": 2397.29,
+      "max": 2397.5
+    },
+    "gpu_ms_on_gpu": {
+      "n": 15,
+      "min": 1397.0,
+      "median": 1498.2,
+      "mean": 1549.95,
+      "p95": 1754.92,
+      "max": 2180.1
+    },
+    "cpu_prepare_ms": {
+      "n": 15,
+      "min": 1.4,
+      "median": 1.7,
+      "mean": 1.97,
+      "p95": 2.93,
+      "max": 3.0
+    },
+    "draws": {
+      "n": 15,
+      "min": 9043,
+      "median": 9288,
+      "mean": 9302.87,
+      "p95": 9467.0,
+      "max": 9523
+    },
+    "dropped_no_host_pipeline": {
+      "n": 15,
+      "min": 28,
+      "median": 31,
+      "mean": 30.73,
+      "p95": 34.3,
+      "max": 35
+    },
+    "indirect_exec": {
+      "n": 15,
+      "min": 191,
+      "median": 196,
+      "mean": 201.8,
+      "p95": 229.6,
+      "max": 294
+    },
+    "busy": [
+      "the card about 100% busy"
+    ],
+    "frames_ge_50ms": 15,
+    "frames_ge_100ms": 15,
+    "frames_ge_200ms": 15
+  },
+  "world_window": {
+    "n": 8,
+    "fps": {
+      "n": 8,
+      "min": 0.4,
+      "median": 0.4,
+      "mean": 0.4,
+      "p95": 0.4,
+      "max": 0.4
+    },
+    "ms": {
+      "n": 8,
+      "min": 2324.9,
+      "median": 2356.4,
+      "mean": 2357.61,
+      "p95": 2387.71,
+      "max": 2395.9
+    },
+    "gpu_ms_on_gpu": {
+      "n": 8,
+      "min": 1397.0,
+      "median": 1496.65,
+      "mean": 1485.38,
+      "p95": 1510.92,
+      "max": 1511.1
+    },
+    "cpu_prepare_ms": {
+      "n": 8,
+      "min": 1.4,
+      "median": 1.6,
+      "mean": 1.76,
+      "p95": 2.33,
+      "max": 2.4
+    },
+    "draws": {
+      "n": 8,
+      "min": 9172,
+      "median": 9273.0,
+      "mean": 9290.75,
+      "p95": 9456.15,
+      "max": 9523
+    },
+    "dropped_no_host_pipeline": {
+      "n": 8,
+      "min": 28,
+      "median": 29.0,
+      "mean": 29.62,
+      "p95": 32.3,
+      "max": 33
+    },
+    "indirect_exec": {
+      "n": 8,
+      "min": 191,
+      "median": 195.5,
+      "mean": 207.12,
+      "p95": 261.1,
+      "max": 294
+    },
+    "busy": [
+      "the card about 100% busy"
+    ],
+    "frames_ge_50ms": 8,
+    "frames_ge_100ms": 8,
+    "frames_ge_200ms": 8
+  },
+  "world_first": {
+    "ts": "2026-12-26T21:32:33.685159Z",
+    "fps": 0.4,
+    "ms": 2285.1,
+    "draws": 9043,
+    "gpu_ms": 1469.0,
+    "busy": "the card about 100% busy"
+  },
+  "world_last": {
+    "ts": "2026-12-26T21:34:23.047550Z",
+    "fps": 0.4,
+    "ms": 2380.5,
+    "draws": 9368,
+    "gpu_ms": 2180.1,
+    "busy": "the card about 100% busy"
+  },
+  "world_first_seconds_from_launch": 109.7,
+  "window_start_ts": "2026-12-26T21:33:03.685Z",
+  "window_end_ts": "2026-12-26T21:34:03.685Z",
+  "window_present_lines": {
+    "n": 8,
+    "median_ms": {
+      "n": 8,
+      "min": 2325.4,
+      "median": 2356.85,
+      "mean": 2356.99,
+      "p95": 2383.85,
+      "max": 2384.9
+    },
+    "p99_ms": {
+      "n": 8,
+      "min": 2342.9,
+      "median": 2364.35,
+      "mean": 2367.09,
+      "p95": 2393.84,
+      "max": 2395.9
+    },
+    "longest_ms": {
+      "n": 8,
+      "min": 2342.9,
+      "median": 2364.35,
+      "mean": 2367.09,
+      "p95": 2393.84,
+      "max": 2395.9
+    },
+    "shortest_ms": {
+      "n": 8,
+      "min": 2231.9,
+      "median": 2348.55,
+      "mean": 2334.86,
+      "p95": 2367.19,
+      "max": 2370.9
+    },
+    "frames_covered": 24
+  },
+  "window_vram_mb": {
+    "own_used": {
+      "n": 8,
+      "min": 7862,
+      "median": 7916.0,
+      "mean": 7904.75,
+      "p95": 7927.55,
+      "max": 7930
+    },
+    "shared_used": {
+      "n": 8,
+      "min": 1966,
+      "median": 2094.0,
+      "mean": 2062.25,
+      "p95": 2094.0,
+      "max": 2094
+    },
+    "own_budget_mb": 15376
+  },
+  "window_recorder_stats": {
+    "compute_packets": {
+      "n": 8,
+      "min": 340061,
+      "median": 342582.5,
+      "mean": 343155.88,
+      "p95": 348016.6,
+      "max": 349159
+    },
+    "raster_packets": {
+      "n": 8,
+      "min": 340061,
+      "median": 342582.5,
+      "mean": 343155.88,
+      "p95": 348016.6,
+      "max": 349159
+    },
+    "windows": {
+      "n": 8,
+      "min": 0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0
+    },
+    "mapped_windows": {
+      "n": 8,
+      "min": 0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0
+    },
+    "refused": {
+      "n": 8,
+      "min": 568,
+      "median": 571.0,
+      "mean": 595.88,
+      "p95": 670.3,
+      "max": 671
+    },
+    "single": {
+      "n": 8,
+      "min": 19771,
+      "median": 19959.5,
+      "mean": 19958.75,
+      "p95": 20145.25,
+      "max": 20175
+    },
+    "multi": {
+      "n": 8,
+      "min": 0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0
+    },
+    "max_recorded_packets": {
+      "n": 8,
+      "min": 253,
+      "median": 253.0,
+      "mean": 253.0,
+      "p95": 253.0,
+      "max": 253
+    },
+    "max_scratch_bytes": {
+      "n": 8,
+      "min": 67108864,
+      "median": 67108864.0,
+      "mean": 67108864.0,
+      "p95": 67108864.0,
+      "max": 67108864
+    },
+    "record_cpu_ms": {
+      "n": 8,
+      "min": 3826.39,
+      "median": 4069.91,
+      "mean": 4101.04,
+      "p95": 4340.79,
+      "max": 4344.86
+    }
+  },
+  "window_reflex_sleep": {
+    "n": 8,
+    "slept_ms": {
+      "n": 8,
+      "min": 0.0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "sleeps": {
+      "n": 8,
+      "min": 3,
+      "median": 3.0,
+      "mean": 3.0,
+      "p95": 3.0,
+      "max": 3
+    }
+  },
+  "evidence": {
+    "host_pipeline_refused": {
+      "count": 1278,
+      "first": "2026-12-26T21:30:54.925056Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex adc6d1dfc605cdee, pixel 8d01f757c456b5fe]",
+      "last": "2026-12-26T21:31:55.136511Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex 43f2b0cc62562b4c, pixel 5067d502a1b4ffb4]"
+    },
+    "nomesh_raster_link_refused": {
+      "count": 342,
+      "first": "2026-12-26T21:30:50.243322Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x6744: no input row left for emulated mesh corner is not supported hash=9080bc6aad1062a8",
+      "last": "2026-12-26T21:31:30.313138Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported hash=c53c69116e9f28fc"
+    },
+    "packed_sibling_refuses": {
+      "count": 2432,
+      "first": "2026-12-26T21:31:04.419231Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=3e204286d3b81cf6",
+      "last": "2026-12-26T21:31:54.547327Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=3d8c120873eeacf7"
+    },
+    "nomesh_route_selected": {
+      "count": 1,
+      "first": "2026-12-26T21:30:49.115385Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true",
+      "last": "2026-12-26T21:30:49.115385Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true"
+    },
+    "nomesh_private_indirect_scratch": {
+      "count": 1,
+      "first": "2026-12-26T21:32:25.539795Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=67108864",
+      "last": "2026-12-26T21:32:25.539795Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=67108864"
+    },
+    "mesh_shaders_supported_false": {
+      "count": 1,
+      "first": "2026-12-26T21:30:48.228246Z  INFO larp_gpu::host: host device: mesh shaders supported=false",
+      "last": "2026-12-26T21:30:48.228246Z  INFO larp_gpu::host: host device: mesh shaders supported=false"
+    },
+    "every_queued_pipeline_made": {
+      "count": 1,
+      "first": "2026-12-26T21:31:59.132252Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=87855 resident_graphics=1902 loaded_with_blob=34225 skipped_with_blob=47220 created_without_blob=84267",
+      "last": "2026-12-26T21:31:59.132252Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=87855 resident_graphics=1902 loaded_with_blob=34225 skipped_with_blob=47220 created_without_blob=84267"
+    },
+    "dred_mentions": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "gpu_timing_mentions": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "audio_spatial_activated": {
+      "count": 2,
+      "first": "2026-12-26T21:30:49.959052Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observe",
+      "last": "2026-12-26T21:32:19.638799Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observe"
+    },
+    "panic": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "error_level": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "refusal_reasons": {
+      "参数错误。 (0x80070057)": 1278,
+      "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+      "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+      "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+      "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+      "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+      "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+    }
+  },
+  "milestones": {
+    "nomesh_route": [
+      "2026-12-26T21:30:49.115385Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true"
+    ],
+    "pipelines_made": [
+      "2026-12-26T21:31:59.132252Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=87855 resident_graphics=1902 loaded_with_blob=34225 skipped_with_blob=472"
+    ],
+    "audio_activated": [
+      "2026-12-26T21:30:49.959052Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_",
+      "2026-12-26T21:32:19.638799Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_"
+    ]
+  }
+}

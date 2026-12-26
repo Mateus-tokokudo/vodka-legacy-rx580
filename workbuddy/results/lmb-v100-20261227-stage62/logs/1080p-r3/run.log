@@ -1,0 +1,32 @@
+[s62-r3] launched pid=41208 at 2026-12-26T21:30:44Z
+[s62-r3] window 0x510f42 title='Americas' 1621x912 visible=True
+[s62-r3] +8s title frames=0 no-frames enters=0 lag=
+[s62-r3] first frame stats at +10.3s fps=30.0 draws=1
+[s62-r3] +21s title frames=2 fps=5.5 ms=182.6 draws=1 making=71053 enters=0 lag=5.0
+[s62-r3] +31s title frames=4 fps=36.9 ms=27.1 draws=8 making=69793 enters=3 lag=4.9
+[s62-r3] +41s title frames=6 fps=37.6 ms=26.6 draws=8 making=68449 enters=5 lag=4.9
+[s62-r3] +51s title frames=8 fps=34.2 ms=29.3 draws=8 making=66198 enters=8 lag=4.9
+[s62-r3] +61s title frames=10 fps=60.0 ms=16.7 draws=8 making=61896 enters=10 lag=4.8
+[s62-r3] +71s title frames=13 fps=59.8 ms=16.7 draws=8 making=8953 enters=13 lag=0.0
+[s62-r3] +82s title frames=15 fps=60.0 ms=16.7 draws=4 making=0 enters=15 lag=0.0
+[run] desktop shot title-ready 2560x1440
+[s62-r3] +92s title frames=17 fps=60.0 ms=16.7 draws=4 making=0 enters=18 lag=0.0
+[s62-r3] +102s title frames=18 fps=59.9 ms=16.7 draws=10 making=0 enters=20 lag=5.1
+[s62-r3] IN WORLD at +102.7s fps=15.2 ms=65.9 draws=302
+[run] desktop shot world-entry 2560x1440
+[s62-r3] +112s world frames=20 fps=0.4 ms=2285.1 draws=9043 making=0 enters=20 lag=2.5
+[run] desktop shot world-plus10 2560x1440
+[s62-r3] +122s world frames=21 fps=0.4 ms=2327.0 draws=9202 making=0 enters=20 lag=5.8
+[s62-r3] +132s world frames=23 fps=0.4 ms=2397.2 draws=9443 making=0 enters=20 lag=1.5
+[run] desktop shot warm 2560x1440
+[s62-r3] +142s world frames=24 fps=0.4 ms=2391.9 draws=9391 making=0 enters=20 lag=4.5
+[s62-r3] +152s world frames=26 fps=0.4 ms=2346.7 draws=9288 making=0 enters=20 lag=0.3
+[s62-r3] +162s world frames=27 fps=0.4 ms=2372.5 draws=9172 making=0 enters=20 lag=3.3
+[run] desktop shot measure-mid 2560x1440
+[s62-r3] +172s world frames=28 fps=0.4 ms=2358.2 draws=9287 making=0 enters=20 lag=6.3
+[s62-r3] +182s world frames=30 fps=0.4 ms=2324.9 draws=9246 making=0 enters=20 lag=2.3
+[s62-r3] +193s world frames=31 fps=0.4 ms=2354.6 draws=9332 making=0 enters=20 lag=5.3
+[run] desktop shot measure-end 2560x1440
+[s62-r3] WM_CLOSE sent
+[s62-r3] still running after WM_CLOSE, terminating own child
+[s62-r3] done rc=1 total=224.7s frames=34 reason=None
