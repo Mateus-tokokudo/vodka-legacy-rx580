@@ -9,9 +9,9 @@ BASE_WRAPPER = 'd1051d390bb36b970c083280f56ecb96ac8c7ecf'
 BASE_MANIFEST_SHA = '88202a319d4a96b7d577861cdff41cd4cbb64d1f34a057390b3416315e419208'
 PATCH = 'research/private-bvh-locality/locality.patch.gz'
 PATCH_NAME = 'maintenance-private-bvh-locality.patch'
-GZIP_SHA = 'f38b614fb780eb9658e43b3b1a07e9e7178d720a26cc85b4afb55b8477d7d82b'
-PATCH_SHA = 'fe6a40d3d0aa5e0d938a121ebdfc8df5073337a65c8c23927b9c6667dc795471'
-TREE = 'c9c00e20b7cfbf6512c90840c16ea9d0b1aeb30b'
+GZIP_SHA = 'd2758b07cb18d2eb9eeb1b15c3aafaf5a11e1cef8d63e9857f20c1d98ad8453f'
+PATCH_SHA = 'c847617f2d0182b7fb6fe1337d210f58d4c01033abe542b24f053afcecab3243'
+TREE = '483d3835bb38df45cb95ccb5ca9fa71b813af547'
 STAGE = 'isolated-private-bvh-locality'
 
 def digest(data):

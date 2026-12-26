@@ -30,4 +30,6 @@ requires measured AABB extent shrink on WARP. Actual WARP execution and V100
 cost/coverage remain unverified until CI and game tests. This is *tile-local*,
 not global Morton/SAH; it cannot establish universal performance gains.
 
-Cumulative integration: exact raw locality patch bytes unchanged from isolated proof; now applied after alias freshness and native Vega J1 profile. Base source 690cf3956c024fb85856064d746d9cead22ffc9c, result source c9c00e20b7cfbf6512c90840c16ea9d0b1aeb30b. Windows workflow also retains both actual alias WARP receipts and early J1 policy gates.
+Cumulative integration: exact raw locality patch bytes unchanged from isolated proof; now applied after alias freshness and native Vega J1 profile. Base source 690cf3956c024fb85856064d746d9cead22ffc9c, result source 483d3835bb38df45cb95ccb5ca9fa71b813af547. Windows workflow also retains both actual alias WARP receipts and early J1 policy gates.
+
+FXC cs_5_1 gate: a UAV authorization read is potentially varying even when immutable. Rejected lanes now participate in every group synchronization with hole keys, while global buffer reads and writes remain authorization-gated. The native WARP equality and spatial-extent gate remains mandatory.
