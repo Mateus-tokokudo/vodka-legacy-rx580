@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage61",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "vodka-v100-20261227-cf322eb",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "083de72f45f0f54138fb39d7e6bdb186bdf5e564",
+    "source_tree": "86cb678a913fed4fb41e941ebdacf7dff5310dd4",
+    "artifact_id": 17925643504,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/51982111844/artifacts/17925643504",
+    "artifact_sha256": "12bdd39098880f37c7f8c89b29841e125a6d47c80eaa9fe092abeac4faf92b8b",
+    "status": "Stage61 full Windows CI and native WARP passed; physical gaming FPS unverified"
+  },
+  "test": {
+    "goal": "Measure actual latest validated LMB 0.8.1 NoMesh runtime baseline; previous Stage41 was too slow; do not claim this stage solved performance until measured",
+    "resolution": "1920x1080 if playable, otherwise explicit 1280x720 separate profile",
+    "upscaler": "consistent existing tested LMB profile, FG off",
+    "route": "same existing saved world scene where practical; separate candidate directory and cache",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 3,
+    "groups": [
+      "LMB61 baseline"
+    ],
+    "metrics": [
+      "real FPS",
+      "1% low",
+      "P99",
+      "50/100ms stalls",
+      "GPU busy and wait",
+      "mesh prepare/packet dispatch counts",
+      "VRAM and actual errors",
+      "first world landing"
+    ],
+    "rules": [
+      "Use LMB's matching launcher/runtime/shader pack; do not borrow Vodka flags or overwrite Vodka directories",
+      "no test while previous V100 task or user game is active",
+      "if fails to enter world, stop and preserve exact crash/pipeline logs; no multiple blind retries",
+      "avoid DRED for baseline timing",
+      "capture similar scene screenshots if accessible; report limits",
+      "return logs and concise report, not full local game data"
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage61/REPORT.md"
+}
