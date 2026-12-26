@@ -3,16 +3,231 @@
   "id": "lmb-v100-20261227-stage61",
   "task_id": "lmb-v100-20261227-stage61",
   "kind": "lmb_v100_benchmark",
-  "status": "running",
-  "timestamp": "2026-12-26T20:19:49Z",
+  "status": "complete",
+  "timestamp": "2026-12-26T21:15:30Z",
+  "completed_at": "2026-12-26T21:15:30Z",
   "claimed_at": "2026-12-26T20:19:49Z",
   "candidate": {
     "branch": "lmb-dev",
     "wrapper_commit": "083de72f45f0f54138fb39d7e6bdb186bdf5e564",
     "source_tree": "86cb678a913fed4fb41e941ebdacf7dff5310dd4",
+    "source_commit": "d5d14ff92e85bf5b2dba135e7583f1fb3be7f7ef",
+    "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
     "artifact_id": 17925643504,
-    "artifact_sha256": "12bdd39098880f37c7f8c89b29841e125a6d47c80eaa9fe092abeac4faf92b8b"
+    "artifact_sha256": "12bdd39098880f37c7f8c89b29841e125a6d47c80eaa9fe092abeac4faf92b8b",
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/51982111844/artifacts/17925643504",
+    "larp_exe_sha256": "32467d7d7b782bcf004386b083cc3d0e4541f720ed6409d1109e63fd498f048a",
+    "larp_exe_bytes": 44854272,
+    "package_sha256sums_verified": true,
+    "build_json_production_ready": false
   },
   "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
-  "local_workdir": "C:/v100-work-lmb"
+  "host": "NVIDIA Tesla V100-SXM2-16GB (LARP_ADAPTER=V100, no native mesh shaders), windowed, frame generation off, zh-CN, series-s, card-budget 14848",
+  "groups": [
+    "1080p-r1",
+    "1080p-r2",
+    "1080p-r3",
+    "720p-r1"
+  ],
+  "runs": {
+    "1080p-r1": {
+      "tag": "s61-r3",
+      "profile": "1920x1080",
+      "fps": 0.4,
+      "frame_ms_median": 2342.65,
+      "frame_ms_mean": 2354.78,
+      "frame_ms_max": 2428.6,
+      "p95_ms_median": 2419.61,
+      "p99_ms_median": 2360.25,
+      "gpu_ms_median": 1636.25,
+      "cpu_prepare_ms_median": 1.85,
+      "draws_median": 9432,
+      "vram_own_median_mb": 8201,
+      "vram_own_max_mb": 8381,
+      "frames_ge_50ms": "8/8",
+      "frames_ge_100ms": "8/8",
+      "frames_ge_200ms": "8/8",
+      "window_records": 8,
+      "present_frames_covered": 24,
+      "first_world_seconds_from_launch": 189.4,
+      "pipelines_made": 83312,
+      "title_seconds": 9.4,
+      "end": "external harness job-window end at +601 s; no rc/total recorded; data from 10-s incremental snapshots + log"
+    },
+    "1080p-r2": {
+      "tag": "s61-r4",
+      "profile": "1920x1080 (LARP_RESOLUTION=1280x720 ignored by settings.ini)",
+      "fps": 0.4,
+      "frame_ms_median": 2306.75,
+      "frame_ms_mean": 2302.62,
+      "frame_ms_max": 2336.9,
+      "p95_ms_median": 2337.76,
+      "p99_ms_median": 2309.45,
+      "gpu_ms_median": 1660.75,
+      "cpu_prepare_ms_median": 1.75,
+      "draws_median": 9149,
+      "vram_own_median_mb": 8322,
+      "vram_own_max_mb": 8357,
+      "frames_ge_50ms": "8/8",
+      "frames_ge_100ms": "8/8",
+      "frames_ge_200ms": "8/8",
+      "window_records": 8,
+      "present_frames_covered": 24,
+      "first_world_seconds_from_launch": 110.4,
+      "pipelines_made": 83322,
+      "title_seconds": 11.6,
+      "recorder_median": {
+        "compute_packets": 334567.5,
+        "raster_packets": 334567.5,
+        "refused": 575,
+        "single": 19613,
+        "record_cpu_ms": 3396.94,
+        "windows": 0,
+        "multi": 0,
+        "max_recorded_packets": 253,
+        "max_scratch_bytes": 67108864
+      },
+      "total_seconds": 221.2,
+      "returncode": 1,
+      "forced_terminate": true
+    },
+    "1080p-r3": {
+      "tag": "s61-r5",
+      "profile": "1920x1080 (LARP_NATIVE_OUTPUT=1280x720 ignored by settings.ini)",
+      "fps": 0.4,
+      "frame_ms_median": 2302.0,
+      "frame_ms_mean": 2309.93,
+      "frame_ms_max": 2361.0,
+      "p95_ms_median": 2353.09,
+      "p99_ms_median": 2310.9,
+      "gpu_ms_median": 1666.35,
+      "cpu_prepare_ms_median": 1.9,
+      "draws_median": 9176,
+      "vram_own_median_mb": 8427.5,
+      "vram_own_max_mb": 8448,
+      "frames_ge_50ms": "8/8",
+      "frames_ge_100ms": "8/8",
+      "frames_ge_200ms": "8/8",
+      "window_records": 8,
+      "present_frames_covered": 24,
+      "first_world_seconds_from_launch": 105.4,
+      "pipelines_made": 87858,
+      "title_seconds": 11.4,
+      "recorder_median": {
+        "compute_packets": 334991,
+        "raster_packets": 334991,
+        "refused": 587.5,
+        "single": 19771,
+        "record_cpu_ms": 3496.47,
+        "windows": 0,
+        "multi": 0,
+        "max_recorded_packets": 253,
+        "max_scratch_bytes": 67108864
+      },
+      "total_seconds": 222.1,
+      "returncode": 1,
+      "forced_terminate": true
+    },
+    "720p-r1": {
+      "tag": "s61-r6",
+      "profile": "1280x720 (run-copy settings.ini resolution=1280x720; out.txt confirms 1280x720)",
+      "fps": 0.4,
+      "frame_ms_median": 2325.2,
+      "frame_ms_mean": 2322.21,
+      "frame_ms_max": 2346.2,
+      "p95_ms_median": 2335.33,
+      "p99_ms_median": 2327.5,
+      "gpu_ms_median": 1607.75,
+      "cpu_prepare_ms_median": 1.85,
+      "draws_median": 9256.5,
+      "vram_own_median_mb": 7895,
+      "vram_own_max_mb": 8003,
+      "frames_ge_50ms": "8/8",
+      "frames_ge_100ms": "8/8",
+      "frames_ge_200ms": "8/8",
+      "window_records": 8,
+      "present_frames_covered": 24,
+      "first_world_seconds_from_launch": 111.0,
+      "pipelines_made": 87853,
+      "title_seconds": 11.5,
+      "recorder_median": {
+        "compute_packets": 337685,
+        "raster_packets": 337685,
+        "refused": 606.5,
+        "single": 19798.5,
+        "record_cpu_ms": 3706.72,
+        "windows": 0,
+        "multi": 0,
+        "max_recorded_packets": 253,
+        "max_scratch_bytes": 67108864
+      },
+      "total_seconds": 220.9,
+      "returncode": 1,
+      "forced_terminate": true
+    }
+  },
+  "evidence_counts": {
+    "per_run_range": {
+      "host_pipeline_refused_0x80070057": [
+        1258,
+        1284
+      ],
+      "nomesh_raster_link_refused": [
+        342,
+        342
+      ],
+      "packed_sibling_refuses": [
+        2448,
+        2490
+      ],
+      "nomesh_route_selected": [
+        1,
+        1
+      ],
+      "mesh_shaders_supported_false": [
+        1,
+        1
+      ],
+      "every_queued_pipeline_made": [
+        1,
+        1
+      ],
+      "audio_spatial_activated": [
+        2,
+        2
+      ],
+      "DRED": [
+        0,
+        0
+      ],
+      "GPU_TIMING": [
+        0,
+        0
+      ],
+      "panicked": [
+        0,
+        0
+      ],
+      "ERROR": [
+        0,
+        0
+      ]
+    },
+    "nomesh_raster_link_refused_reason": "all 342 are 'GFX10 code at 0x...: no input row left for emulated mesh corner is not supported' (~30 offsets, top 0xe5c x68)",
+    "no_device_removed_or_tdr": true
+  },
+  "verdict": "NEGATIVE on playability / POSITIVE on progress: all four runs reached and rendered the 3D world (Key Lento street scene screenshots) with 0 ERROR / 0 panic / 0 DRED / 0 GPU_TIMING; world is 0.4 fps (median 2302-2343 ms/frame, 9149-9432 draws/frame, ~1.6 s/frame on the GPU, 100% GPU busy) at both 1920x1080 and 1280x720 (720p gives no gain -> bottleneck is ~9.2k draws/frame NoMesh emulation work on the GPU, not pixels). Startup improved strongly over Stage41 (world entry 10m45s -> 189 s half-cold / 104-111 s warm; NoMesh raster link refusals 20,026 -> 342, -98%). Still sub-1 fps and unplayable; do not release. Third-party user GPU compute process present throughout (redacted, untouched) -> owner should re-verify on an idle GPU.",
+  "blocking_reasons": [],
+  "limitations": [
+    "Third-party user GPU compute process present during all four runs (redacted; ~534 MiB, GPU util pinned 99-100%, ~240 W). Untouched per protocol; not stopped. Fairness may be affected; re-verify on idle GPU.",
+    "0.4 fps sampling: only 8 world stat lines / 24 present frames per 60 s window -> 1% low and P99 are coarse magnitude estimates.",
+    "1080p-r1 ended externally by the harness job window at +601 s (no rc/total); its numbers come from 10-s incremental snapshots and the game log.",
+    "Runs r2 and r3 were intended as 720p attempts via LARP_RESOLUTION / LARP_NATIVE_OUTPUT but settings.ini 1920x1080 won (out.txt proves actual 1920x1080); they are 1080p repeats. True 720p is 720p-r1 (run-copy settings.ini set to 1280x720, confirmed by out.txt).",
+    "LMB_NOMESH_METRICS=1 recorder figures are CPU-side recorded-command totals per ~7 s interval (~3 frames), not active GPU counts (log: active GPU counts unknown); record_cpu_ms ~3.4-3.7 s per interval is extra CPU work, but frame time matched the no-recorder run.",
+    "Runs r2-r4 ended by WM_CLOSE timeout (25 s) then forced terminate rc=1; not a crash (0 ERROR / 0 panic in logs).",
+    "LARP_SKIP_NV_PROFILE_PROMPT=1 (documented QA bypass for the interactive NVIDIA shader-heap prompt) and LARP_CARD_CLOCK=1 (GPU busy-time sampling) were used; no driver profile changed.",
+    "Only one true run per profile beyond the 1080p repeats (preferred_runs=3 not fully met for 720p).",
+    "Stage41 baseline compare: 0.1-0.2 fps (6.3-8.1 s/frame, 3716-4379 draws/frame), 10m45s world entry, 60,632 pipelines, 20,026 NoMesh link refusals (98.3% unsupported unpack component type), 1,258 host pipeline refusals."
+  ],
+  "notes": "Redacted logs/screenshots/evidence in logs/, evidence/, screenshots/ (no EXE/DLL/shader pack/cache/full save). 3D world frame defined as draws>=1000; 100<=draws<1000 treated as cutscene/2D/transition (1 record in r1, 1 in r2, 1 in 720p-r1, 0 in r3; excluded from performance). Report: REPORT.md; structured summary: summary.json."
 }

@@ -1,0 +1,33 @@
+[s61-r6] profile settings.ini resolution -> 1280x720 (1 edit)
+[s61-r6] launched pid=21260 at 2026-12-26T21:05:13Z
+[s61-r6] window 0xb17f0 title='Americas' 1280x720 visible=True
+[s61-r6] +8s title frames=0 no-frames enters=0 lag=
+[s61-r6] first frame stats at +11.5s fps=30.0 draws=1
+[s61-r6] +18s title frames=2 fps=18.2 ms=54.9 draws=1 making=70473 enters=0 lag=1.6
+[s61-r6] +28s title frames=4 fps=31.2 ms=32.0 draws=8 making=69206 enters=2 lag=1.4
+[s61-r6] +38s title frames=6 fps=32.1 ms=31.1 draws=8 making=67854 enters=4 lag=1.4
+[s61-r6] +49s title frames=8 fps=30.5 ms=32.8 draws=8 making=65600 enters=6 lag=1.4
+[s61-r6] +59s title frames=10 fps=42.0 ms=23.8 draws=8 making=61257 enters=8 lag=1.4
+[s61-r6] +69s title frames=12 fps=60.5 ms=16.5 draws=8 making=52290 enters=10 lag=1.4
+[s61-r6] +79s title frames=14 fps=60.0 ms=16.7 draws=8 making=0 enters=12 lag=1.6
+[run] desktop shot title-ready 2560x1440
+[s61-r6] +89s title frames=16 fps=60.0 ms=16.7 draws=4 making=0 enters=14 lag=1.6
+[s61-r6] +99s title frames=18 fps=60.0 ms=16.7 draws=19 making=0 enters=16 lag=1.8
+[s61-r6] IN WORLD at +103.8s fps=12.2 ms=81.8 draws=382
+[run] desktop shot world-entry 2560x1440
+[s61-r6] +110s world frames=19 fps=12.2 ms=81.8 draws=382 making=0 enters=16 lag=5.8
+[run] desktop shot world-plus10 2560x1440
+[s61-r6] +120s world frames=21 fps=0.4 ms=2322.6 draws=9301 making=0 enters=16 lag=2.5
+[s61-r6] +130s world frames=22 fps=0.4 ms=2353.4 draws=9863 making=0 enters=16 lag=5.3
+[run] desktop shot warm 2560x1440
+[s61-r6] +140s world frames=24 fps=0.4 ms=2372.1 draws=9440 making=0 enters=16 lag=1.3
+[s61-r6] +150s world frames=25 fps=0.4 ms=2329.8 draws=9282 making=0 enters=16 lag=4.3
+[s61-r6] +160s world frames=27 fps=0.4 ms=2323.5 draws=9159 making=0 enters=16 lag=0.3
+[run] desktop shot measure-mid 2560x1440
+[s61-r6] +170s world frames=28 fps=0.4 ms=2322.1 draws=9225 making=0 enters=16 lag=3.5
+[s61-r6] +180s world frames=29 fps=0.4 ms=2282.9 draws=9141 making=0 enters=16 lag=6.5
+[s61-r6] +190s world frames=31 fps=0.4 ms=2326.9 draws=9277 making=0 enters=16 lag=2.8
+[run] desktop shot measure-end 2560x1440
+[s61-r6] WM_CLOSE sent
+[s61-r6] still running after WM_CLOSE, terminating own child
+[s61-r6] done rc=1 total=220.9s frames=34 reason=None

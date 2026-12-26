@@ -1,0 +1,11 @@
+{
+  "wrapper_commit": "083de72f45f0f54138fb39d7e6bdb186bdf5e564",
+  "source_commit": "d5d14ff92e85bf5b2dba135e7583f1fb3be7f7ef",
+  "source_tree": "86cb678a913fed4fb41e941ebdacf7dff5310dd4",
+  "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
+  "production_ready": false,
+  "includes_game_assets": false,
+  "compiled_override_count": 0,
+  "uses_built_in_shader_translation": true,
+  "variant": "minimal Windows x64; no optional vendor DLLs"
+}
