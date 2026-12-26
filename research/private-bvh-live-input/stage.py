@@ -9,9 +9,9 @@ BASE_WRAPPER = '6c17fcfd58e0c9f2e2fc1c998d2ac55133b51e6a'
 BASE_MANIFEST_SHA = '4d73889fa34cc25935bf9061b4e3150483d628df16fae30a04f077f31c28b22a'
 PATCH = 'research/private-bvh-live-input/live-input.patch.gz'
 PATCH_NAME = 'maintenance-private-bvh-live-input.patch'
-GZIP_SHA = '24b673c3e8f6e60288d0288410728ebeea06cdb90e591fd3d95dd7d253a08caa'
-PATCH_SHA = '088238c92f0b9dc6eb07fe4c6b896378b1109a7d794b56a1d9309a86b8da3313'
-TREE = '2f3f81ae1e3841f050bd7dbcad9a6edbe1b097c2'
+GZIP_SHA = '387cf983d645b38d6912f9927e76b278902c3d10daba33d8a53dfb32a507e4b6'
+PATCH_SHA = 'dd92faad6f00c5c05d935356a01bf742b05eb3587c66d171981df86149888c7e'
+TREE = '9f213af65af9e90b7b4e22a9a4bdb2433ffeb2a6'
 STAGE = 'isolated-private-bvh-live-input'
 
 def digest(data):
