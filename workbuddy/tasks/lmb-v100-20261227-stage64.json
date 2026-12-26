@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage64",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "lmb-v100-20261227-stage63",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "83b40b32a3055e909eb3199510f87adbe5ee2eba",
+    "source_tree": "0f55c35d4853c1d865581d3f26236e9063d2278a",
+    "artifact_id": 17940207789,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52018943449/artifacts/17940207789",
+    "artifact_sha256": "9038e3b8fae8f80a7875fd309d2a5497c74f0933a647f9d6b129ba875cb54d43",
+    "status": "Stage64 full Windows CI success including saturated private corner PS/VS native validator; physical coverage and FPS unverified"
+  },
+  "test": {
+    "goal": "Compare Stage64 private corner signatures to Stage63 under identical config, in particular 342 prior 'no input row left for emulated mesh corner' refusals, PSO failures and real frame time.",
+    "resolution": "1920x1080",
+    "upscaler": "same existing tested LMB profile, FG off",
+    "route": "same Stage63 world scene, separate copy/cache",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "LMB64 candidate"
+    ],
+    "env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1"
+    },
+    "metrics": [
+      "real FPS",
+      "1% low",
+      "P99",
+      "GPU and CPU frame times",
+      "corner signature refusal count and exact messages",
+      "PSO E_INVALIDARG count",
+      "compute/raster packet count",
+      "VRAM and errors",
+      "world landing"
+    ],
+    "rules": [
+      "Use LMB's matching launcher/runtime/shader pack; set LMB_NOMESH_WIDE_SCRATCH=1 explicitly as in Stage63; no Vodka flags.",
+      "No other V100 test or active user game. Do not stop unrelated GPU compute.",
+      "One 1080p baseline-equivalent run; no 720p repeat or blind retries. If Stage63 blocked, use existing Stage62 comparison with changed wide-scratch flag explicitly disclosed.",
+      "Optional short LMB_NOMESH_METRICS=1 diagnostic, not for timing. Report logs and exact refusal deltas; do not infer visual correctness or omit failures.",
+      "No release/tag/main changes, no Codex."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage64/REPORT.md"
+}
