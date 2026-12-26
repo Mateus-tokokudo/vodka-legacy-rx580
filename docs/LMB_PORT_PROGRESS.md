@@ -994,3 +994,34 @@ values/padding, all prefix and packet words and budget/telemetry
 including modulo wrap. The fused PSO must exist in the native fixture,
 and the portable fixture is required by name in the >=26 no-skip gate.
 No physical V100 FPS gain is asserted.
+
+### Stage 62: reuse the monotonic budget observation in packed-window PREFIX
+
+The actual per-window GPU PREFIX lane 0 previously read the same budget
+word with an atomic OR, then attempted an atomic compare/exchange for
+each nonzero source record. The budget word is list-owned, initialized
+before execution, and increases monotonically until the command list
+has completed. Concurrent clamps may increase it, but cannot reset it
+while any consumer is dispatched. Use the previous observed value as
+the next optimistic CAS expectation. Failed CAS returns the actual
+current word. Successful CAS advances the observation. Once saturation
+has been observed, all later nonzero reservations are necessarily
+rejected without another atomic access.
+
+This retains one independent whole-record reservation in title order,
+with the exact same saturation, telemetry and output/packet/map ABI.
+No resource barriers, root signatures, budget lifetime, shader model
+or shader layout change. In a 1,024-record serial unsaturated window,
+the budget word needs 1,024 rather than 2,048 atomic operations; an
+already saturated window needs a single observation rather than 1,024
+atomic reads. These are algorithmic operation counts, not FPS.
+
+The portable contention/reference fixture checks saturating and exact
+boundary cases, zero records, independent external monotone contenders,
+and both operation-count extremes. The actual native WARP window
+matrix continues to exercise mapped/unmapped and fused/ordinary routes
+and now explicitly includes initial saturation and exact first-record
+saturation. The native gate requires the new portable test and all
+existing NoMesh tests without skips. Physical GPU timing and native
+FXC/WARP must be confirmed in CI; historical V100 Stage41 results do
+not measure this source.

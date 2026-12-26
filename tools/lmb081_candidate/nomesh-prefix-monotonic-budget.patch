@@ -1,0 +1,122 @@
+diff --git a/crates/larp-gpu/src/indirect/nomesh_window.rs b/crates/larp-gpu/src/indirect/nomesh_window.rs
+index 1dbfcfa..3f4e49b 100644
+--- a/crates/larp-gpu/src/indirect/nomesh_window.rs
++++ b/crates/larp-gpu/src/indirect/nomesh_window.rs
+@@ -212,14 +212,18 @@ void main(uint lane : SV_GroupIndex) {
+         uint largest_asked = 0u;
+         uint all_asked = 0u;
+         uint changed = 0u;
++        // The per-list budget word only increases until this command list
++        // completes. Reuse the last atomic observation as an optimistic
++        // CAS expected value: contention returns the actual current word.
++        // A locally observed saturation is sticky for the rest of the
++        // window, so no further atomics are needed to reject those records.
++        uint before = 0u;
+         for (uint i = 0; i < active; i++) {
+             uint asked = staged_asked[i];
+             uint n = staged_count[i] & 0xffffu;
+             uint original_n = n;
+             uint cost = n * 128u;
+             if (cost != 0u) {
+-                uint before;
+-                InterlockedOr(budget[0], 0u, before);
+                 bool fit = false;
+                 while (before < BUDGET) {
+                     uint next = before + min(cost, BUDGET - before);
+@@ -227,6 +231,7 @@ void main(uint lane : SV_GroupIndex) {
+                     InterlockedCompareExchange(budget[0], before, next, prev);
+                     if (prev == before) {
+                         fit = cost <= BUDGET - before;
++                        before = next;
+                         break;
+                     }
+                     before = prev;
+@@ -764,6 +769,70 @@ mod tests {
+         assert_eq!(1024u32.checked_mul(65535),Some(67_107_840));
+     }
+ 
++    #[test]
++    fn nomesh_prefix_reuses_monotonic_budget_observation() {
++        const LIMIT:u32=1<<27;
++        // Shared budget may change between records due to competing GPU
++        // clamps. Failed compare-exchange returns the latest word, not a
++        // stale expected value. Compare exact results and final counters
++        // against a fresh-read reference for every simulated interleaving.
++        fn old(spent:&mut u32,n:u32)->u32 {
++            let cost=n*128;
++            let fit=cost<=LIMIT.saturating_sub(*spent);
++            *spent+=cost.min(LIMIT.saturating_sub(*spent));
++            if fit {n}else{0}
++        }
++        fn cached(spent:&mut u32,before:&mut u32,n:u32,atomics:&mut u32)->u32 {
++            let cost=n*128;
++            if cost==0 {return 0;}
++            while *before<LIMIT {
++                let next=*before+cost.min(LIMIT-*before);
++                *atomics+=1;
++                let prev=*spent;
++                if prev==*before {
++                    *spent=next;
++                    let fit=cost<=LIMIT-*before;
++                    *before=next;
++                    return if fit{n}else{0};
++                }
++                *before=prev;
++            }
++            0
++        }
++        let mut seed=71u32;
++        for initial in [0,1,LIMIT-1,LIMIT-128,LIMIT] {
++            for contender in [false,true] {
++                let (mut fresh,mut actual,mut before,mut atomics)=(initial,initial,0,0);
++                let mut expected_reads=0;
++                for i in 0..1024 {
++                    seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
++                    let n=if i%7==0 {0}else{seed&65535};
++                    if contender && i%3==0 {
++                        let extra=seed.rotate_left(9)&0x3fff;
++                        let _=old(&mut fresh,extra);
++                        let _=old(&mut actual,extra);
++                    }
++                    expected_reads+=u32::from(n!=0);
++                    assert_eq!(old(&mut fresh,n),cached(&mut actual,&mut before,n,&mut atomics));
++                    assert_eq!(fresh,actual);
++                    assert!(before<=actual && actual<=LIMIT);
++                }
++                // Even with competitors, the exhausted suffix is cheap.
++                assert!(atomics < expected_reads);
++            }
++        }
++        let(mut spent,mut before,mut ops)=(0,0,0);
++        for _ in 0..1024 {
++            assert_eq!(cached(&mut spent,&mut before,1,&mut ops),1);
++        }
++        assert_eq!(ops,1024); // one successful CAS per record, no reads
++        let(mut spent,mut before,mut ops)=(LIMIT,0,0);
++        for _ in 0..1024 {
++            assert_eq!(cached(&mut spent,&mut before,65535,&mut ops),0);
++        }
++        assert_eq!(ops,1); // single observation, remaining 1023 no atomics
++    }
++
+     #[test]
+     fn nomesh_fused_prefix_preserves_exact_packet_envelope_and_zero_fill() {
+         for records in [1,2,16,17,70,1024] {
+@@ -888,7 +957,7 @@ mod tests {
+         const INITIAL_RECORDS:u32=u32::MAX-35;
+         let cases = [(None,0u32), (Some(9),0), (Some(7),0), (Some(0),0),
+             (Some(16),0), (Some(17),0), (Some(40),0), (Some(72),0), (None, BUDGET - 16381 * 128),
+-            (None,BUDGET-1), (Some(u32::MAX), 0)];
++            (None,BUDGET-1), (None,BUDGET), (None,BUDGET - 16380 * 128), (Some(u32::MAX), 0)];
+         unsafe {
+             let factory: IDXGIFactory4 = CreateDXGIFactory1().unwrap();
+             let adapter: IDXGIAdapter = factory.EnumWarpAdapter().unwrap();
+@@ -934,7 +1003,7 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, None, &mut out).unwrap();
+                 out.unwrap()
+             };
+-            let brief = [(None,0u32),(Some(0),0),(None,BUDGET-1)];
++            let brief = [(None,0u32),(Some(0),0),(None,BUDGET-1),(None,BUDGET),(None,BUDGET-16380*128)];
+             let routes = [(16381u32,true,&cases[..]), (8189,true,&cases[..]),
+                 (8192,true,&brief[..]),(16381,false,&brief[..])];
+             for (cap,allow_fused,route_cases) in routes {

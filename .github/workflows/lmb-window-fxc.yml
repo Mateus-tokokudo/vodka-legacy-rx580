@@ -8,6 +8,7 @@ on:
       - 'tools/test-lmb-window-fxc.ps1'
       - 'tools/lmb081_candidate/nomesh-map-fxc-convergent.patch'
       - 'tools/lmb081_candidate/nomesh-fuse-small-window-prefix-packets.patch'
+      - 'tools/lmb081_candidate/nomesh-prefix-monotonic-budget.patch'
 permissions:
   contents: read
 concurrency:
