@@ -64,6 +64,9 @@ jobs:
         run: |
           cargo test --locked -p larp-shader --lib 2>&1 | Tee-Object -FilePath shader-tests.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath shader-tests.log -Pattern 'saturated_private_corner_ps_and_mesh_producer_validate.*ok' -Quiet)) {
+            throw 'Required saturated private corner producer validation missing'
+          }
           if (-not (Select-String -LiteralPath shader-tests.log -Pattern 'direct_mesh_grouped_capacity_preserves_both_title_groups.*ok' -Quiet)) {
             throw 'Required WARP grouped direct capacity fixture missing'
           }

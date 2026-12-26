@@ -1,0 +1,123 @@
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index 1d430ae..f20eb14 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -408,6 +408,27 @@ fn emulated_input_row(inputs:&[SigElement])->Option<u32> {
+     (0..32).find(|&r|used&(1u32<<r)==0)
+ }
+ 
++/// Once all full rows are occupied, share only an already-private corner
++/// row with disjoint physical columns of exactly the same full-width type.
++/// Keep original columns unchanged: the VS/GS source mapping uses them.
++fn emulated_corner_spare_row(inputs:&[SigElement],e:&SigElement,packed:bool)->Option<u32> {
++    if packed||e.half||!matches!(e.comp,4|5|9)||e.cols==0||
++        e.col.checked_add(e.cols).is_none_or(|end|end>4){return None}
++    let mask=((1u8<<e.cols)-1)<<e.col;
++    (0..32).find(|&r|{
++        let mut occupied=0u8;
++        for o in inputs.iter().filter(|o|o.row==Some(r)){
++            if o.kind!=0||!o.name.starts_with(super::mesh_unpack::EMULATED_CORNER)||
++                o.comp!=e.comp||o.interp!=1||o.half||o.cols==0||
++                o.col.checked_add(o.cols).is_none_or(|end|end>4){return false}
++            let m=((1u8<<o.cols)-1)<<o.col;
++            if occupied&m!=0{return false}
++            occupied|=m;
++        }
++        occupied!=0&&occupied&mask==0
++    })
++}
++
+ fn emulated_corner_input(inputs:&mut Vec<SigElement>,id:usize,k:u8,packed:bool)->Result<usize,Why> {
+     let e=inputs.get(id).ok_or("missing original mesh pixel input")?;
+     if e.kind!=0 || e.interp!=1 || k>2 || synthetic_barycentric_name(e) ||
+@@ -420,7 +441,8 @@ fn emulated_corner_input(inputs:&mut Vec<SigElement>,id:usize,k:u8,packed:bool)-
+         o.comp==e.comp && o.col==e.col && o.cols==e.cols && o.half==e.half && o.interp==1) {
+         return Ok(at);
+     }
+-    let row=emulated_input_row(inputs).ok_or("no input row left for emulated mesh corner")?;
++    let row=emulated_input_row(inputs).or_else(||emulated_corner_spare_row(inputs,e,packed))
++        .ok_or("no input row left for emulated mesh corner")?;
+     inputs.push(SigElement{name,row:Some(row),interp:1,usage:0,..e.clone()});
+     Ok(inputs.len()-1)
+ }
+@@ -25431,6 +25453,80 @@ pub(super) mod emulated_mesh_barycentric_tests {
+         assert!(emulated_corner_input(&mut half,0,2,false).is_err());
+     }
+ 
++    #[test]
++    fn saturated_private_corner_rows_share_only_disjoint_full_width_columns() {
++        let mut inputs:Vec<_>=(0..30).map(|r|SigElement{row:Some(r),index:r,..input(false)}).collect();
++        inputs[1].col=2;
++        let a=emulated_corner_input(&mut inputs,0,1,false).unwrap();
++        let b=emulated_corner_input(&mut inputs,0,2,false).unwrap();
++        assert_eq!(inputs[a].row,Some(30));assert_eq!(inputs[b].row,Some(31));
++        let c=emulated_corner_input(&mut inputs,1,1,false).unwrap();
++        let d=emulated_corner_input(&mut inputs,1,2,false).unwrap();
++        assert_eq!((inputs[c].row,inputs[c].col),(Some(30),2));
++        assert_eq!((inputs[d].row,inputs[d].col),(Some(31),2));
++        assert!(emulated_corner_input(&mut inputs,2,1,false).is_err());
++        assert_eq!(emulated_corner_input(&mut inputs,1,1,false).unwrap(),c);
++        let mut bad=inputs.clone();bad.truncate(c);
++        bad[1].comp=5;assert!(emulated_corner_input(&mut bad,1,1,false).is_err());
++        let mut bad=inputs.clone();bad.truncate(c);
++        bad[1].half=true;assert!(emulated_corner_input(&mut bad,1,1,true).is_err());
++        let mut bad=inputs.clone();bad.truncate(c);
++        bad[a].interp=2;bad[b].interp=2;assert!(emulated_corner_input(&mut bad,1,1,false).is_err());
++    }
++
++    #[test]
++    fn saturated_private_corner_ps_and_mesh_producer_validate() {
++        let native=NativeProgram{stage:HwStage::Ps,wave64:false,vgprs:16,
++            layout:vec![],used:vec![],
++            io:StageIo::Ps{inputs:vec![],input_addr:0,db_shader_control:0,cb_shader_mask:0,patches:vec![]},
++            code:0xbf810000u32.to_le_bytes().to_vec()};
++        let p=ir::build(&native.code,native.wave64,native.vgprs).unwrap();
++        let st=structure::structure(&p).unwrap();
++        let io=io::raise(&p,&native).unwrap();
++        let res=resource::track(&p,&native.layout,native.stage,Some(&st)).unwrap();
++        let mut inputs=vec![input(false),SigElement{index:8,row:Some(2),col:2,..input(false)},
++            SigElement{name:"SV_Position".into(),index:0,kind:3,comp:9,interp:4,
++                row:Some(0),col:0,cols:4,usage:0,half:false}];
++        for r in 3..29{inputs.push(SigElement{index:100+r,row:Some(r),col:0,cols:1,..input(false)});}
++        let mut vertex_outputs=Vec::new();let mut dwords=0;
++        for e in &inputs{
++            vertex_outputs.push(MeshOutput{name:e.name.clone(),index:e.index,kind:e.kind,comp:e.comp,
++                interp:e.interp,row:e.row,col:e.col,cols:e.cols,dword_offset:dwords});
++            dwords+=u32::from(e.cols);
++        }
++        inputs.push(native_bary());
++        let parts=Parts{native:&native,p:&p,st:&st,io:&io,res:&res,inputs,
++            outputs:vec![SigElement{name:"SV_Target".into(),index:0,kind:16,comp:9,interp:0,
++                row:Some(0),col:0,cols:4,usage:15,half:false}],prims:vec![],mesh_stride:0};
++        let ps=with_emulated_mesh_barycentrics(||{
++            let fixed=Fixed::new(&parts);let bad=HashMap::default();let ask=HashSet::default();
++            let mut l=Lower::new(&parts,&fixed,&bad,&ask,&ask,&ask,None);
++            let _=l.barycentric(Barycentric::PerspectiveCenter,0);
++            let vals=[l.vertex_input(0,0,1).unwrap(),l.vertex_input(0,1,2).unwrap(),
++                l.vertex_input(1,0,1).unwrap(),l.vertex_input(1,1,2).unwrap()];
++            let entry=l.s.entry;let zero=l.s.m.i32(0);
++            for (c,v) in vals.into_iter().enumerate(){
++                let col=l.s.m.i8(c as u8);
++                l.s.op(entry,"storeOutput.f32",Attr::NoUnwind,l.s.t.void,5,&[zero,zero,col,v]);
++            }
++            l.s.m.terminate(entry,Term::Ret);
++            l.finish_packed_signatures();l.s.finish()
++        });
++        let c=Container::parse(&ps).unwrap();
++        let sig=super::super::host_signature(c.part(FourCC::ISG1).unwrap().data).unwrap();
++        for row in 30..32{
++            let corners:Vec<_>=sig.iter().filter(|e|e.row==Some(row)&&e.name.starts_with("LARPV")).collect();
++            assert_eq!(corners.len(),2);
++            assert!(corners.iter().any(|e|e.col==0&&e.cols==2));
++            assert!(corners.iter().any(|e|e.col==2&&e.cols==2));
++        }
++        let emu=MeshEmu{threads:32,max_vertices:3,max_primitives:1,vertex_dwords:dwords,prim_dwords:0,
++            reads_group_id:false,mapped_group_id:false,vertex_outputs,prim_outputs:vec![]};
++        let vs=mesh_unpack_vertex_shader_with_barycentrics(&emu,&ps).unwrap();
++        validate(&ps,"lmb-bary-saturated.ps.dxil");
++        validate(&vs,"lmb-bary-saturated.vs.dxil");
++    }
++
+     #[test]
+     fn mesh_barycentric_scope_and_tail_identity_are_fail_closed() {
+         assert!(!emulate_mesh_barycentrics());
