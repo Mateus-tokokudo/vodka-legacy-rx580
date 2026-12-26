@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "7a08d88c3f1f5ebbb9c92f020a3613d4432d95d4",
+  "source_tree": "86cb678a913fed4fb41e941ebdacf7dff5310dd4",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -399,6 +399,11 @@
       "name": "nomesh-sent-warp-legal-pso.patch",
       "sha256": "e70cd4bf4419ad1249ec146563f1941ddabdef30f20f0d14ad84e5a253d8ccde",
       "source_tree": "7a08d88c3f1f5ebbb9c92f020a3613d4432d95d4"
+    },
+    {
+      "name": "nomesh-fuse-small-window-prefix-packets.patch",
+      "sha256": "dd4a1496dfdfc50009254c9a210d4992b5ef29401f12a32491b938f49f3690e5",
+      "source_tree": "86cb678a913fed4fb41e941ebdacf7dff5310dd4"
     }
   ]
 }

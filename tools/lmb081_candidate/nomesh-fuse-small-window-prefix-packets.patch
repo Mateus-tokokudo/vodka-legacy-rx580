@@ -1,0 +1,278 @@
+diff --git a/crates/larp-gpu/src/indirect/nomesh_window.rs b/crates/larp-gpu/src/indirect/nomesh_window.rs
+index 3dcda39..1dbfcfa 100644
+--- a/crates/larp-gpu/src/indirect/nomesh_window.rs
++++ b/crates/larp-gpu/src/indirect/nomesh_window.rs
+@@ -11,6 +11,9 @@ use windows::Win32::Graphics::Direct3D12::*;
+ pub(crate) const NOMESH_WINDOW_RECORDS: u32 = 1024;
+ const GROUP_BUDGET: u32 = (1 << 27) / 128;
+ const HEADER_WORDS: u32 = 4;
++// Bound the fused single-group work: at most four packet stores per
++// 32-lane PREFIX worker. Large packet envelopes keep the parallel kernel.
++const FUSED_PACKET_LIMIT: u32 = 128;
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) struct NomeshWindow {
+@@ -71,6 +74,13 @@ impl NomeshWindow {
+         [self.records, self.stride / 4, self.first, u32::from(counted), 0, 0]
+     }
+ 
++    fn fused_prefix_constants(self, counted: bool) -> Option<[u32; 6]> {
++        // Both spare words are available in the existing prefix ABI.
++        (self.packets <= FUSED_PACKET_LIMIT).then_some([
++            self.records, self.stride / 4, self.first, u32::from(counted), self.cap, self.vertices,
++        ])
++    }
++
+     fn packet_constants(self) -> [u32; 6] {
+         [self.cap, self.vertices, self.records, self.packets, 0, 0]
+     }
+@@ -113,8 +123,9 @@ cbuffer Record : register(b0) {
+     uint stride_words;
+     uint first;
+     uint counted;
+-    uint unused0;
+-    uint unused1;
++    // The original PREFIX variant leaves these zero and never uses them.
++    uint cap;
++    uint vertices;
+ };
+ StructuredBuffer<uint> src_args : register(t0);
+ StructuredBuffer<uint> count_buf : register(t1);
+@@ -128,6 +139,31 @@ groupshared uint shared_total;
+ // carries its sanitized group count, bit 16 its pre-budget change flag.
+ groupshared uint staged_asked[1024];
+ groupshared uint staged_count[1024];
++
++// Compile only the optional fused variant with this helper. All packet
++// words are independent of prefix/header stores once a final total is
++// known; there is no UAV read or cross-group dependency here.
++#ifdef LMB_WINDOW_FUSED_PACKETS
++void emit_packets(uint lane, uint total) {
++    // Identical CPU planner bounds (records<=1024, cap<=65535).
++    uint groups_bound = min(records * 65535u, BUDGET / 128u);
++    uint packets = (groups_bound + cap - 1u) / cap;
++    for (uint part = lane; part < packets; part += 32u) {
++        uint base = part * cap;
++        uint n = total > base ? min(total - base, cap) : 0u;
++        uint at = ((4u + records + 3u) & ~3u) + part * 8u;
++        dst[at] = n;
++        dst[at+1u] = 1u;
++        dst[at+2u] = 1u;
++        dst[at+3u] = n != 0u ? 1u : 0u;
++        dst[at+4u] = n * vertices;
++        dst[at+5u] = 1u;
++        dst[at+6u] = 0u;
++        dst[at+7u] = 0u;
++    }
++}
++#endif
++
+ [numthreads(32,1,1)]
+ void main(uint lane : SV_GroupIndex) {
+     if (lane == 0u) {
+@@ -151,6 +187,9 @@ void main(uint lane : SV_GroupIndex) {
+         }
+         for (uint i = lane; i < records; i += 32u)
+             dst[4u + i] = 0u;
++#ifdef LMB_WINDOW_FUSED_PACKETS
++        emit_packets(lane, 0u);
++#endif
+         return;
+     }
+     for (uint i = lane; i < active; i += 32u) {
+@@ -217,6 +256,9 @@ void main(uint lane : SV_GroupIndex) {
+     GroupMemoryBarrierWithGroupSync();
+     for (uint i = active + lane; i < records; i += 32u)
+         dst[4u + i] = shared_total;
++#ifdef LMB_WINDOW_FUSED_PACKETS
++    emit_packets(lane, shared_total);
++#endif
+ }
+ "#;
+ 
+@@ -340,6 +382,7 @@ pub(crate) struct NomeshWindowPipelines {
+     prefix: Clamp,
+     packets: Clamp,
+     map: Clamp,
++    fused_prefix: Option<Clamp>,
+ }
+ 
+ impl NomeshWindowPipelines {
+@@ -347,11 +390,17 @@ impl NomeshWindowPipelines {
+         fn labelled(which: &str, error: windows::core::Error) -> windows::core::Error {
+             windows::core::Error::new(error.code(), format!("NoMesh window {which}: {error}"))
+         }
+-        Ok(Self {
+-            prefix: make_from(device, PREFIX).map_err(|e| labelled("PREFIX", e))?,
+-            packets: make_from(device, PACKETS).map_err(|e| labelled("PACKETS", e))?,
+-            map: make_from(device, MAP).map_err(|e| labelled("MAP", e))?,
+-        })
++        let prefix = make_from(device, PREFIX).map_err(|e| labelled("PREFIX", e))?;
++        let packets = make_from(device, PACKETS).map_err(|e| labelled("PACKETS", e))?;
++        let map = make_from(device, MAP).map_err(|e| labelled("MAP", e))?;
++        let fused_prefix = match make_from(device, &format!("#define LMB_WINDOW_FUSED_PACKETS 1\n{PREFIX}")) {
++            Ok(pipeline) => Some(pipeline),
++            Err(error) => {
++                tracing::warn!(%error, "NoMesh fused prefix unavailable; retaining separate packet dispatch");
++                None
++            }
++        };
++        Ok(Self { prefix, packets, map, fused_prefix })
+     }
+ 
+     // Caller validates/retains the complete source span and optional
+@@ -362,6 +411,16 @@ impl NomeshWindowPipelines {
+             plan.prefix_constants(count.is_some()), 1)]);
+     }
+ 
++    // One actual workgroup emits both complete prefix and packet ranges
++    // from its final shared total. Refusal has no GPU side effects.
++    fn try_fused_prefix(&self, l: &ID3D12GraphicsCommandList, plan: NomeshWindow,
++        src: u64, count: Option<u64>, output: u64, budget: u64) -> bool {
++        let Some(pipeline) = self.fused_prefix.as_ref() else { return false; };
++        let Some(constants) = plan.fused_prefix_constants(count.is_some()) else { return false; };
++        record_passes(pipeline, l, budget, &[(src, count.unwrap_or(src), output, constants, 1)]);
++        true
++    }
++
+     // After a UAV dependency on the prefix buffer. No title memory read.
+     pub(crate) fn packets(&self, l: &ID3D12GraphicsCommandList, plan: NomeshWindow,
+         output: u64, dummy_srv: u64, budget: u64) {
+@@ -448,7 +507,7 @@ impl NomeshWindowScratch {
+     // root VAs are validated before this function emits commands.
+     fn record_on(&mut self, l: &ID3D12GraphicsCommandList, prep: &NomeshWindowPipelines,
+         plan: NomeshWindow, src: u64, count: Option<u64>, budget: u64,
+-        dispatch_sig: &ID3D12CommandSignature, mapped: bool) {
++        dispatch_sig: &ID3D12CommandSignature, mapped: bool, allow_fused: bool) -> bool {
+         Self::transition(l, &self.output, &mut self.output_state, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+         // A GroupID-independent compute program has no map root parameter.
+         // Preserve prefix/packet count and order, but skip entirely unused
+@@ -458,14 +517,18 @@ impl NomeshWindowScratch {
+             Self::transition(l, map, &mut self.map_state, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+         }
+         let output_va = unsafe { self.output.GetGPUVirtualAddress() };
+-        prep.prefix(l, plan, src, count, output_va, budget);
+-        unsafe { l.ResourceBarrier(&[uav_wait(&self.output)]) };
+-        prep.packets(l, plan, output_va, src, budget);
++        let fused = allow_fused && prep.try_fused_prefix(l, plan, src, count, output_va, budget);
++        if !fused {
++            prep.prefix(l, plan, src, count, output_va, budget);
++            unsafe { l.ResourceBarrier(&[uav_wait(&self.output)]) };
++            prep.packets(l, plan, output_va, src, budget);
++        }
+         Self::transition(l, &self.output, &mut self.output_state, args_read_state());
+         if let Some(map)=map {
+             prep.map(l, plan, &self.output, 0, unsafe { map.GetGPUVirtualAddress() }, dispatch_sig);
+             Self::transition(l, map, &mut self.map_state, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+         }
++        fused
+     }
+ 
+     /// Actual list-recording entry point for the gated packed title path.
+@@ -495,7 +558,7 @@ impl NomeshWindowScratch {
+         if let Some((buf, _)) = count { list.keep(buf); }
+         crate::barriers::flush_for_dispatch(list);
+         list.mark_work();
+-        self.record_on(&list.list, prep, plan, src_va, count_va, budget, dispatch_sig, mapped);
++        self.record_on(&list.list, prep, plan, src_va, count_va, budget, dispatch_sig, mapped, true);
+         list.budget_charged();
+         Some(NomeshWindowOutput { plan, packets: self.output.clone(), groups_map: mapped.then(||self.map.as_ref().expect("preflight map").clone()), map_gpu_base })
+     }
+@@ -701,6 +764,43 @@ mod tests {
+         assert_eq!(1024u32.checked_mul(65535),Some(67_107_840));
+     }
+ 
++    #[test]
++    fn nomesh_fused_prefix_preserves_exact_packet_envelope_and_zero_fill() {
++        for records in [1,2,16,17,70,1024] {
++            for cap in [1,3,127,511,8189,8192,16381,65535] {
++                let plan=NomeshWindow::new(7,records,16,cap,768).unwrap();
++                // The HLSL formula is bounded for every valid window.
++                let shader_packets=((records * 65535).min(GROUP_BUDGET)+cap-1)/cap;
++                assert_eq!(shader_packets,plan.packets);
++                assert_eq!(plan.fused_prefix_constants(true).is_some(),plan.packets<=FUSED_PACKET_LIMIT);
++                if plan.packets>FUSED_PACKET_LIMIT {continue;}
++                assert_eq!(plan.fused_prefix_constants(false),Some([records,4,7,0,cap,768]));
++                assert_eq!(plan.fused_prefix_constants(true),Some([records,4,7,1,cap,768]));
++                for total in [0,1,cap.min(plan.groups_bound),plan.groups_bound] {
++                    let mut lanes=vec![None;plan.packets as usize];
++                    for lane in 0..32 {
++                        for part in (lane..plan.packets).step_by(32) {
++                            let n=total.saturating_sub(part*cap).min(cap);
++                            let packet=[n,1,1,u32::from(n!=0),n*plan.vertices,1,0,0];
++                            assert!(lanes[part as usize].replace(packet).is_none());
++                        }
++                    }
++                    let mut groups=0;
++                    for (part,words) in lanes.into_iter().enumerate() {
++                        let words=words.expect("all slots zero-filled or active");
++                        let n=total.saturating_sub(part as u32*cap).min(cap);
++                        assert_eq!(words,[n,1,1,u32::from(n!=0),n*plan.vertices,1,0,0]);
++                        groups+=words[0];
++                        assert!(plan.packet_at(part as u32).unwrap()+32<=plan.output_bytes);
++                    }
++                    assert_eq!(groups,total);
++                }
++            }
++        }
++        assert_eq!(NomeshWindow::new(0,70,16,8192,12).unwrap().packets,128);
++        assert_eq!(NomeshWindow::new(0,70,16,8189,12).unwrap().packets,129);
++    }
++
+     #[test]
+     fn nomesh_window_plan_bounds_every_packet_map_and_source_word() {
+         // The active prefix remains serial. Every inactive tail index is
+@@ -786,7 +886,6 @@ mod tests {
+         const INITIAL_ASKED:u32=u32::MAX-17;
+         const INITIAL_CHANGED:u32=u32::MAX-2;
+         const INITIAL_RECORDS:u32=u32::MAX-35;
+-        let plan = NomeshWindow::new(7, given.len() as u32, 16, 16381, 12).unwrap();
+         let cases = [(None,0u32), (Some(9),0), (Some(7),0), (Some(0),0),
+             (Some(16),0), (Some(17),0), (Some(40),0), (Some(72),0), (None, BUDGET - 16381 * 128),
+             (None,BUDGET-1), (Some(u32::MAX), 0)];
+@@ -796,7 +895,8 @@ mod tests {
+             let mut device: Option<ID3D12Device> = None;
+             D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_12_0, &mut device).expect("WARP device");
+             let device = device.unwrap();
+-            let prep = NomeshWindowPipelines::new(&device).expect("three NoMesh window PSOs");
++            let prep = NomeshWindowPipelines::new(&device).expect("baseline NoMesh window PSOs");
++            assert!(prep.fused_prefix.is_some(),"actual fused PREFIX PSO required by WARP regression");
+             let marker = make_from(&device, r#"
+ StructuredBuffer<uint> group_map : register(t0);
+ RWStructuredBuffer<uint> budget : register(u1);
+@@ -834,8 +934,13 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, None, &mut out).unwrap();
+                 out.unwrap()
+             };
+-            for (mapped, (count, initial_budget)) in [true,false].into_iter().flat_map(|mapped|
+-                cases.into_iter().map(move |case|(mapped,case))) {
++            let brief = [(None,0u32),(Some(0),0),(None,BUDGET-1)];
++            let routes = [(16381u32,true,&cases[..]), (8189,true,&cases[..]),
++                (8192,true,&brief[..]),(16381,false,&brief[..])];
++            for (cap,allow_fused,route_cases) in routes {
++              let plan = NomeshWindow::new(7, given.len() as u32, 16, cap, 12).unwrap();
++              for (mapped, (count, initial_budget)) in [true,false].into_iter().flat_map(|mapped|
++                route_cases.iter().copied().map(move |case|(mapped,case))) {
+                 // Native budget whole-record policy, in title order.
+                 let active = count.map_or(plan.records, |c| c.saturating_sub(plan.first).min(plan.records));
+                 let mut expected_budget = initial_budget;
+@@ -909,7 +1014,10 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 let mut scratch = NomeshWindowScratch { list_id: 0,
+                     output: output.clone(), output_bytes: plan.output_bytes, output_state: D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                     map: mapped.then(||map.clone()), map_bytes: if mapped{plan.map_bytes}else{0}, map_state: D3D12_RESOURCE_STATE_UNORDERED_ACCESS };
+-                scratch.record_on(&list, &prep, plan, source, count.map(|_| source + COUNT_AT), budget_va, &sig, mapped);
++                let actual_fused = scratch.record_on(&list, &prep, plan, source,
++                    count.map(|_| source + COUNT_AT), budget_va, &sig, mapped, allow_fused);
++                assert_eq!(actual_fused, allow_fused && plan.packets<=FUSED_PACKET_LIMIT,
++                    "actual preparation route for cap={cap}");
+                 assert_eq!(scratch.output_state, args_read_state());
+                 assert_eq!(scratch.map_state, if mapped{D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE}else{D3D12_RESOURCE_STATE_UNORDERED_ACCESS});
+                 list.ResourceBarrier(&[uav_wait(&budget)]);
+@@ -971,6 +1079,7 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 assert_eq!(actual[budget_start+10], total, "actual packet dispatch group count");
+                 assert_eq!(actual[budget_start+11], expected_group_sum, "actual packet dispatch mapped GroupID sum");
+                 back.Unmap(0, None);
++              }
+             }
+         }
+     }

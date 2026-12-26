@@ -956,3 +956,41 @@ values, both existing cache implementations, exact 12 root-view and
 one constant elision counts, and >=25 mandatory native gate are unchanged.
 The explicit descriptor correction is targeted to the fixture refusal;
 it needs re-execution under actual WARP, not an assumed pass.
+
+### Stage 61: fuse the two small packed-window preparation dispatches
+
+Every packed title window previously ran PREFIX, a UAV dependency,
+PACKETS, then optional MAP. PACKETS only reads the final total produced
+by PREFIX and fully initializes a disjoint output region. For a window
+with <=128 worst-case packet slots, an optional shader variant reuses
+PREFIX's existing final group-shared total and writes at most four
+packet slots per lane in the same 32-lane workgroup. No additional
+title-record reads, budget reservation, map search or GPU synchronization
+inside the workgroup. The existing per-record saturating CAS and
+telemetry remain untouched; the zero-count branch initializes all
+inactive packets too. This removes one actual compute dispatch and one
+UAV barrier per eligible window: two preparation dispatches become one
+without GroupID map, and three become two when a map is required.
+
+At >128 packet slots the original parallel PACKETS dispatch remains,
+as does the original route if the optional fused PSO cannot be created.
+The original PREFIX and PACKETS shader variants and their root constants
+remain valid. The output offsets, count/dispatch/draw packets, map
+padding, title order, every group ID and the original output/map state
+transitions are unchanged.
+
+Exact extracted host planner and window-policy suite passed 5/5, including
+boundary128/129 and all lane/packet/zero-fill checks. All four exact
+HLSL variants (PREFIX, PACKETS, MAP, PREFIX_FUSED) compile and validate
+with native Linux DXC SM6.0; SM5.1 FXC still requires the separate
+actual Windows compiler gate, which now compiles the exact fused
+variant too. The isolated Windows target typecheck of the actual
+window module and native WARP fixture passed (host/PSO helper stubs,
+no native execution claim). Mandatory actual WARP matrix now runs
+both selected preparation routes, forced baseline even at an eligible
+size, exact128/129 boundaries, mapped and unmapped, empty and saturated
+GPU counts. It still validates actual indirect dispatch counts, map
+values/padding, all prefix and packet words and budget/telemetry
+including modulo wrap. The fused PSO must exist in the native fixture,
+and the portable fixture is required by name in the >=26 no-skip gate.
+No physical V100 FPS gain is asserted.

@@ -61,4 +61,9 @@ foreach ($name in @('PREFIX', 'PACKETS', 'MAP')) {
     if ($end -lt 0) { throw "Unterminated $name shader" }
     $hlsl = $raw.Substring($begin, $end - $begin)
     Write-Output ([LmbWindowFxcProbe]::Compile($hlsl, $name))
+    if ($name -eq 'PREFIX') {
+        # Same compile-time define prepended by NomeshWindowPipelines.
+        $fused = "#define LMB_WINDOW_FUSED_PACKETS 1`n" + $hlsl
+        Write-Output ([LmbWindowFxcProbe]::Compile($fused, 'PREFIX_FUSED'))
+    }
 }
