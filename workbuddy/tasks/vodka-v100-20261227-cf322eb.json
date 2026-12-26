@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-cf322eb",
+  "kind": "vodka_v100_benchmark",
+  "state": "ready",
+  "candidate": {
+    "wrapper_commit": "cf322eb57516c486a2c936b9f2c07e37851c9021",
+    "source_tree": "b8ba5ccac9bdf587f39275c3d8f83a27ab8b0dfa",
+    "artifact_id": 17926362824,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/51982538238/artifacts/17926362824",
+    "artifact_sha256": "67538cfcf4db81a823db10c3fb0f0ad6198438ee175eb9d632e10317061005ff",
+    "status": "experimental, native WARP passed; vendor policy lint failed, corrected separately"
+  },
+  "baseline": "v0.9.2-a",
+  "test": {
+    "resolution": "1920x1080",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "route": "identical copy of existing save and route, independent warmed caches",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 3,
+    "groups": [
+      "A official baseline",
+      "B candidate defaults",
+      "C candidate GPU BVH"
+    ],
+    "C_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_PRIVATE_BVH_SSGI": "1",
+      "LARP_PRIVATE_BVH_GPU_INPUT": "1",
+      "LARP_PRIVATE_BVH_GPU_RESIDENT": "1",
+      "LARP_PRIVATE_BVH_GPU_BLAS": "1",
+      "LARP_TITLE_BVH_SSGI": "0",
+      "LARP_TITLE_BVH_BUILD_PROBE": "0",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "1"
+    },
+    "metrics": [
+      "native FPS",
+      "1% low",
+      "P99",
+      "50/100ms stalls",
+      "GPU wait and card timings",
+      "mesh preparation and grouped actual dispatch count"
+    ],
+    "proof": [
+      "actual GPU BLAS landed",
+      "GPU-resident TLAS landed",
+      "SSGI query dispatched",
+      "positive known opaque hit count; separate optional short stats run not part of timing"
+    ],
+    "visual_targets": [
+      "bed glow",
+      "window sill bright spots",
+      "building brightness while turning",
+      "wet reflection",
+      "black ground"
+    ],
+    "rules": [
+      "preserve existing NoMesh configuration across groups",
+      "do not use DRED, GPU_TIMING or force original title BVH builder",
+      "stop a crashing or hanging group and retain logs",
+      "if no actual positive BVH proof, report unproved, not success",
+      "do not interrupt an existing test or user activity"
+    ]
+  },
+  "report_path": "workbuddy/results/vodka-v100-20261227-cf322eb/REPORT.md"
+}
