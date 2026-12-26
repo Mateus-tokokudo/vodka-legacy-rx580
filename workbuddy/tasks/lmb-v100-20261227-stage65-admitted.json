@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage65-admitted",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "lmb-v100-20261227-stage64",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "2201a06795a56539440742596cdbd91b4156603f",
+    "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35",
+    "artifact_id": 17940479962,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52022461532/artifacts/17940479962",
+    "artifact_sha256": "725fa5892e76a286c14ffbb52056ec7b30b591976d8bbf1b76745045efe8230d",
+    "status": "Stage65 full Windows CI success; new GPU-admitted group/packet counters validated by WARP, not yet measured on V100"
+  },
+  "test": {
+    "goal": "Short diagnostic only. Determine actual nonempty single-record GPU-admitted packets versus CPU-recorded Compute/Raster packets and actual group counts. This distinguishes empty ExecuteIndirect/barrier overhead from real mesh work.",
+    "resolution": "1920x1080",
+    "upscaler": "same existing tested LMB profile, FG off",
+    "route": "same Stage64 world scene, separate copy/cache",
+    "measure_seconds": 15,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "LMB65 admitted counters only"
+    ],
+    "env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1",
+      "LMB_NOMESH_METRICS": "1"
+    },
+    "metrics": [
+      "nonempty single-record admitted packets and admitted groups (GPU receipt)",
+      "CPU-recorded compute/raster packets for matching frame",
+      "readback receipt validity and frame correlation",
+      "corner refusal/PSO errors",
+      "GPU/CPU frame time for context only",
+      "scratch bytes"
+    ],
+    "rules": [
+      "If Stage64 never entered world or blocked, mark this diagnostic blocked rather than repeating a crash.",
+      "One short world diagnostic only; collect at least 3 valid world frame receipts if reachable, no full timing matrix or blind retries. Report exact denominators and unavailable receipts; do not treat recorded packets as admitted packets.",
+      "Use matching launcher/runtime/shaders and explicit settings; no simultaneous V100 test, no stopping unrelated quant GPU work.",
+      "Metrics build is instrumentation, not performance evidence; report raw logs and compare Stage64 separately. No release/tag/main or Codex."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage65-admitted/REPORT.md"
+}
