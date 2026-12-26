@@ -1,0 +1,106 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index 1262a9d..b1299e3 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -4856,6 +4856,10 @@ const BUDGET_STATE_UAV: u8 = 1;
+ /// count a record asked for, and the groups asked in all (from the lists'
+ /// budget buffers, a run late).
+ static MESH_GROUPS: [std::sync::atomic::AtomicU64; 2] = [const { std::sync::atomic::AtomicU64::new(0) }; 2];
++/// Single-record NoMesh GPU-admitted groups and nonempty packets. Read
++/// from the existing delayed budget receipt, only when metrics is enabled.
++static NOMESH_ADMITTED: [std::sync::atomic::AtomicU64; 2] = [const {std::sync::atomic::AtomicU64::new(0)};2];
++
+ 
+ /// The indirect budget the lists spent since the last frame line (a run
+ /// late, as [`MESH_GROUPS`]): the most one list's run spent, and the runs
+@@ -19769,6 +19773,10 @@ impl HostList {
+                 let (largest, all) = (words.add(1).read_volatile(), words.add(2).read_volatile());
+                 MESH_GROUPS[0].fetch_max(u64::from(largest), Ordering::Relaxed);
+                 MESH_GROUPS[1].fetch_add(u64::from(all), Ordering::Relaxed);
++                if crate::draw::nomesh_metrics_enabled() {
++                    NOMESH_ADMITTED[0].fetch_add(u64::from(words.add(3).read_volatile()),Ordering::Relaxed);
++                    NOMESH_ADMITTED[1].fetch_add(u64::from(words.add(4).read_volatile()),Ordering::Relaxed);
++                }
+                 // Word 0: the budget the last run spent (with the card's
+                 // copy, as the list's end copied it here).
+                 let spent = u64::from(words.read_volatile());
+@@ -22438,6 +22446,11 @@ impl Meter {
+                 tracing::debug!(target: crate::list::indirect_drops::LOG_TARGET, "indirect drops: {summary}");
+             }
+         }
++        if crate::draw::nomesh_metrics_enabled() {
++            let [groups,packets]=NOMESH_ADMITTED.each_ref().map(|n|n.swap(0,Ordering::Relaxed));
++            tracing::info!(groups,packets,
++                "LMB NoMesh GPU-admitted single-record interval (delayed budget receipts, not a timing or completed raster count)");
++        }
+         let mesh_largest = MESH_GROUPS[0].swap(0, Ordering::Relaxed);
+         let mesh_groups = MESH_GROUPS[1].swap(0, Ordering::Relaxed) as f64 / frames;
+         let [spent, full] = [0, 1].map(|i| BUDGET_SPENT[i].swap(0, Ordering::Relaxed));
+diff --git a/crates/larp-gpu/src/indirect.rs b/crates/larp-gpu/src/indirect.rs
+index a9b73cc..a4fc8f8 100644
+--- a/crates/larp-gpu/src/indirect.rs
++++ b/crates/larp-gpu/src/indirect.rs
+@@ -391,7 +391,7 @@ void main(uint lane : SV_GroupIndex) {
+     // The other lanes participate only in initializing independent packets.
+     if (lane == 0u) {
+         uint total = 0;
+-        if (has_count == 0u || count_buf[count_offset / 4u] != 0u) {
++        if ((has_count & 1u) == 0u || count_buf[count_offset / 4u] != 0u) {
+             uint at = args_offset / 4u;
+             uint3 g = uint3(src_args[at], src_args[at + 1u], src_args[at + 2u]);
+             // LMB's native clamp treats unfilled >65535 X as empty, and
+@@ -423,6 +423,14 @@ void main(uint lane : SV_GroupIndex) {
+             if (total != g.x || g.y != 1u || g.z != 1u)
+                 InterlockedAdd(budget[5], 1u, old);
+         }
++        // Optional attribution uses two previously unused budget words.
++        // Post-budget admitted work only: no GPU wait, extra readback or
++        // CPU-side estimate. A zero-count packet contributes nothing.
++        if ((has_count & 2u) != 0u && total != 0u) {
++            uint old;
++            InterlockedAdd(budget[3], total, old);
++            InterlockedAdd(budget[4], (total + cap - 1u) / cap, old);
++        }
+         shared_total = total;
+     }
+     GroupMemoryBarrierWithGroupSync();
+@@ -497,7 +505,8 @@ pub(crate) fn nomesh_prepare(
+     let (dst, at) = list.indirect_slot(bytes)?;
+     let dst_gpu = checked_va((&dst, at), bytes)?;
+     if budget == 0 || !budget.is_multiple_of(4) { return None; }
+-    let constants = [cap, vertices_per_group, packets, 0, u32::from(count.is_some()), 0];
++    let flags = u32::from(count.is_some()) | (u32::from(crate::draw::nomesh_metrics_enabled()) << 1);
++    let constants = [cap, vertices_per_group, packets, 0, flags, 0];
+     crate::barriers::flush_for_dispatch(list);
+     record_passes(prep, &list.list, budget, &[(src_gpu, count_gpu, dst_gpu, constants, 1)]);
+     list.budget_charged();
+@@ -2152,8 +2161,9 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, None, &mut out).unwrap();
+                 out.unwrap()
+             };
+-            for (cap, (given, count, initial_budget, expected)) in [16384u32,8192,4096,127].into_iter()
+-                .flat_map(|cap| cases.into_iter().map(move |case|(cap,case))) {
++            for (cap, (given, count, initial_budget, expected), metrics) in [16384u32,8192,4096,127].into_iter()
++                .flat_map(|cap| cases.into_iter().map(move |case|(cap,case)))
++                .flat_map(|(cap,case)|[false,true].into_iter().map(move |metrics|(cap,case,metrics))) {
+                 let packets = nomesh_packet_count(cap, vertices).unwrap();
+                 let upload = make(D3D12_HEAP_TYPE_UPLOAD, 256, D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_GENERIC_READ);
+                 let mut ptr: *mut core::ffi::c_void = std::ptr::null_mut();
+@@ -2179,7 +2189,7 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 ]);
+                 record_passes(&prep, &list, budget.GetGPUVirtualAddress(), &[(
+                     src.GetGPUVirtualAddress(), src.GetGPUVirtualAddress(), output.GetGPUVirtualAddress(),
+-                    [cap, vertices, packets, 0, u32::from(count.is_some()), 12], 1,
++                    [cap, vertices, packets, 0, u32::from(count.is_some()) | (u32::from(metrics)<<1), 12], 1,
+                 )]);
+                 list.ResourceBarrier(&[
+                     crate::host::transition(&output, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT),
+@@ -2227,6 +2237,8 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 let charged = if initial_budget != 0 { 1 << 27 } else { expected * 128 };
+                 assert_eq!(actual[packets as usize * 8], charged);
+                 assert_eq!(actual[packets as usize * 8 + 10], expected, "actual indirect dispatch group count");
++                assert_eq!(actual[packets as usize*8+3], if metrics {expected} else {0}, "admitted NoMesh groups");
++                assert_eq!(actual[packets as usize*8+4], if metrics {expected.div_ceil(cap)} else {0}, "admitted NoMesh packets");
+                 back.Unmap(0, None);
+             }
+         }

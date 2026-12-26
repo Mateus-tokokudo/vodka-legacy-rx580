@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "0f55c35d4853c1d865581d3f26236e9063d2278a",
+  "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -419,6 +419,11 @@
       "name": "nomesh-corner-private-row-reuse.patch",
       "sha256": "7ee5e8d9a21d8c06b41f5ccd4d7a340d67873aa9c23aac3a8ed3e685a0a75193",
       "source_tree": "0f55c35d4853c1d865581d3f26236e9063d2278a"
+    },
+    {
+      "name": "nomesh-gpu-admitted-packet-metrics.patch",
+      "sha256": "376bbd6bc6e638bd511be6866e6531894e8597a483b134c01a72157020173645",
+      "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35"
     }
   ]
 }
