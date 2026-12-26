@@ -1025,3 +1025,31 @@ saturation. The native gate requires the new portable test and all
 existing NoMesh tests without skips. Physical GPU timing and native
 FXC/WARP must be confirmed in CI; historical V100 Stage41 results do
 not measure this source.
+
+### Stage 63: opt-in wider exact read-only mesh envelope
+
+The Stage61 V100 report reached world entry in 105–111 s warm, but
+measured 0.4 FPS at both 1080p and 720p, with about 9,200 draws and
+110,000 recorded compute/raster packets per frame. Active packet counts
+remain unknown; simultaneous unrelated GPU compute was disclosed.
+The existing single-record GPU preparation must consider all 65,535
+groups because the title argument is GPU-authored. Even empty packets
+produce command recording and scratch state-transition overhead.
+Stage62 targets packed-window prefix contention, but the Stage61
+recorder observed no packed windows, so it cannot address this path.
+
+An explicit `LMB_NOMESH_WIDE_SCRATCH=1` opt-in allows the existing
+read-only private scratch planner to select 128 or 256 MiB (>=14 GiB
+dedicated, >=4 or >=6 GiB DXGI local headroom respectively). Default
+policy, side-effecting shader pairs, unknown devices, lower-memory and
+pressured devices retain their old limits. Allocation failure steps down
+through powers of two using the existing once-per-list growth decision
+with current budget and retained-resource lifetime accounting.
+No GPU count prediction or geometry truncation is introduced. At a
+32 KiB/group layout the exact full 65,535 group envelope goes from
+32 to 16 or 8 packets, preserving all title group IDs and draw vertices.
+The required test exercises budget limits, fallback and exact ranges.
+Actual WARP packet preparation/dispatch readback now also exercises the
+4,096- and 8,192-group caps. Full native Windows CI remains mandatory;
+this is not a claim of a fourfold real FPS gain. Test the opt-in against
+the measured baseline only after Stage62 finishes.

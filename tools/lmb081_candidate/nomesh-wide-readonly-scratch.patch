@@ -1,0 +1,144 @@
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index 393e6fa..bdb64b0 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -693,7 +693,8 @@ impl<R: Clone> RectIndirectCache<R> {
+ type RawBinding = (crate::rrraw::state::Token, Option<crate::rrraw::state::BootFrame>);
+ 
+ const NOMESH_BASE_SCRATCH: u64 = 8 << 20;
+-const NOMESH_MAX_SCRATCH: u64 = 64 << 20;
++const NOMESH_DEFAULT_MAX_SCRATCH: u64 = 64 << 20;
++const NOMESH_MAX_SCRATCH: u64 = 256 << 20;
+ 
+ // Opt-in CPU recorder attribution: not a GPU timer and not an estimate
+ // of the actual active GPU-generated count. No readbacks or queue waits.
+@@ -792,12 +793,20 @@ fn nomesh_recorder_metrics_count_partial_recording_and_maxima() {
+ /// recording without dropping groups. Limit growth by dedicated VRAM and
+ /// freshly queried local headroom; unknown, integrated and pressured
+ /// devices retain the original 8 MiB route.
+-fn nomesh_scratch_preference(dedicated:u64,budget:u64,used:u64,read_only:bool)->u64 {
++fn nomesh_scratch_preference(dedicated:u64,budget:u64,used:u64,read_only:bool,wide:bool)->u64 {
+     if !read_only {return NOMESH_BASE_SCRATCH;}
+     let headroom=budget.saturating_sub(used);
++    // Exact wide-envelope experiment for large dedicated cards. Keep
++    // >=4 GiB headroom even before the growth and require >=24x the largest
++    // candidate allocation; the existing serialized allocation decision
++    // queries current DXGI budget for each new recording list.
++    if wide && dedicated>=14u64<<30 {
++        if headroom>=6u64<<30 {return 256<<20;}
++        if headroom>=4u64<<30 {return 128<<20;}
++    }
+     for (gib,mib) in [(12u64,64u64),(8,32),(6,16)] {
+         if dedicated>=gib<<30 && headroom>=(1u64<<30).max(mib<<23) {
+-            return mib<<20;
++            return (mib<<20).min(NOMESH_DEFAULT_MAX_SCRATCH);
+         }
+     }
+     NOMESH_BASE_SCRATCH
+@@ -818,7 +827,7 @@ fn nomesh_direct_request(group_bytes: u32, groups: u32, read_only: bool) -> Opti
+ #[test]
+ fn nomesh_direct_large_read_only_uses_adaptive_envelope_without_group_loss() {
+     let base = NOMESH_BASE_SCRATCH;
+-    let max = NOMESH_MAX_SCRATCH;
++    let max = NOMESH_DEFAULT_MAX_SCRATCH;
+     let group_bytes = 32 << 10;
+     assert_eq!(nomesh_direct_request(group_bytes, 1, true), Some((64 << 10, false)));
+     assert_eq!(nomesh_direct_request(group_bytes, 256, true), Some((base, false)));
+@@ -883,7 +892,7 @@ fn nomesh_indirect_growth(existing: u64, preferred: u64, mut allocate: impl FnMu
+ #[test]
+ fn nomesh_mixed_list_scratch_growth_is_attempted_once_when_read_only() {
+     let base = NOMESH_BASE_SCRATCH;
+-    let max = NOMESH_MAX_SCRATCH;
++    let max = NOMESH_DEFAULT_MAX_SCRATCH;
+     // Direct / side-effect draw established the base allocation first.
+     assert_eq!(nomesh_indirect_reuse(base, false, false), Some(base));
+     assert_eq!(nomesh_indirect_reuse(base, true, false), None);
+@@ -930,16 +939,16 @@ fn nomesh_mixed_list_scratch_growth_is_attempted_once_when_read_only() {
+ #[test]
+ fn nomesh_scratch_growth_respects_budget_and_reduces_exact_packet_count() {
+     let gib=1u64<<30;
+-    assert_eq!(nomesh_scratch_preference(16*gib,14*gib,6*gib,true),64<<20);
+-    assert_eq!(nomesh_scratch_preference(8*gib,7*gib,3*gib,true),32<<20);
+-    assert_eq!(nomesh_scratch_preference(6*gib,5*gib,2*gib,true),16<<20);
++    assert_eq!(nomesh_scratch_preference(16*gib,14*gib,6*gib,true,false),64<<20);
++    assert_eq!(nomesh_scratch_preference(8*gib,7*gib,3*gib,true,false),32<<20);
++    assert_eq!(nomesh_scratch_preference(6*gib,5*gib,2*gib,true,false),16<<20);
+     for (v,b,u,read) in [(16*gib,10*gib,10*gib,true),(16*gib,8*gib,9*gib,true),
+         (4*gib,3*gib,gib,true),(0,16*gib,0,true),(16*gib,14*gib,1*gib,false)] {
+-        assert_eq!(nomesh_scratch_preference(v,b,u,read),NOMESH_BASE_SCRATCH);
++        assert_eq!(nomesh_scratch_preference(v,b,u,read,false),NOMESH_BASE_SCRATCH);
+     }
+     // 32 KiB per group: preserve all 65,535 groups on both layouts.
+     let base=(NOMESH_BASE_SCRATCH/(32<<10)) as u32;
+-    let grown=(NOMESH_MAX_SCRATCH/(32<<10)) as u32;
++    let grown=(NOMESH_DEFAULT_MAX_SCRATCH/(32<<10)) as u32;
+     assert_eq!(65535u32.div_ceil(base),256);
+     assert_eq!(65535u32.div_ceil(grown),32);
+     for cap in [base,grown] {
+@@ -948,6 +957,42 @@ fn nomesh_scratch_growth_respects_budget_and_reduces_exact_packet_count() {
+     }
+ }
+ 
++
++#[test]
++fn nomesh_wide_scratch_retains_full_exact_envelope_and_fallback() {
++    let gib=1u64<<30;
++    let mib=1u64<<20;
++    assert_eq!(nomesh_scratch_preference(16*gib,15*gib,8*gib,true,true),256*mib);
++    assert_eq!(nomesh_scratch_preference(16*gib,15*gib,10*gib,true,true),128*mib);
++    assert_eq!(nomesh_scratch_preference(16*gib,15*gib,12*gib,true,true),64*mib);
++    assert_eq!(nomesh_scratch_preference(16*gib,15*gib,8*gib,true,false),64*mib);
++    assert_eq!(nomesh_scratch_preference(8*gib,7*gib,gib,true,true),32*mib);
++    assert_eq!(nomesh_scratch_preference(16*gib,15*gib,8*gib,false,true),8*mib);
++    assert_eq!(nomesh_scratch_preference(0,16*gib,0,true,true),8*mib);
++    let mut attempts=Vec::new();
++    let chosen=nomesh_indirect_growth(8*mib,NOMESH_MAX_SCRATCH,|n|{
++        attempts.push(n);n==64*mib
++    }).unwrap();
++    assert_eq!(attempts,[256*mib,128*mib,64*mib]);
++    assert_eq!(chosen,64*mib);
++    let shape=larp_shader::emit::MeshEmu { threads:128,max_vertices:128,max_primitives:128,
++        vertex_dwords:63,prim_dwords:0,reads_group_id:true,mapped_group_id:false,
++        vertex_outputs:Vec::new(),prim_outputs:Vec::new() };
++    for (bytes,packets) in [(64*mib,32),(128*mib,16),(256*mib,8)] {
++        let mut expected_base=0;
++        let mut count=0;
++        for c in larp_shader::emit::MeshDirectChunks::new(&shape,0,65535,bytes).unwrap() {
++            assert_eq!(c.title_base_group,expected_base);
++            assert_eq!(c.draw_vertices,c.groups*384);
++            assert!(u64::from(c.scratch_bytes)<=bytes);
++            expected_base+=c.groups;
++            count+=1;
++        }
++        assert_eq!(expected_base,65535);
++        assert_eq!(count,packets);
++    }
++}
++
+ /// One bounded scratch allocation for this title command list. If the
+ /// list changes or grows, its recorded commands retain the previous
+ /// resource separately. Private scratch never enters title alias tracking.
+@@ -10376,7 +10421,9 @@ impl State {
+             crate::host::made_host().and_then(|h|{
+                 let dedicated=h.dedicated_video_memory()?;
+                 let [budget,used,..]=h.video_memory()?;
+-                Some(nomesh_scratch_preference(dedicated,budget,used,true))
++                static WIDE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++                let wide = *WIDE.get_or_init(||std::env::var("LMB_NOMESH_WIDE_SCRATCH").is_ok_and(|v|v=="1"));
++                Some(nomesh_scratch_preference(dedicated,budget,used,true,wide))
+             }).unwrap_or(NOMESH_BASE_SCRATCH)
+         }else{NOMESH_BASE_SCRATCH};
+         let selected=nomesh_indirect_growth(existing_bytes,size,|needed| self.ensure_nomesh_scratch(list,needed))?;
+diff --git a/crates/larp-gpu/src/indirect.rs b/crates/larp-gpu/src/indirect.rs
+index 77d8573..a9b73cc 100644
+--- a/crates/larp-gpu/src/indirect.rs
++++ b/crates/larp-gpu/src/indirect.rs
+@@ -2152,7 +2152,7 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, None, &mut out).unwrap();
+                 out.unwrap()
+             };
+-            for (cap, (given, count, initial_budget, expected)) in [16384u32,127].into_iter()
++            for (cap, (given, count, initial_budget, expected)) in [16384u32,8192,4096,127].into_iter()
+                 .flat_map(|cap| cases.into_iter().map(move |case|(cap,case))) {
+                 let packets = nomesh_packet_count(cap, vertices).unwrap();
+                 let upload = make(D3D12_HEAP_TYPE_UPLOAD, 256, D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_GENERIC_READ);
