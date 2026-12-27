@@ -86,3 +86,16 @@ VRAM reporting, legacy percentile validation and both settings tests.
 Native renderer capabilities remain separately checked, and the existing
 foreign updater continues to be disabled. The release/package naming and
 FG engine conflicts are still outstanding; no executable built.
+
+## Stage 07: release identity and launcher verification
+Nine further conflict paths resolved (61 of 80, 19 outstanding).
+Keep the Legacy application identity, Continued executable layout and
+manual update policy. Explicitly prevent the native renderer download
+from the foreign upstream; only an independently built/bundled native
+renderer can be used. Preserve exact BUILD-ID and shader-pack validation,
+strict files/variant allowlists, Linux archive identity verification and
+updated license names. TypeScript typecheck passed; targeted launcher
+settings, benchmark and localization suites passed 135/135 after fixing
+the exact merged description key in Vietnamese. Linux packaging unit
+tests passed 17/17. These are frontend and package-fixture tests, not a
+runtime build or V100 gameplay result.

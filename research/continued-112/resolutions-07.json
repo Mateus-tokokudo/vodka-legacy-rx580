@@ -1,0 +1,90 @@
+{
+  "resolutions": {
+    "launcher/src-tauri/src/platform/mod.rs": {
+      "stage_entries": [
+        "100644 8250bae243b446ad980f557e49dd1dedf4de2aeb 1\tlauncher/src-tauri/src/platform/mod.rs",
+        "100644 3551de0785389fc85fbc2661c6dca6d87391ffeb 2\tlauncher/src-tauri/src/platform/mod.rs",
+        "100644 4fe73d0c0a1f31c38dc5d9efa1f306e4b90cfad1 3\tlauncher/src-tauri/src/platform/mod.rs"
+      ],
+      "sha256": "87f19ae0d870d60ac4b0848d968f210c75cea96dc04acbc010ff94f10fbc3ec2",
+      "reason": "Disable automatic releases for this independent fork; use new upstream executable archive naming consistently."
+    },
+    "launcher/src-tauri/src/platform/windows/checks.rs": {
+      "stage_entries": [
+        "100644 fbdbed575ba3157777a55506ac726981de39361b 1\tlauncher/src-tauri/src/platform/windows/checks.rs",
+        "100644 218082d52956b6ccb3549e63174507ac13beca50 2\tlauncher/src-tauri/src/platform/windows/checks.rs",
+        "100644 261322973fd60c2d5dcf11f35095f072ca2867a6 3\tlauncher/src-tauri/src/platform/windows/checks.rs"
+      ],
+      "sha256": "3348e22a56bb66e8a42b9afcbdea23561662d6a8e376e5f7529cdcae253293d8",
+      "reason": "Keep honest Legacy profile status without claiming actual heap size verified."
+    },
+    "launcher/src-tauri/src/updater.rs": {
+      "stage_entries": [
+        "100644 301afd046c37396b82a288221b576f0f60d0e0a1 1\tlauncher/src-tauri/src/updater.rs",
+        "100644 45562b8a0cff75f69a1fda1c17eee043eadc7ec1 2\tlauncher/src-tauri/src/updater.rs",
+        "100644 886e06910dbd89d959d03525fa610df7a593d885 3\tlauncher/src-tauri/src/updater.rs"
+      ],
+      "sha256": "ca9ef53ecfcf430994b5065b555bede6555b6270543df831d570e07a6fb596d6",
+      "reason": "Combine strict release inventory and exact variant allowlist/pinned benchmark; block upstream native download as well as update or rollback."
+    },
+    "launcher/src-tauri/src/updater/history.rs": {
+      "stage_entries": [
+        "100644 7319a10ae8b9ff3477778447a3bc3abd02052086 1\tlauncher/src-tauri/src/updater/history.rs",
+        "100644 55eb298dcdbb59983d360ec075c7c016311a8bae 2\tlauncher/src-tauri/src/updater/history.rs",
+        "100644 841573b95ad84f3544c5c5e55e1c530583113a57 3\tlauncher/src-tauri/src/updater/history.rs"
+      ],
+      "sha256": "566754d08656c009a3f8bb72aa53f4bf08dc6fef31452e3dd5cd89050d9c486e",
+      "reason": "Keep foreign update rejection and correct new history signature."
+    },
+    "launcher/src-tauri/src/updater/install.rs": {
+      "stage_entries": [
+        "100644 2a8f8c322efe10b2dff76b777984d7aaef620303 1\tlauncher/src-tauri/src/updater/install.rs",
+        "100644 74a7fbc5516eabc9fa61733223d817442c91008b 2\tlauncher/src-tauri/src/updater/install.rs",
+        "100644 f0c9ee4d04bebdf3664777556e73dbbecbeb7a71 3\tlauncher/src-tauri/src/updater/install.rs"
+      ],
+      "sha256": "ab25ceb909c0b2a7d617c7e3093e4820d89321b8e034e9e1ff5046c49f0a452a",
+      "reason": "Verify exact build ID and shader fingerprint before moving files; retain continued executable layout."
+    },
+    "launcher/src-tauri/tauri.conf.json": {
+      "stage_entries": [
+        "100644 170ad676de21ebd89a7a831ea27d2f65587f79ea 1\tlauncher/src-tauri/tauri.conf.json",
+        "100644 cbf452505c2928d169970ef43509fe6ba21beb69 2\tlauncher/src-tauri/tauri.conf.json",
+        "100644 a5a000eb06d38012915dd1abcaf8895b7b7579b6 3\tlauncher/src-tauri/tauri.conf.json"
+      ],
+      "sha256": "bddbbcd1dea958e50c3f0492ff3e1b3a6f25b766604123c0600ce2b6da70e5a1",
+      "reason": "Keep Legacy application identity and Continued 1.1.2 schema/version without claiming a release."
+    },
+    "launcher/tests/localization.test.mjs": {
+      "stage_entries": [
+        "100644 be45868b9b0cf9bf1f08ce33e7fde43e4dfa9143 1\tlauncher/tests/localization.test.mjs",
+        "100644 496f97359fe4c36260c589763740e089af4228ba 2\tlauncher/tests/localization.test.mjs",
+        "100644 757d8a2783bb8a2d120b25d685e393bdf4b7d613 3\tlauncher/tests/localization.test.mjs"
+      ],
+      "sha256": "7676f3a506f51f96497b09c6710d795a8e825ce5203e7e6e62ae999d07af8b76",
+      "reason": "Keep the exact new archive diagnostics and honest profile status contract."
+    },
+    "linux/package.py": {
+      "stage_entries": [
+        "100644 eb106b80935d572e624d5c61cf83de172b2c171a 1\tlinux/package.py",
+        "100644 54554f44352f4024fa2d4c2ba45bfc6cfe1edf27 2\tlinux/package.py",
+        "100644 6faaf10eefba2ec023ff071f86ff15a927da8104 3\tlinux/package.py"
+      ],
+      "sha256": "1afd15412726e4af0b91447462d69bf77057dec7e18d7a9ce33d6c36893e341f",
+      "reason": "Include and verify actual build-ID metadata in both staging and archived bytes, with Continued executable and font license."
+    },
+    "linux/tests/test_package.py": {
+      "stage_entries": [
+        "100644 3685d00b6e6a74a92e6659f298850e54dc7c39b6 1\tlinux/tests/test_package.py",
+        "100644 3bab91954f63010fa5e03c94e2b90d27525b2c5d 2\tlinux/tests/test_package.py",
+        "100644 ccd8daaf0ea772e394927341ba45c9329b6c6690 3\tlinux/tests/test_package.py"
+      ],
+      "sha256": "6775f5c6dd807935ef0f9d918ff2b1ec1ae007af3fd6b421af2feb2aabc8a773",
+      "reason": "Maintain Linux archive build stamp rejection and updated executable layout."
+    },
+    "launcher/src/locales/vi.ts": {
+      "before_sha256": "a7b3e1a986fff6f1146c51ba64e5aa7705ff45422a8eb741ee586a48b2caab0d",
+      "sha256": "9fcb701a242e278393945fa9a7b4d8fa76c1a6c59ef94b6651445caadb4a13ee",
+      "reason": "Align exact Vietnamese lookup with the merged runtime frame generator description."
+    }
+  }
+}
