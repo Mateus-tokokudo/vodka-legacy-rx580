@@ -102,9 +102,11 @@ def prepare(out,base,source,ledger):
     remaining=output(out,"diff","--name-only","--diff-filter=U").decode()
     require(remaining==(HERE/"remaining-13.txt").read_text(),"remaining conflicts changed")
     require(digest(output(out,"ls-files","-u"))==PINS["remaining_stage_sha256"],"remaining stage identity changed")
-    require(digest(output(out,"ls-files","-s"))==PINS["partial_index_sha256"],"partial source index changed")
+    require(digest(output(out,"ls-files","-s"))==PINS["stage13_index_sha256"],"stage13 source index changed")
     require(not remaining, "source still has conflicts")
-    tree=rev(out,"HEAD^{tree}")  # exact old upstream parent identity is in PINS
+    require(output(out,"write-tree").decode().strip()==PINS["stage13_source_tree"],"stage13 tree changed")
+    subprocess.run([sys.executable,str(HERE/"apply_resolutions_14.py"),str(out)],check=True)
+    require(digest(output(out,"ls-files","-s"))==PINS["partial_index_sha256"],"stage14 source index changed")
     merged=output(out,"write-tree").decode().strip()
     require(merged==PINS["merged_source_tree"],"merged source tree changed")
     # A standalone reproducible root exposes just the verified source tree
@@ -112,7 +114,7 @@ def prepare(out,base,source,ledger):
     build_root=git(out,"commit-tree",merged,data=b"Verified Continued merge source for compile checks\n").stdout.decode().strip()
     git(out,"update-ref","refs/heads/continued-ci-source",build_root)
     info=dict(PINS,remaining_paths=remaining.splitlines(),source_index_sha256=PINS["partial_index_sha256"],build_source_commit=build_root,
-              production_ready=False,build_attempted=False,stage="continued112-three-way-13")
+              production_ready=False,build_attempted=False,stage="continued112-three-way-14-no-experimental-bvh")
     ledger.write_text(json.dumps(info,indent=2)+"\n")
     print(json.dumps({k:info[k] for k in ("stage","upstream_commit","legacy_source_tree","initial_conflict_paths","resolved_conflict_paths","remaining_conflict_paths","source_index_sha256","production_ready")}))
 if __name__=="__main__":

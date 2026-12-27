@@ -1,0 +1,18 @@
+{
+  "base_tree": "5cd34fc2789d394eb19d8a103640a1308f85c3cf",
+  "patches": [
+    {
+      "file": "stage14-lut358.patch.gz",
+      "raw_sha256": "3fa918a3aab6a67729e37287bd17dfd716998a504385e06bf28b13f42fb171fd",
+      "gzip_sha256": "07bd62bc3c6e02d3bfc6e124d45b7517a19a31db99f53315cf142099a258f06e",
+      "result_tree": "68700578a50317083d8c04e99dfad03ebc916390"
+    },
+    {
+      "file": "stage14-remove-experimental-bvh.patch.gz",
+      "raw_sha256": "5466e482b4f32ae837cdf0ba9523cce6c60b7a5231cfd3fefc18ad41fbe6e88a",
+      "gzip_sha256": "bb38e45d66884e67ed794f7308c204dce3124ffb3b88bf342ad52031f84d1d61",
+      "result_tree": "82a47b7b3c992f622696685eaa0f7aeb47a2e376"
+    }
+  ],
+  "tree": "82a47b7b3c992f622696685eaa0f7aeb47a2e376"
+}

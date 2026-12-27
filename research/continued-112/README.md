@@ -186,3 +186,52 @@ unpublished developer package remain actual CI gates.
 V100 manual play of stage 12 BUILD-ID `95ee82408308-20261227071540` reported initially black scene/HUD visible during cold compilation, subsequently worse lighting and no visible BVH effect. Live logs showed PSO world waits/drop, 18.3 FPS in a world minute, private resident TLAS/BLAS landings, and no verified actual hit. Cold cache and enabled experimental options confound FPS.
 The new upstream shadow-atlas helper explicitly documents the mixed encoding in the two translated screen-only writers. Restore ALL 24 affected exact Legacy 0.9.2 shader sources across standard/wide/no-ray layouts and disable the incompatible embedded Continued smooth filter rather than mix packed and lit bytes. This isolates one concrete discrepancy; it is not proof of visual repair. Ambient/SSGI source was byte-identical to the verified old source before this stage.
 BVH captures can consume both TLAS budget slots before the bound near-view destination appears. A consistent raw near-view descriptor from a recent frame now reserves one of the two EXISTING attempts, even if that previous destination had no scene receipt. Older transforms, address-only proof, and arbitrary scene selection remain forbidden. The separate resident GPU admission meter reports exact rejection categories and packet availability, not hits. Physical V100 screen and warm-cache FPS validation remain required. No release.
+
+## Stage 14: latest upstream, non-RT cleanup, and community fix integration
+
+The canonical upstream HEAD and latest stable tag remain Continued 1.1.2
+(`8d539d402e1c9d980677b20888ce91b287e6720b`). All previously reviewed
+community and stock-compatibility changes remain in the reconstructed source.
+The isolated #339 LUT358 correction (credit: contributor 1196933394 in
+[#339](https://github.com/cgz12345/vodka-legacy/issues/339#issuecomment-8119182384))
+is added with its native package fixture. This is explicitly optional,
+native Windows AMD Navi10 PCI 1002:731f, noRT + clean miss, verified
+non-compact layout; external packs and ordinary default cache identity are
+unaffected. The paired shaders were compiled and validated with pinned
+DXC; matching layouts, same b0/s0/t252 space1 and no RayQuery.
+
+Remove the experimental software/private/title-BVH SSGI path from runtime
+source, not merely the enable flag. The original native hardware builder
+file is identical to pinned Continued; original NoMesh/NoRT miss behavior,
+native hardware safeguards, ordinary SSGI/reflection fill, descriptor,
+streaming, queue ordering, and all 24 coherent Legacy shadow variants from
+stage 13 remain. Stage14 replay verifies both patches and the exact source
+tree, and rejects surviving experimental source switches or private input
+and query shader files. Replace the experimental-specific CI tests with
+real non-RT lighting shader compilation, depth/view contract, unchanged
+NoMesh budget and barrier policies, native RT miss guards, and package
+loader checks. This is a developer candidate, not a release.
+
+**0.10.0 release gate:** all exact source/runtime/launcher/shader/ZIP checks
+must succeed, followed by actual V100 gameplay in an independent directory,
+cache and save copy, comparing with official 0.9.2-a at the same settings.
+Jason's bed is the hard gate: enter its room in daylight, compare the same
+bed surface from fixed positions and while turning the camera. Capture
+still and moving samples; no white/silver glow, new brightness jumps,
+window-sill bright speckles, missing shadows, black ground, or frames
+that are merely UI over black scenery. Confirm native FPS/frame times are
+not degraded after warm cache with no unrelated GPU load; use exact BUILD-ID,
+native-present counts and screenshots. A porch-only route does not satisfy
+the bed criterion. No claim of fixing the bed until actual visual evidence.
+
+If the artifact remains, the narrow non-RT reflected-light investigation is
+[#164](https://github.com/cgz12345/vodka-legacy/issues/164),
+[#187](https://github.com/cgz12345/vodka-legacy/issues/187), and
+[#128](https://github.com/cgz12345/vodka-legacy/issues/128). Keep diagnostic
+recording off for performance. Compare the existing opt-in
+`LARP_AMBIENT_REFLECTION_CONFIDENCE=1` on the same scene against default.
+When necessary record only the exact opaque SSR/miss/spatial/temporal
+passes, distinguish water/alpha and indirect zero-execution guards, and
+inspect first bad input/output. Do not indiscriminately clear reflection
+textures or lower all lighting; the historical first RayMiss invocation
+was water, not proved to be opaque.
