@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "vodka-v100-20261227-fdcc47a",
   "kind": "vodka_v100_benchmark",
-  "state": "ready",
+  "state": "superseded",
   "prerequisites": {
     "no_other_gpu_test": true,
     "previous_task_id": "lmb-v100-20261227-stage65-admitted",
@@ -79,5 +79,7 @@
       "Do not mark a GPU prefix or scene ready from CPU receipt alone; record exact GPU build landing and query outcome. Do not stop unrelated compute."
     ]
   },
-  "report_path": "workbuddy/results/vodka-v100-20261227-fdcc47a/REPORT.md"
+  "report_path": "workbuddy/results/vodka-v100-20261227-fdcc47a/REPORT.md",
+  "superseded_by": "vodka-v100-20261227-fb70c43",
+  "superseded_reason": "No claim/status at 03:38 UTC; cumulative candidate has passed full Windows CI including exact earlier metadata admission and all prior indexed prefix checks. Do not run old unclaimed test."
 }
