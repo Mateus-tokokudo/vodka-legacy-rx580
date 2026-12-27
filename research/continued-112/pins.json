@@ -1,0 +1,21 @@
+{
+  "upstream_url": "https://git.gtahub.st/ClemEsBot1/vodka-continued.git",
+  "upstream_tag": "vodka-continued-1.1.2",
+  "upstream_commit": "8d539d402e1c9d980677b20888ce91b287e6720b",
+  "upstream_tree": "c03d2346ab948a09d7a1ff85b985cb890c98fcfd",
+  "original_url": "https://git.gtahub.st/github/git.vodka.build--skuza--vodka.git",
+  "original_commit": "330ec3044bb28214297d22537148ecd81efd78fd",
+  "original_tree": "f298391192a514a1f11ae6a69754fc774bd2d2e1",
+  "legacy_wrapper": "395b1d28319245944be343e776ce873b27b17581",
+  "legacy_source_tree": "1c68d25c8a00c17a66b68c01b5f1c4fa93cd0e9d",
+  "legacy_wrapper_base": "72fb6f46659201501929ec3da67f8ab2fed0f60b",
+  "synthetic_continued_commit": "ac14db6b6f9fb8af142e8f86c0825e60dcc11333",
+  "synthetic_legacy_commit": "13fa75c4ce758dba89eb3ddd9414afef2eae895e",
+  "initial_unmerged_stage_sha256": "01e803ba416d5a3f5ad6eebfaad6b1ed7de6be36edd99ef0d9e1ef81e12d0321",
+  "partial_index_sha256": "1784cf8706fe74d81d2de7e066e5e4df8066c96030143d55cba01b262b70ab91",
+  "remaining_stage_sha256": "01047ed2320985c4471811bced294c22fd533205345731e8d0245db56b9bbbb5",
+  "initial_conflict_paths": 80,
+  "resolved_conflict_paths": 22,
+  "remaining_conflict_paths": 58,
+  "production_ready": false
+}

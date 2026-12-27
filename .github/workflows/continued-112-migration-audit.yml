@@ -1,0 +1,33 @@
+name: Continued 1.1.2 exact migration audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/continued-112/**'
+      - '.github/workflows/continued-112-migration-audit.yml'
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Independently replay pinned source merge and reviewed resolutions
+        run: python3 research/continued-112/prepare_migration.py --out continued-migration-source --ledger continued-migration-ledger.json
+      - name: Verify incomplete source is reported honestly
+        run: |
+          python3 - <<'PY'
+          import json
+          x=json.load(open('continued-migration-ledger.json'))
+          assert x['remaining_conflict_paths']==len(x['remaining_paths'])==58
+          assert not x['production_ready'] and not x['build_attempted']
+          print('Exact partial merge audit, 22/80 conflicts resolved, 58 outstanding; no executable built.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: continued-112-source-audit-${{ github.sha }}
+          path: continued-migration-ledger.json

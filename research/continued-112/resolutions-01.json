@@ -1,0 +1,203 @@
+{
+  "resolutions": {
+    "crates/larp-core/src/policy.rs": {
+      "reason": "Equivalent marker-only source safety policy on both sides; keep Continued documentation; code remains unchanged.",
+      "sha256": "f39a809927e400adcaf8a323681084af66379099eb25d6db1a210a3bf04024a6",
+      "stage_entries": [
+        "100644 8c9e4c96db8cc886f2c7d4862013910ac39fc336 1\tcrates/larp-core/src/policy.rs",
+        "100644 18ae75049d5315c607617c358f55acdaec3680ce 2\tcrates/larp-core/src/policy.rs",
+        "100644 899c62d3ec287043b231cd6859d72a3341c63575 3\tcrates/larp-core/src/policy.rs"
+      ]
+    },
+    "crates/larp-game/src/settings.rs": {
+      "reason": "Preserve Legacy MVFG and DittoSR choices and restart notice, avoid an inconsistent executable name before packaging identity is settled.",
+      "sha256": "9f779daee096dd72f504a8517431dfb4989acd525a96620a0becf3941bd0a566",
+      "stage_entries": [
+        "100644 86e24481c2fb714bff7babe8fa683ce93f2f2b8d 1\tcrates/larp-game/src/settings.rs",
+        "100644 e2218dd351d9b5480261b1752ea856720329286e 2\tcrates/larp-game/src/settings.rs",
+        "100644 c46ce0b81ca1a61a21b369532d5c33e0d5169dcd 3\tcrates/larp-game/src/settings.rs"
+      ]
+    },
+    "crates/larp-gpu/src/cardzones.rs": {
+      "reason": "Keep Continued all-kinds CARD_TIMES switch and Legacy precise compute-dispatch diagnostics.",
+      "sha256": "6da4b9fec6afad4d572d01a1d42f6036a5d6952fc4be23320404c36129fad83c",
+      "stage_entries": [
+        "100644 470f678e8075038d3b2cff546e716aa9c1e4e445 1\tcrates/larp-gpu/src/cardzones.rs",
+        "100644 d6cbd559c2aa9035f497704378883449ad185795 2\tcrates/larp-gpu/src/cardzones.rs",
+        "100644 4dd8981c4687f951e4cf53bfec332682c9615449 3\tcrates/larp-gpu/src/cardzones.rs"
+      ]
+    },
+    "crates/larp-gpu/src/lib.rs": {
+      "reason": "Both Continued fgcar and Legacy MVFG modules must remain declared; underlying conflicting fgcar source is still pending.",
+      "sha256": "ed0845d665c49ba0739f2de0aafd1732d8b5094e655b732937c5d0651ea21002",
+      "stage_entries": [
+        "100644 66b19d6c14b3517fe093016a2bedffbe4c5a92a7 1\tcrates/larp-gpu/src/lib.rs",
+        "100644 9abc20b52d795bf3eb215cb6d1ba4e2808084ce7 2\tcrates/larp-gpu/src/lib.rs",
+        "100644 6b44d286da0addd8db087289f589d56d41bb72ce 3\tcrates/larp-gpu/src/lib.rs"
+      ]
+    },
+    "crates/larp-gpu/src/list/thin.rs": {
+      "reason": "Keep exact ambient camera/native TAAU pipeline selection and new Continued title-memory placement/record notification.",
+      "sha256": "4593de18d5fa2acc77bd3d94b5cc4715504b8226f24f11a3db969af7a63bd567",
+      "stage_entries": [
+        "100644 920ab72992bb594ec8968bb3e8aa26def14aec06 1\tcrates/larp-gpu/src/list/thin.rs",
+        "100644 83fcb2011d0b0ddb46a1ff2bef81843cb4fbfd8c 2\tcrates/larp-gpu/src/list/thin.rs",
+        "100644 d55e716c3e5259eb02e0dd6f0c50ac5b7ae84645 3\tcrates/larp-gpu/src/list/thin.rs"
+      ]
+    },
+    "crates/larp-gpu/src/pipeline/blobs.rs": {
+      "reason": "Adapt Legacy compiler-faulted cache bypass and AMD small-disk-stub guard to Continued's validated borrowed Blob payload, preserve new zero-copy disk path and first-load guard.",
+      "sha256": "68523c8ae4d7e8b1b7c92046eb3d1a459091e251d7b8928796da019c60b8cff2",
+      "stage_entries": [
+        "100644 d3805e5183cd63407bf186e476d0b9636e35b54f 1\tcrates/larp-gpu/src/pipeline/blobs.rs",
+        "100644 db101ff5f07c0de8e762fe8a51a6586730c10446 2\tcrates/larp-gpu/src/pipeline/blobs.rs",
+        "100644 d3813fd8f16bd22d0c5c9545a9eb33f25a7bd6e1 3\tcrates/larp-gpu/src/pipeline/blobs.rs"
+      ]
+    },
+    "crates/larp-gpu/src/vendor.rs": {
+      "reason": "Keep proven Legacy NVIDIA/Wine compute run cap default and explicit override; auto-merged Continued hold-freed policy and new residency fields retained.",
+      "sha256": "165805e044fafee280c01f05c8c5d40b9253b2fe102820586dc3e873de38a4ff",
+      "stage_entries": [
+        "100644 f93973fd7ce547ca32642598e3369f65f9bb9374 1\tcrates/larp-gpu/src/vendor.rs",
+        "100644 1a26879c38c712882798e4de96b6fed43d1076fe 2\tcrates/larp-gpu/src/vendor.rs",
+        "100644 9b92bdb177faae5cc2a09ca57ff12312a3ebc0bd 3\tcrates/larp-gpu/src/vendor.rs"
+      ]
+    },
+    "crates/larp-gpu/src/xess.rs": {
+      "reason": "Both conflicts are module documentation. Keep complete upstream SDK convention, avoid hardcoded executable identity; code merged unchanged.",
+      "sha256": "2bbd627cd77c52423cffedc0fb3676cbd2fce1deff5dcf6732107be1fe4b127d",
+      "stage_entries": [
+        "100644 dfdfe109719ad36d00781daaadb1a7165fdf6004 1\tcrates/larp-gpu/src/xess.rs",
+        "100644 38612fe5ec73a86b1666f7da0591ba6f842234c9 2\tcrates/larp-gpu/src/xess.rs",
+        "100644 538804e03f85c4c3594c2ef5c64beaf3296afe1b 3\tcrates/larp-gpu/src/xess.rs"
+      ]
+    },
+    "launcher/src/locales/ar.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "89b01acabbf1bdab13252ab9b5a891766ba76059902aa1f1f739ecbe1f24f21a",
+      "stage_entries": [
+        "100644 afbb60bcdaf448c2bcc0396c565ac5a9fe95cc01 1\tlauncher/src/locales/ar.ts",
+        "100644 2d29cc014152b38764b75c90011ae1bf1474e538 2\tlauncher/src/locales/ar.ts",
+        "100644 0fe5da4c320036034c50d09774da49d695b5dd17 3\tlauncher/src/locales/ar.ts"
+      ]
+    },
+    "launcher/src/locales/de.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "cbaf8d08581e614917fa9b6bc0bf14c5b98927841d661d4f3556e6904088971b",
+      "stage_entries": [
+        "100644 9efc8fb92c70d22786877019faa4beaa01e4d2a0 1\tlauncher/src/locales/de.ts",
+        "100644 96b1e2e278853f71e6e41ac9ca17f6d4f473fc0b 2\tlauncher/src/locales/de.ts",
+        "100644 74736f07be7e99df8bc5feef7760453a375ef882 3\tlauncher/src/locales/de.ts"
+      ]
+    },
+    "launcher/src/locales/es.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "646b2640e525ee12adb4bff0537dfa70b14a67b77020f737c895a59e3ab578d7",
+      "stage_entries": [
+        "100644 440d90aea02c8e60c2b8124325200d1852c07522 1\tlauncher/src/locales/es.ts",
+        "100644 b84bad88a78f7760227b30af738df81d23ea280d 2\tlauncher/src/locales/es.ts",
+        "100644 c097334c6039a00d8963a5c9ba207106501ebcb0 3\tlauncher/src/locales/es.ts"
+      ]
+    },
+    "launcher/src/locales/fr.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "a394376266d6ce3ded50385d84c1d789d2159a4735b21a3f21c093b43472567a",
+      "stage_entries": [
+        "100644 645752743e41a975fd6122bd67dd792d1b42cb03 1\tlauncher/src/locales/fr.ts",
+        "100644 e68e2ea11ce00b9ffd66a2458345f5bd835b6c15 2\tlauncher/src/locales/fr.ts",
+        "100644 a6197a8fcc5294bec81eb6f855376c917d24033d 3\tlauncher/src/locales/fr.ts"
+      ]
+    },
+    "launcher/src/locales/it.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "359773e941723ded2ead2bf8250ae93819efc68970ed7f363438b62820951a5a",
+      "stage_entries": [
+        "100644 15b3050303a8333180350424f2e2d29ad484a9e4 1\tlauncher/src/locales/it.ts",
+        "100644 f2f4acd5c397ef26f0978de2a01d871cf6698c55 2\tlauncher/src/locales/it.ts",
+        "100644 2ee1f6d16642f228588a4a80dd2028ae62e9059c 3\tlauncher/src/locales/it.ts"
+      ]
+    },
+    "launcher/src/locales/ja.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "efdca8f5c8df6aebd8185fcfeecc105b78618a88f86984a960d3dd4372716c63",
+      "stage_entries": [
+        "100644 14a38b11ef650dcd35eba7d31097f1db443096e7 1\tlauncher/src/locales/ja.ts",
+        "100644 59b9f1402ede07c80768177d3a797b874b778ed7 2\tlauncher/src/locales/ja.ts",
+        "100644 3ff65ee8b646921dfffdc9ab0834c41dd9891072 3\tlauncher/src/locales/ja.ts"
+      ]
+    },
+    "launcher/src/locales/ko.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "6f2b6ff5ee335005d5fde64219be7eabf996ea67603ec5f66586a64a44691479",
+      "stage_entries": [
+        "100644 af00760c3a87f4f331c0a1ad05a3d0035ad40fdf 1\tlauncher/src/locales/ko.ts",
+        "100644 27d1f15cc00759037ec2f6c7570e7c0b9cd31c3c 2\tlauncher/src/locales/ko.ts",
+        "100644 80cada37c2368c6360dd456668307c89405fa3d3 3\tlauncher/src/locales/ko.ts"
+      ]
+    },
+    "launcher/src/locales/pl.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "0c59f5ef180cf0a94e81f063540182f20eb6771e8d4f449e7f48ca2a901fcd2c",
+      "stage_entries": [
+        "100644 49908e0fa3a4abfdfae21753291c4dda136f1328 1\tlauncher/src/locales/pl.ts",
+        "100644 626e0dba1b33cb2070abacdb53acd08ecc5bb262 2\tlauncher/src/locales/pl.ts",
+        "100644 2c86447fcc78ee7e31bc8f57abf46edc4b031edc 3\tlauncher/src/locales/pl.ts"
+      ]
+    },
+    "launcher/src/locales/pt-BR.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "18269e2a7ffe24e802b5a6973ebfa4a6812c65aff252b605c2fa2600ecbf8e0c",
+      "stage_entries": [
+        "100644 0ec5a74d8016f3eda5123e96af22159c051266a0 1\tlauncher/src/locales/pt-BR.ts",
+        "100644 158a1b69fd65444866791bb5d0b0f08b9d93d8cc 2\tlauncher/src/locales/pt-BR.ts",
+        "100644 0aeebc49d93d7751eac6877a46d54d925d2838a9 3\tlauncher/src/locales/pt-BR.ts"
+      ]
+    },
+    "launcher/src/locales/ru.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "d1b64038fd640e1261edc08f30053212a59aaaa1249c0fcaeb272605738e7353",
+      "stage_entries": [
+        "100644 3e33b7685fbac05fec80e17060c72505e4238588 1\tlauncher/src/locales/ru.ts",
+        "100644 3270694dffd73066f752debc6a5cb174cffb4c36 2\tlauncher/src/locales/ru.ts",
+        "100644 4aaae2e3b6e400bcf06958f0c99fa91c74baa793 3\tlauncher/src/locales/ru.ts"
+      ]
+    },
+    "launcher/src/locales/tr.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "c0c0c97ab4bdee735b7fccf7c122f72d95d632dbbbc5de76b7c445ba92507489",
+      "stage_entries": [
+        "100644 8ef6c08ef11e2694153fa3fd1a582988618755be 1\tlauncher/src/locales/tr.ts",
+        "100644 0179872d6df9f956632ab1de9a4c5b4a481ac7fc 2\tlauncher/src/locales/tr.ts",
+        "100644 f7c907740fd34e4d157bebce939dc47833b7f3c6 3\tlauncher/src/locales/tr.ts"
+      ]
+    },
+    "launcher/src/locales/vi.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "a7b3e1a986fff6f1146c51ba64e5aa7705ff45422a8eb741ee586a48b2caab0d",
+      "stage_entries": [
+        "100644 e4e5cc4e00cd784ede1908774057f5f2362b5a9c 1\tlauncher/src/locales/vi.ts",
+        "100644 ad1cc681bb9c501214379c37cf052ac4a73c99fb 2\tlauncher/src/locales/vi.ts",
+        "100644 740ba8a1d085f39105cd993ad525ed064fdb112d 3\tlauncher/src/locales/vi.ts"
+      ]
+    },
+    "launcher/src/locales/zh-CN.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "857f568611a82ad620afc16809d19ad708e4d0b4ee634acb011d598b781b9242",
+      "stage_entries": [
+        "100644 571ac5cce38c9eb48943a04116ecfc59f2396012 1\tlauncher/src/locales/zh-CN.ts",
+        "100644 f896a4ce1cc73035663d5a0dd158af66c3993418 2\tlauncher/src/locales/zh-CN.ts",
+        "100644 a8a157d46bb2477dd772497e52fe99ddd499ea6e 3\tlauncher/src/locales/zh-CN.ts"
+      ]
+    },
+    "launcher/src/locales/zh-TW.ts": {
+      "reason": "Retain Continued locale keys and Legacy-only or changed strings; don't restore base-only deleted keys.",
+      "sha256": "58df2ec22ba5c1ac53ef64f9bae633fea0a3ee7b673b7ace6350c03e4501bb8b",
+      "stage_entries": [
+        "100644 8db282fe1a39bb9f9ccafbc75e63acc1861bda3a 1\tlauncher/src/locales/zh-TW.ts",
+        "100644 2aaf2137772bbb84cfefa5e25c2470e10139a244 2\tlauncher/src/locales/zh-TW.ts",
+        "100644 76bec9d37087469ce4cfac3b6b386d8700a32024 3\tlauncher/src/locales/zh-TW.ts"
+      ]
+    }
+  },
+  "schema": 1
+}
