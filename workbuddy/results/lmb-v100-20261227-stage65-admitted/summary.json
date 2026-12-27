@@ -1,0 +1,914 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage65-admitted",
+  "kind": "lmb_v100_benchmark",
+  "task_type": "short GPU-admitted diagnostic (metrics instrumentation build; NOT performance evidence)",
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "2201a06795a56539440742596cdbd91b4156603f",
+    "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35",
+    "source_commit": "34d100e0ac6589dfecfb1cd2a141cc45d977c1ad",
+    "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
+    "artifact_id": 17940479962,
+    "artifact_sha256": "725fa5892e76a286c14ffbb52056ec7b30b591976d8bbf1b76745045efe8230d",
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52022461532/artifacts/17940479962",
+    "larp_exe_bytes": 44899840,
+    "larp_exe_sha256": "09f99885cf00e1f08e61d7bf184abcb29448fe6b800546a80e63c11a6445664f",
+    "launcher_bytes": 10342912,
+    "launcher_sha256": "505afe6e1177bc9089fe908b1b81ebcc3f795faac5cb078a4a5c5b9289edd3e2",
+    "shader_tune_table_sha256": "240a83a1675a983f9e458c26fd91ab7d67d2404b33cc01941626553577478e53",
+    "build_json": {
+      "wrapper_commit": "2201a06795a56539440742596cdbd91b4156603f",
+      "source_commit": "34d100e0ac6589dfecfb1cd2a141cc45d977c1ad",
+      "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35",
+      "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
+      "production_ready": false,
+      "includes_game_assets": false,
+      "compiled_override_count": 0,
+      "uses_built_in_shader_translation": true,
+      "variant": "minimal Windows x64; no optional vendor DLLs"
+    },
+    "package_sha256sums_verified": true
+  },
+  "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
+  "host": {
+    "gpu": "NVIDIA Tesla V100-SXM2-16GB (LARP_ADAPTER=V100, 16384 MiB, driver 582.78, no native mesh shaders)",
+    "desktop": "2560x1440",
+    "display_mode": "windowed",
+    "profile": "1920x1080 (settings.ini default; out.txt confirms 1920x1080)",
+    "frame_generation": "off",
+    "language": "zh-CN",
+    "log": "info",
+    "route": "series-s",
+    "card_budget": 14848
+  },
+  "env": {
+    "lmb_env_set_by_driver": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1",
+      "LMB_NOMESH_METRICS": "1"
+    },
+    "measurement_env": [
+      "LARP_CARD_CLOCK=1",
+      "LARP_SKIP_NV_PROFILE_PROMPT=1"
+    ],
+    "note": "independent LMB install C:/v100-work-lmb/stage65, independent fresh cache C:/v100-caches/lmb65, independent save copy; inherited LMB_*/LARP_* cleared first; no Vodka flags/dirs used"
+  },
+  "source_diff_vs_stage64": {
+    "files": [
+      "crates/larp-gpu/src/host.rs",
+      "crates/larp-gpu/src/indirect.rs"
+    ],
+    "summary": "metrics-only: nomesh_metrics_enabled() now folds a bit2 into the prep constant flags (bit0 = count buffer present, bit1 = metrics); prep shader adds budget[3] += total (admitted groups) and budget[4] += ceil(total/cap) (nonempty packets) only when bit1 set and total!=0; host reads budget words 3/4 (already copied back in the existing delayed budget receipt, no extra readback/wait) and logs \"LMB NoMesh GPU-admitted single-record interval\" with groups/packets once per host stats tick when LMB_NOMESH_METRICS=1. Also fixes the has_count test in the shader from (has_count==0) to ((has_count&1)==0). New/updated WARP test assertions for metrics on/off. No pipeline/perf logic change."
+  },
+  "startup": {
+    "launch_time": "2026-12-27T01:22:12Z",
+    "title_seconds": 9.4,
+    "world_seconds_driver": 182.7,
+    "world_first_3d_seconds_from_launch": 183.6,
+    "total_seconds": 259.5,
+    "returncode": 1,
+    "forced_terminate": true,
+    "close_seconds": 30.0
+  },
+  "counts": {
+    "frames": 47,
+    "world_frames": 13,
+    "window_frames": 2,
+    "presents": 47,
+    "window_presents": 2,
+    "mem": 47,
+    "recorder": 13,
+    "window_recorder": 2,
+    "gpu_admitted": 218,
+    "window_gpu_admitted": 10
+  },
+  "window": {
+    "start_ts": "2026-12-27T01:25:45.622Z",
+    "end_ts": "2026-12-27T01:26:00.622Z",
+    "warmup_s": 30,
+    "measure_s": 15,
+    "definition": "world_first_frame_ts + 30 s .. + 45 s"
+  },
+  "gpu_admitted_receipts": {
+    "field_meaning": "groups = budget[3] sum of admitted mesh groups (total from the prep shader, post-budget, total!=0 only); packets = budget[4] sum of nonempty packets ceil(total/cap); words written by the GPU prep shader, read back via the existing delayed budget receipt (one submission/run late) at deferral, only when LMB_NOMESH_METRICS=1",
+    "whole_log": {
+      "n": 218,
+      "lines_with_groups_field": 218,
+      "lines_with_packets_field": 218,
+      "groups": {
+        "n": 218,
+        "min": 0,
+        "median": 0.0,
+        "mean": 6217.24,
+        "p95": 37788.75,
+        "max": 107336
+      },
+      "packets": {
+        "n": 218,
+        "min": 0,
+        "median": 0.0,
+        "mean": 677.02,
+        "p95": 3838.25,
+        "max": 10949
+      },
+      "groups_sum": 1355359,
+      "packets_sum": 147590,
+      "nonzero_packet_lines": 49,
+      "zero_packet_lines": 169
+    },
+    "timed_window": {
+      "n": 10,
+      "lines_with_groups_field": 10,
+      "lines_with_packets_field": 10,
+      "groups": {
+        "n": 10,
+        "min": 10899,
+        "median": 35064.0,
+        "mean": 34190.0,
+        "p95": 49511.3,
+        "max": 53249
+      },
+      "packets": {
+        "n": 10,
+        "min": 1271,
+        "median": 3783.5,
+        "mean": 3472.6,
+        "p95": 4778.7,
+        "max": 4812
+      },
+      "groups_sum": 341900,
+      "packets_sum": 34726,
+      "nonzero_packet_lines": 10,
+      "zero_packet_lines": 0
+    },
+    "timed_window_records": [
+      {
+        "ts": "2026-12-27T01:25:46.867124Z",
+        "groups": 26752,
+        "packets": 2552,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:48.347226Z",
+        "groups": 10899,
+        "packets": 1271,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": 1.485,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:49.832670Z",
+        "groups": 17774,
+        "packets": 1512,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:51.198430Z",
+        "groups": 30923,
+        "packets": 3495,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": -1.366,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:52.676826Z",
+        "groups": 44943,
+        "packets": 4267,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:54.026379Z",
+        "groups": 53249,
+        "packets": 4738,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": 1.475,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:55.501110Z",
+        "groups": 42523,
+        "packets": 4582,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:56.992215Z",
+        "groups": 32457,
+        "packets": 3425,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": -1.491,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:58.341295Z",
+        "groups": 37671,
+        "packets": 4812,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:59.823351Z",
+        "groups": 44709,
+        "packets": 4072,
+        "nearest_frame_ts": "2026-12-27T01:26:01.178278Z",
+        "nearest_frame_delta_s": 1.355,
+        "nearest_frame_draws": 9272,
+        "nearest_frame_ms": 1354.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:01.178281Z",
+        "nearest_recorder_single": 26316,
+        "nearest_recorder_compute_packets": 251996,
+        "nearest_recorder_raster_packets": 251996,
+        "nearest_recorder_refused": 816
+      }
+    ],
+    "world_phase_nonzero_summary": {
+      "world_nonzero_ticks": 49,
+      "groups_sum_nonzero_ticks": 1355359,
+      "packets_sum_nonzero_ticks": 147590
+    },
+    "title_phase_zero": {
+      "zero_ticks_before_world": 169,
+      "note": "all zero lines occur before the first world frame (01:25:15.62Z); no zero lines in world phase"
+    }
+  },
+  "recorder_window": {
+    "note": "CPU-side recorded-command totals per ~5.7 s recorder interval; log says active GPU counts unknown",
+    "compute_packets": {
+      "n": 2,
+      "min": 251911,
+      "median": 254711.5,
+      "mean": 254711.5,
+      "p95": 257231.95,
+      "max": 257512
+    },
+    "raster_packets": {
+      "n": 2,
+      "min": 251911,
+      "median": 254711.5,
+      "mean": 254711.5,
+      "p95": 257231.95,
+      "max": 257512
+    },
+    "single": {
+      "n": 2,
+      "min": 26325,
+      "median": 26440.5,
+      "mean": 26440.5,
+      "p95": 26544.45,
+      "max": 26556
+    },
+    "refused": {
+      "n": 2,
+      "min": 811,
+      "median": 891.5,
+      "mean": 891.5,
+      "p95": 963.95,
+      "max": 972
+    },
+    "record_cpu_ms": {
+      "n": 2,
+      "min": 2576.47,
+      "median": 2585.22,
+      "mean": 2585.22,
+      "p95": 2593.1,
+      "max": 2593.98
+    },
+    "max_recorded_packets": {
+      "n": 2,
+      "min": 253,
+      "median": 253.0,
+      "mean": 253.0,
+      "p95": 253.0,
+      "max": 253
+    },
+    "max_scratch_bytes": {
+      "n": 2,
+      "min": 268435456,
+      "median": 268435456.0,
+      "mean": 268435456.0,
+      "p95": 268435456.0,
+      "max": 268435456
+    }
+  },
+  "per_recorder_interval_alignment": {
+    "method": "sum of GPU-admitted groups/packets over all admitted ticks whose timestamp falls in (previous recorder line, this recorder line]; records are one run late, so this is an interval-level alignment, not a same-frame causal match",
+    "first_segment_note": "first recorder line segment starts at process start and includes 169 title-phase zero ticks plus the first world tick",
+    "intervals": [
+      {
+        "recorder_ts": "2026-12-27T01:25:15.622546Z",
+        "admitted_ticks_in_segment": 170,
+        "nonzero_admitted_ticks": 1,
+        "first_segment_includes_title_phase": true,
+        "admitted_groups_sum": 5583,
+        "admitted_packets_sum": 488,
+        "recorder_single": 19126,
+        "recorder_refused": 625,
+        "recorder_record_cpu_ms": 4159.6302,
+        "recorder_compute_packets": 161511,
+        "recorder_raster_packets": 161511,
+        "admitted_packets_over_recorded_compute_packets_pct": 0.302,
+        "admitted_groups_over_recorder_single": 0.292
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:20.879973Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 29606,
+        "admitted_packets_sum": 4035,
+        "recorder_single": 26045,
+        "recorder_refused": 842,
+        "recorder_record_cpu_ms": 2527.4671,
+        "recorder_compute_packets": 236735,
+        "recorder_raster_packets": 236735,
+        "admitted_packets_over_recorded_compute_packets_pct": 1.704,
+        "admitted_groups_over_recorder_single": 1.137
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:26.532225Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 52075,
+        "admitted_packets_sum": 6664,
+        "recorder_single": 26582,
+        "recorder_refused": 825,
+        "recorder_record_cpu_ms": 2601.7374,
+        "recorder_compute_packets": 254359,
+        "recorder_raster_packets": 254359,
+        "admitted_packets_over_recorded_compute_packets_pct": 2.62,
+        "admitted_groups_over_recorder_single": 1.959
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:32.391547Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 68206,
+        "admitted_packets_sum": 7059,
+        "recorder_single": 27224,
+        "recorder_refused": 819,
+        "recorder_record_cpu_ms": 2844.8209,
+        "recorder_compute_packets": 263663,
+        "recorder_raster_packets": 263663,
+        "admitted_packets_over_recorded_compute_packets_pct": 2.677,
+        "admitted_groups_over_recorder_single": 2.505
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:38.195299Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 104182,
+        "admitted_packets_sum": 11208,
+        "recorder_single": 26887,
+        "recorder_refused": 829,
+        "recorder_record_cpu_ms": 2477.7663,
+        "recorder_compute_packets": 249861,
+        "recorder_raster_packets": 249861,
+        "admitted_packets_over_recorded_compute_packets_pct": 4.486,
+        "admitted_groups_over_recorder_single": 3.875
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:44.013666Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 110798,
+        "admitted_packets_sum": 12211,
+        "recorder_single": 26639,
+        "recorder_refused": 822,
+        "recorder_record_cpu_ms": 2720.9412,
+        "recorder_compute_packets": 267303,
+        "recorder_raster_packets": 267303,
+        "admitted_packets_over_recorded_compute_packets_pct": 4.568,
+        "admitted_groups_over_recorder_single": 4.159
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 87423,
+        "admitted_packets_sum": 9132,
+        "recorder_single": 26556,
+        "recorder_refused": 972,
+        "recorder_record_cpu_ms": 2593.9763,
+        "recorder_compute_packets": 251911,
+        "recorder_raster_packets": 251911,
+        "admitted_packets_over_recorded_compute_packets_pct": 3.625,
+        "admitted_groups_over_recorder_single": 3.292
+      },
+      {
+        "recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 171638,
+        "admitted_packets_sum": 17082,
+        "recorder_single": 26325,
+        "recorder_refused": 811,
+        "recorder_record_cpu_ms": 2576.4708,
+        "recorder_compute_packets": 257512,
+        "recorder_raster_packets": 257512,
+        "admitted_packets_over_recorded_compute_packets_pct": 6.633,
+        "admitted_groups_over_recorder_single": 6.52
+      },
+      {
+        "recorder_ts": "2026-12-27T01:26:01.178281Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 133836,
+        "admitted_packets_sum": 14473,
+        "recorder_single": 26316,
+        "recorder_refused": 816,
+        "recorder_record_cpu_ms": 2408.7949,
+        "recorder_compute_packets": 251996,
+        "recorder_raster_packets": 251996,
+        "admitted_packets_over_recorded_compute_packets_pct": 5.743,
+        "admitted_groups_over_recorder_single": 5.086
+      },
+      {
+        "recorder_ts": "2026-12-27T01:26:13.622654Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 204175,
+        "admitted_packets_sum": 22498,
+        "recorder_single": 39899,
+        "recorder_refused": 1233,
+        "recorder_record_cpu_ms": 4243.6497,
+        "recorder_compute_packets": 375740,
+        "recorder_raster_packets": 375740,
+        "admitted_packets_over_recorded_compute_packets_pct": 5.988,
+        "admitted_groups_over_recorder_single": 5.117
+      },
+      {
+        "recorder_ts": "2026-12-27T01:26:19.425141Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 99942,
+        "admitted_packets_sum": 10782,
+        "recorder_single": 26785,
+        "recorder_refused": 824,
+        "recorder_record_cpu_ms": 2460.0301,
+        "recorder_compute_packets": 255859,
+        "recorder_raster_packets": 255859,
+        "admitted_packets_over_recorded_compute_packets_pct": 4.214,
+        "admitted_groups_over_recorder_single": 3.731
+      },
+      {
+        "recorder_ts": "2026-12-27T01:26:25.006567Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 150878,
+        "admitted_packets_sum": 16145,
+        "recorder_single": 26435,
+        "recorder_refused": 819,
+        "recorder_record_cpu_ms": 2428.069,
+        "recorder_compute_packets": 252118,
+        "recorder_raster_packets": 252118,
+        "admitted_packets_over_recorded_compute_packets_pct": 6.404,
+        "admitted_groups_over_recorder_single": 5.708
+      },
+      {
+        "recorder_ts": "2026-12-27T01:26:30.892766Z",
+        "admitted_ticks_in_segment": 4,
+        "nonzero_admitted_ticks": 4,
+        "first_segment_includes_title_phase": false,
+        "admitted_groups_sum": 137017,
+        "admitted_packets_sum": 15813,
+        "recorder_single": 26122,
+        "recorder_refused": 1119,
+        "recorder_record_cpu_ms": 2432.4082,
+        "recorder_compute_packets": 254837,
+        "recorder_raster_packets": 254837,
+        "admitted_packets_over_recorded_compute_packets_pct": 6.205,
+        "admitted_groups_over_recorder_single": 5.245
+      }
+    ],
+    "full_world_intervals_summary": {
+      "n_intervals": 12,
+      "admitted_groups_sum": 1349776,
+      "admitted_packets_sum": 147102,
+      "recorder_single_sum": 331815,
+      "recorder_compute_packets_sum": 3171894,
+      "admitted_packets_pct_of_recorded_compute_packets": 4.638,
+      "admitted_packets_pct_range": [
+        1.704,
+        6.633
+      ],
+      "admitted_packets_pct_median": 4.527,
+      "admitted_groups_over_recorder_single_median": 4.017,
+      "admitted_groups_over_recorder_single_range": [
+        1.137,
+        6.52
+      ]
+    }
+  },
+  "frame_correlation": {
+    "line_cadence": "GPU-admitted, frame summary and memory lines are emitted in the same host stats tick (timestamps within ~0.1 ms); recorder lines are emitted every 4th tick (~5.7 s)",
+    "ticks_total": 218,
+    "frame_lines_total": 47,
+    "recorder_lines_total": 13,
+    "window_ticks": 10,
+    "window_frame_lines": 2,
+    "window_recorder_lines": 2,
+    "delta_ts_examples_ms": [],
+    "validity": "every line (218/218) carries both groups= and packets= integer fields; world ticks all nonzero (49/49), title ticks all zero (169/169); delayed receipt means tick T reports budget words copied back from the preceding submission, so no exact frame-level attribution and no completed-raster claim",
+    "receipt_caveat_from_log": "delayed budget receipts, not a timing or completed raster count"
+  },
+  "context_frame_stats_not_performance": {
+    "note": "metrics/instrumentation build; frame time only for context, not a timing result",
+    "world_all": {
+      "n": 13,
+      "fps": {
+        "n": 13,
+        "min": 0.7,
+        "median": 0.7,
+        "mean": 0.72,
+        "p95": 0.78,
+        "max": 0.9
+      },
+      "ms": {
+        "n": 13,
+        "min": 1139.8,
+        "median": 1474.7,
+        "mean": 1424.68,
+        "p95": 1505.82,
+        "max": 1517.7
+      },
+      "gpu_ms_on_gpu": {
+        "n": 13,
+        "min": 766.2,
+        "median": 1297.6,
+        "mean": 1244.63,
+        "p95": 1378.28,
+        "max": 1388.3
+      },
+      "cpu_prepare_ms": {
+        "n": 13,
+        "min": 1.3,
+        "median": 1.7,
+        "mean": 2.36,
+        "p95": 5.44,
+        "max": 9.7
+      },
+      "draws": {
+        "n": 13,
+        "min": 8953,
+        "median": 9297,
+        "mean": 9291.23,
+        "p95": 9554.6,
+        "max": 9599
+      },
+      "dropped_no_host_pipeline": {
+        "n": 13,
+        "min": 16,
+        "median": 26,
+        "mean": 25.46,
+        "p95": 35.4,
+        "max": 39
+      },
+      "indirect_exec": {
+        "n": 13,
+        "min": 205,
+        "median": 209,
+        "mean": 214.69,
+        "p95": 242.2,
+        "max": 286
+      },
+      "busy": [
+        "the card about 100% busy"
+      ],
+      "frames_ge_50ms": 13,
+      "frames_ge_100ms": 13,
+      "frames_ge_200ms": 13
+    },
+    "timed_window": {
+      "n": 2,
+      "fps": {
+        "n": 2,
+        "min": 0.7,
+        "median": 0.7,
+        "mean": 0.7,
+        "p95": 0.7,
+        "max": 0.7
+      },
+      "ms": {
+        "n": 2,
+        "min": 1474.7,
+        "median": 1480.05,
+        "mean": 1480.05,
+        "p95": 1484.87,
+        "max": 1485.4
+      },
+      "gpu_ms_on_gpu": {
+        "n": 2,
+        "min": 1297.6,
+        "median": 1313.4,
+        "mean": 1313.4,
+        "p95": 1327.62,
+        "max": 1329.2
+      },
+      "cpu_prepare_ms": {
+        "n": 2,
+        "min": 1.6,
+        "median": 1.85,
+        "mean": 1.85,
+        "p95": 2.08,
+        "max": 2.1
+      },
+      "draws": {
+        "n": 2,
+        "min": 9196,
+        "median": 9246.5,
+        "mean": 9246.5,
+        "p95": 9291.95,
+        "max": 9297
+      },
+      "dropped_no_host_pipeline": {
+        "n": 2,
+        "min": 26,
+        "median": 27.5,
+        "mean": 27.5,
+        "p95": 28.85,
+        "max": 29
+      },
+      "indirect_exec": {
+        "n": 2,
+        "min": 205,
+        "median": 206.0,
+        "mean": 206.0,
+        "p95": 206.9,
+        "max": 207
+      },
+      "busy": [
+        "the card about 100% busy"
+      ],
+      "frames_ge_50ms": 2,
+      "frames_ge_100ms": 2,
+      "frames_ge_200ms": 2
+    },
+    "window_present_lines": {
+      "n": 2,
+      "median_ms": {
+        "n": 2,
+        "min": 1474.6,
+        "median": 1480.0,
+        "mean": 1480.0,
+        "p95": 1484.86,
+        "max": 1485.4
+      },
+      "p99_ms": {
+        "n": 2,
+        "min": 1478.4,
+        "median": 1483.35,
+        "mean": 1483.35,
+        "p95": 1487.81,
+        "max": 1488.3
+      },
+      "longest_ms": {
+        "n": 2,
+        "min": 1478.4,
+        "median": 1483.35,
+        "mean": 1483.35,
+        "p95": 1487.81,
+        "max": 1488.3
+      },
+      "shortest_ms": {
+        "n": 2,
+        "min": 1349.5,
+        "median": 1357.3,
+        "mean": 1357.3,
+        "p95": 1364.32,
+        "max": 1365.1
+      },
+      "frames_covered": 8
+    },
+    "window_vram_mb": {
+      "own_used": {
+        "n": 2,
+        "min": 8779,
+        "median": 8811.5,
+        "mean": 8811.5,
+        "p95": 8840.75,
+        "max": 8844
+      },
+      "shared_used": {
+        "n": 2,
+        "min": 1364,
+        "median": 1364.0,
+        "mean": 1364.0,
+        "p95": 1364.0,
+        "max": 1364
+      },
+      "own_budget_mb": 15376
+    }
+  },
+  "evidence": {
+    "counts": {
+      "host_pipeline_refused": {
+        "count": 1262
+      },
+      "nomesh_raster_link_refused": {
+        "count": 342
+      },
+      "packed_sibling_refuses": {
+        "count": 2412
+      },
+      "nomesh_route_selected": {
+        "count": 1
+      },
+      "nomesh_private_indirect_scratch": {
+        "count": 1
+      },
+      "mesh_shaders_supported_false": {
+        "count": 1
+      },
+      "every_queued_pipeline_made": {
+        "count": 1
+      },
+      "dred_mentions": {
+        "count": 0
+      },
+      "gpu_timing_mentions": {
+        "count": 0
+      },
+      "audio_spatial_activated": {
+        "count": 2
+      },
+      "panic": {
+        "count": 0
+      },
+      "error_level": {
+        "count": 0
+      },
+      "gpu_admitted_interval_lines": {
+        "count": 218
+      },
+      "refusal_reasons": {
+        "参数错误。 (0x80070057)": 1262,
+        "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+        "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+        "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+        "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+        "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+        "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+        "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+        "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+        "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+        "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+        "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+      }
+    },
+    "key_first_last": {
+      "host_pipeline_refused": {
+        "first": "2026-12-27T01:22:31.716163Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex 5e124ccacb2c4d64, pixel 59b32256ab61be31]",
+        "last": "2026-12-27T01:25:13.017373Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex ec6e4c363cf9ef2b, pixel c7e1d6e5307bc44f]"
+      },
+      "nomesh_raster_link_refused": {
+        "first": "2026-12-27T01:24:12.141813Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported hash=72da0ba1efaec1e0",
+        "last": "2026-12-27T01:25:04.814564Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x6404: no input row left for emulated mesh corner is not supported hash=8a621a22094767f3"
+      },
+      "packed_sibling_refuses": {
+        "first": "2026-12-27T01:22:50.370704Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=4212796ebece9dc0",
+        "last": "2026-12-27T01:25:13.154397Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=7cf19b4fb4254927"
+      },
+      "nomesh_route_selected": {
+        "first": "2026-12-27T01:22:31.640874Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true",
+        "last": "2026-12-27T01:22:31.640874Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true"
+      },
+      "nomesh_private_indirect_scratch": {
+        "first": "2026-12-27T01:25:12.506825Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=268435456",
+        "last": "2026-12-27T01:25:12.506825Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=268435456"
+      },
+      "mesh_shaders_supported_false": {
+        "first": "2026-12-27T01:22:16.800409Z  INFO larp_gpu::host: host device: mesh shaders supported=false",
+        "last": "2026-12-27T01:22:16.800409Z  INFO larp_gpu::host: host device: mesh shaders supported=false"
+      },
+      "every_queued_pipeline_made": {
+        "first": "2026-12-27T01:23:48.025498Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5035 skipped_with_blob=5469 created_without_blob=59156",
+        "last": "2026-12-27T01:23:48.025498Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5035 skipped_with_blob=5469 created_without_blob=59156"
+      },
+      "dred_mentions": {
+        "first": null,
+        "last": null
+      },
+      "gpu_timing_mentions": {
+        "first": null,
+        "last": null
+      },
+      "audio_spatial_activated": {
+        "first": "2026-12-27T01:22:18.378154Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observe",
+        "last": "2026-12-27T01:24:07.275013Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observe"
+      },
+      "panic": {
+        "first": null,
+        "last": null
+      },
+      "error_level": {
+        "first": null,
+        "last": null
+      },
+      "gpu_admitted_interval_lines": {
+        "first": "2026-12-27T01:22:18.183601Z  INFO larp_gpu::host: LMB NoMesh GPU-admitted single-record interval (delayed budget receipts, not a timing or completed raster count) groups=0 packets=0",
+        "last": "2026-12-27T01:26:30.892722Z  INFO larp_gpu::host: LMB NoMesh GPU-admitted single-record interval (delayed budget receipts, not a timing or completed raster count) groups=38456 packets=3371"
+      }
+    },
+    "refusal_reasons": {
+      "参数错误。 (0x80070057)": 1262,
+      "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+      "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+      "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+      "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+      "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+      "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+    },
+    "milestones": {
+      "nomesh_route": [
+        "2026-12-27T01:22:31.640874Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true"
+      ],
+      "pipelines_made": [
+        "2026-12-27T01:23:48.025498Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5035 skipped_with_blob=5469 "
+      ],
+      "audio_activated": [
+        "2026-12-27T01:22:18.378154Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_",
+        "2026-12-27T01:24:07.275013Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_"
+      ]
+    },
+    "screenshots": [
+      "title-ready.jpg",
+      "world-entry.jpg",
+      "world-plus10.jpg",
+      "warm.jpg",
+      "measure-mid.jpg",
+      "measure-end.jpg"
+    ]
+  },
+  "verdict": {
+    "diagnostic_question": "actual nonempty single-record GPU-admitted packets vs CPU-recorded compute/raster packets and group counts, receipt validity/frame correlation, refusals/errors, scratch",
+    "answer": "GPU-admitted receipts are NONEMPTY in the world and nonzero on every world tick: timed 15 s window 10/10 ticks nonzero, groups min 10,899 / median 35,064 / max 53,249 (sum 341,900), nonempty packets min 1,271 / median 3,783.5 / max 4,812 (sum 34,726). Over the 12 full world recorder intervals (4 ticks each, 5.7 s): admitted groups sum 1,349,776, admitted packets sum 147,102 vs CPU-recorded compute/raster packets sum 3,171,894 and recorder single sum 331,815. Admitted nonempty packets are only 1.70%-6.63% of recorded compute/raster packets (median 4.53%); admitted groups are 1.14x-6.52x the recorder single count (median 4.02x). Title phase: 169 ticks all groups=0 packets=0.",
+    "readback_validity": "receipts come from existing delayed budget words 3/4 read via the existing mapped budget receipt at deferral (one run late); fields present on 218/218 lines; timestamps coincide with the same tick frame-summary line to <1 ms; no per-frame causal attribution, not a timing or completed-raster count",
+    "errors": "0 ERROR, 0 panic, 0 DRED mentions, 0 GPU_TIMING mentions; NoMesh route selected, scratch 268,435,456 B (256 MiB) selected, mesh shaders supported=false. Refusals: NoMesh raster link refused 342, host pipeline refused 0x80070057 1262, packed sibling refuses 2412.",
+    "conclusion": "Stage65 GPU-admitted counters work on V100 and prove real nonempty GPU-admitted single-record mesh work exists in the world, but the nonempty admitted packet volume is only ~2-7% of the CPU-recorded packet envelope (4.5% median per recorder interval); most recorded compute/raster packets carry zero admitted groups. This is a diagnostic finding only (metrics build, single short run, one-run-late receipts); no performance/FPS claim, no release."
+  },
+  "limitations": [
+    "Single short diagnostic run only (task: 1080p, 30 s warmup + 15 s measure, LMB_NOMESH_METRICS=1 on, WIDE_SCRATCH=1); no timing matrix, no 720p repeat, no blind retries.",
+    "Metrics instrumentation build: frame time/GPU ms reported for context only (window 1480.05 ms median, GPU 1313.4 ms median, 0.7 fps; world all 1474.7 ms median) and NOT usable as Stage65 performance evidence.",
+    "Receipts are one-run-delayed budget words read at deferral: they prove nonzero GPU-admitted work executed (shader wrote the words) but are interval-level and explicitly \"not a timing or completed raster count\"; no per-frame exact correlation.",
+    "Recorder figures are CPU-side recorded-command totals (active GPU counts unknown); its interval (~5.7 s, 4 ticks) differs from the admitted line cadence (~1.4 s); alignment is by timestamp buckets and the first recorder segment includes title phase.",
+    "Denominator difference: recorder compute_packets counts packet slots recorded per record on CPU (each record up to 253 packets, max_recorded_packets=253), admitted packets counts nonempty packets from GPU budget words; ratio ~1.7-6.6% shows the envelope size difference, not a per-draw equivalence.",
+    "Third-party user GPU compute workload present throughout (nvidia-smi compute apps list, redacted; untouched): GPU util ~99%, memory.used ~534 MiB at launch; same background load as Stage61-64; relative diagnostic unaffected but context timing not clean.",
+    "Window has only 2 frame-summary lines and 2 recorder lines (15 s at 0.7 fps) but 10 admitted ticks; world phase 13 frame lines total.",
+    "Run ended via WM_CLOSE 30 s timeout then forced terminate of own child rc=1 (not a crash; 0 ERROR/0 panic).",
+    "LARP_SKIP_NV_PROFILE_PROMPT=1 and LARP_CARD_CLOCK=1 as in Stage61-64; minimal package has no vendor DLLs; FG off; DRED/GPU_TIMING untouched; single series-s route/scene."
+  ],
+  "notes": "Redacted logs, GPU-admitted line list, recorder line list, analysis and screenshots in the result directory; no EXE/DLL/shader pack/cache/full save. Baseline comparison: Stage64 report (0.646 fps, 1548.35 ms median; recorder window compute_packets median 267,061.5)."
+}

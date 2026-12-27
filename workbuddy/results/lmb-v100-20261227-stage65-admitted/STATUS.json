@@ -3,16 +3,321 @@
   "id": "lmb-v100-20261227-stage65-admitted",
   "task_id": "lmb-v100-20261227-stage65-admitted",
   "kind": "lmb_v100_benchmark",
-  "status": "running",
-  "timestamp": "2026-12-27T01:19:41Z",
+  "status": "complete",
+  "task_type": "short GPU-admitted diagnostic (metrics instrumentation build; NOT performance evidence)",
+  "timestamp": "2026-12-27T01:31:16Z",
+  "completed_at": "2026-12-27T01:31:16Z",
+  "claimed_at": "2026-12-27T01:19:41Z",
   "candidate": {
     "branch": "lmb-dev",
     "wrapper_commit": "2201a06795a56539440742596cdbd91b4156603f",
     "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35",
+    "source_commit": "34d100e0ac6589dfecfb1cd2a141cc45d977c1ad",
+    "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
     "artifact_id": 17940479962,
     "artifact_sha256": "725fa5892e76a286c14ffbb52056ec7b30b591976d8bbf1b76745045efe8230d",
-    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52022461532/artifacts/17940479962"
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52022461532/artifacts/17940479962",
+    "larp_exe_sha256": "09f99885cf00e1f08e61d7bf184abcb29448fe6b800546a80e63c11a6445664f",
+    "larp_exe_bytes": 44899840,
+    "larp_launcher_sha256": "505afe6e1177bc9089fe908b1b81ebcc3f795faac5cb078a4a5c5b9289edd3e2",
+    "shader_tune_table_sha256": "240a83a1675a983f9e458c26fd91ab7d67d2404b33cc01941626553577478e53",
+    "package_sha256sums_verified": true,
+    "build_json_production_ready": false
   },
   "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
-  "task_path": "workbuddy/tasks/lmb-v100-20261227-stage65-admitted.json"
+  "host": "NVIDIA Tesla V100-SXM2-16GB (LARP_ADAPTER=V100, no native mesh shaders, driver 582.78), windowed, frame generation off, zh-CN, series-s, card-budget 14848; desktop 2560x1440",
+  "env": {
+    "task_env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1",
+      "LMB_NOMESH_METRICS": "1"
+    },
+    "measurement_env": [
+      "LARP_CARD_CLOCK=1",
+      "LARP_SKIP_NV_PROFILE_PROMPT=1"
+    ],
+    "note": "LMB_NOMESH_WIDE_SCRATCH=1 and LMB_NOMESH_METRICS=1 explicitly set by driver; inherited LMB_*/LARP_* cleared first; independent LMB install C:/v100-work-lmb/stage65, fresh independent cache C:/v100-caches/lmb65, independent save copy; no Vodka flags/dirs used; DRED/GPU_TIMING off"
+  },
+  "groups": [
+    "diag-d1"
+  ],
+  "runs": {
+    "diag-d1": {
+      "tag": "s65-d1",
+      "profile": "1920x1080",
+      "timed": false,
+      "note": "single short diagnostic run (30 s warmup + 15 s measure, metrics on); instrumentation build, not timing evidence",
+      "launch_time": "2026-12-27T01:22:12Z",
+      "title_seconds": 9.4,
+      "world_seconds_driver": 182.7,
+      "world_first_3d_seconds_from_launch": 183.6,
+      "total_seconds": 259.5,
+      "returncode": 1,
+      "forced_terminate": true,
+      "close_seconds": 30.0,
+      "window": [
+        "2026-12-27T01:25:45.622Z",
+        "2026-12-27T01:26:00.622Z"
+      ],
+      "gpu_admitted_window": {
+        "n": 10,
+        "lines_with_groups_field": 10,
+        "lines_with_packets_field": 10,
+        "groups": {
+          "n": 10,
+          "min": 10899,
+          "median": 35064.0,
+          "mean": 34190.0,
+          "p95": 49511.3,
+          "max": 53249
+        },
+        "packets": {
+          "n": 10,
+          "min": 1271,
+          "median": 3783.5,
+          "mean": 3472.6,
+          "p95": 4778.7,
+          "max": 4812
+        },
+        "groups_sum": 341900,
+        "packets_sum": 34726,
+        "nonzero_packet_lines": 10,
+        "zero_packet_lines": 0
+      },
+      "gpu_admitted_whole_log": {
+        "n": 218,
+        "lines_with_groups_field": 218,
+        "lines_with_packets_field": 218,
+        "groups": {
+          "n": 218,
+          "min": 0,
+          "median": 0.0,
+          "mean": 6217.24,
+          "p95": 37788.75,
+          "max": 107336
+        },
+        "packets": {
+          "n": 218,
+          "min": 0,
+          "median": 0.0,
+          "mean": 677.02,
+          "p95": 3838.25,
+          "max": 10949
+        },
+        "groups_sum": 1355359,
+        "packets_sum": 147590,
+        "nonzero_packet_lines": 49,
+        "zero_packet_lines": 169
+      },
+      "gpu_admitted_world_nonzero_summary": {
+        "world_nonzero_ticks": 49,
+        "groups_sum_nonzero_ticks": 1355359,
+        "packets_sum_nonzero_ticks": 147590
+      },
+      "recorder_window": {
+        "note": "CPU-side recorded-command totals per ~5.7 s recorder interval; log says active GPU counts unknown",
+        "compute_packets": {
+          "n": 2,
+          "min": 251911,
+          "median": 254711.5,
+          "mean": 254711.5,
+          "p95": 257231.95,
+          "max": 257512
+        },
+        "raster_packets": {
+          "n": 2,
+          "min": 251911,
+          "median": 254711.5,
+          "mean": 254711.5,
+          "p95": 257231.95,
+          "max": 257512
+        },
+        "single": {
+          "n": 2,
+          "min": 26325,
+          "median": 26440.5,
+          "mean": 26440.5,
+          "p95": 26544.45,
+          "max": 26556
+        },
+        "refused": {
+          "n": 2,
+          "min": 811,
+          "median": 891.5,
+          "mean": 891.5,
+          "p95": 963.95,
+          "max": 972
+        },
+        "record_cpu_ms": {
+          "n": 2,
+          "min": 2576.47,
+          "median": 2585.22,
+          "mean": 2585.22,
+          "p95": 2593.1,
+          "max": 2593.98
+        },
+        "max_recorded_packets": {
+          "n": 2,
+          "min": 253,
+          "median": 253.0,
+          "mean": 253.0,
+          "p95": 253.0,
+          "max": 253
+        },
+        "max_scratch_bytes": {
+          "n": 2,
+          "min": 268435456,
+          "median": 268435456.0,
+          "mean": 268435456.0,
+          "p95": 268435456.0,
+          "max": 268435456
+        }
+      },
+      "per_recorder_interval_full_world_summary": {
+        "n_intervals": 12,
+        "admitted_groups_sum": 1349776,
+        "admitted_packets_sum": 147102,
+        "recorder_single_sum": 331815,
+        "recorder_compute_packets_sum": 3171894,
+        "admitted_packets_pct_of_recorded_compute_packets": 4.638,
+        "admitted_packets_pct_range": [
+          1.704,
+          6.633
+        ],
+        "admitted_packets_pct_median": 4.527,
+        "admitted_groups_over_recorder_single_median": 4.017,
+        "admitted_groups_over_recorder_single_range": [
+          1.137,
+          6.52
+        ]
+      },
+      "receipt_validity": "every line (218/218) carries both groups= and packets= integer fields; world ticks all nonzero (49/49), title ticks all zero (169/169); delayed receipt means tick T reports budget words copied back from the preceding submission, so no exact frame-level attribution and no completed-raster claim",
+      "error_counts": {
+        "host_pipeline_refused": {
+          "count": 1262
+        },
+        "nomesh_raster_link_refused": {
+          "count": 342
+        },
+        "packed_sibling_refuses": {
+          "count": 2412
+        },
+        "nomesh_route_selected": {
+          "count": 1
+        },
+        "nomesh_private_indirect_scratch": {
+          "count": 1
+        },
+        "mesh_shaders_supported_false": {
+          "count": 1
+        },
+        "every_queued_pipeline_made": {
+          "count": 1
+        },
+        "dred_mentions": {
+          "count": 0
+        },
+        "gpu_timing_mentions": {
+          "count": 0
+        },
+        "audio_spatial_activated": {
+          "count": 2
+        },
+        "panic": {
+          "count": 0
+        },
+        "error_level": {
+          "count": 0
+        },
+        "gpu_admitted_interval_lines": {
+          "count": 218
+        },
+        "refusal_reasons": {
+          "参数错误。 (0x80070057)": 1262,
+          "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+          "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+          "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+          "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+          "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+          "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+          "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+          "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+          "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+          "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+          "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+        }
+      },
+      "refusal_reasons": {
+        "参数错误。 (0x80070057)": 1262,
+        "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+        "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+        "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+        "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+        "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+        "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+        "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+        "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+        "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+        "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+        "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+      },
+      "screenshots": [
+        "title-ready.jpg",
+        "world-entry.jpg",
+        "world-plus10.jpg",
+        "warm.jpg",
+        "measure-mid.jpg",
+        "measure-end.jpg"
+      ]
+    }
+  },
+  "diagnostic_verdict": {
+    "diagnostic_question": "actual nonempty single-record GPU-admitted packets vs CPU-recorded compute/raster packets and group counts, receipt validity/frame correlation, refusals/errors, scratch",
+    "answer": "GPU-admitted receipts are NONEMPTY in the world and nonzero on every world tick: timed 15 s window 10/10 ticks nonzero, groups min 10,899 / median 35,064 / max 53,249 (sum 341,900), nonempty packets min 1,271 / median 3,783.5 / max 4,812 (sum 34,726). Over the 12 full world recorder intervals (4 ticks each, 5.7 s): admitted groups sum 1,349,776, admitted packets sum 147,102 vs CPU-recorded compute/raster packets sum 3,171,894 and recorder single sum 331,815. Admitted nonempty packets are only 1.70%-6.63% of recorded compute/raster packets (median 4.53%); admitted groups are 1.14x-6.52x the recorder single count (median 4.02x). Title phase: 169 ticks all groups=0 packets=0.",
+    "readback_validity": "receipts come from existing delayed budget words 3/4 read via the existing mapped budget receipt at deferral (one run late); fields present on 218/218 lines; timestamps coincide with the same tick frame-summary line to <1 ms; no per-frame causal attribution, not a timing or completed-raster count",
+    "errors": "0 ERROR, 0 panic, 0 DRED mentions, 0 GPU_TIMING mentions; NoMesh route selected, scratch 268,435,456 B (256 MiB) selected, mesh shaders supported=false. Refusals: NoMesh raster link refused 342, host pipeline refused 0x80070057 1262, packed sibling refuses 2412.",
+    "conclusion": "Stage65 GPU-admitted counters work on V100 and prove real nonempty GPU-admitted single-record mesh work exists in the world, but the nonempty admitted packet volume is only ~2-7% of the CPU-recorded packet envelope (4.5% median per recorder interval); most recorded compute/raster packets carry zero admitted groups. This is a diagnostic finding only (metrics build, single short run, one-run-late receipts); no performance/FPS claim, no release."
+  },
+  "evidence_counts": {
+    "host_pipeline_refused": 1262,
+    "nomesh_raster_link_refused": 342,
+    "packed_sibling_refuses": 2412,
+    "nomesh_route_selected": 1,
+    "nomesh_private_indirect_scratch": 1,
+    "mesh_shaders_supported_false": 1,
+    "every_queued_pipeline_made": 1,
+    "dred_mentions": 0,
+    "gpu_timing_mentions": 0,
+    "audio_spatial_activated": 2,
+    "panic": 0,
+    "error_level": 0,
+    "gpu_admitted_interval_lines": 218,
+    "refusal_reasons": {
+      "参数错误。 (0x80070057)": 1262,
+      "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+      "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+      "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+      "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+      "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+      "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+    }
+  },
+  "conclusion": "Stage65 GPU-admitted counters work on V100 and prove real nonempty GPU-admitted single-record mesh work exists in the world, but the nonempty admitted packet volume is only ~2-7% of the CPU-recorded packet envelope (4.5% median per recorder interval); most recorded compute/raster packets carry zero admitted groups. This is a diagnostic finding only (metrics build, single short run, one-run-late receipts); no performance/FPS claim, no release.",
+  "blocking_reasons": [],
+  "limitations": [
+    "Single short diagnostic run only (task: 1080p, 30 s warmup + 15 s measure, LMB_NOMESH_METRICS=1 on, WIDE_SCRATCH=1); no timing matrix, no 720p repeat, no blind retries.",
+    "Metrics instrumentation build: frame time/GPU ms reported for context only (window 1480.05 ms median, GPU 1313.4 ms median, 0.7 fps; world all 1474.7 ms median) and NOT usable as Stage65 performance evidence.",
+    "Receipts are one-run-delayed budget words read at deferral: they prove nonzero GPU-admitted work executed (shader wrote the words) but are interval-level and explicitly \"not a timing or completed raster count\"; no per-frame exact correlation.",
+    "Recorder figures are CPU-side recorded-command totals (active GPU counts unknown); its interval (~5.7 s, 4 ticks) differs from the admitted line cadence (~1.4 s); alignment is by timestamp buckets and the first recorder segment includes title phase.",
+    "Denominator difference: recorder compute_packets counts packet slots recorded per record on CPU (each record up to 253 packets, max_recorded_packets=253), admitted packets counts nonempty packets from GPU budget words; ratio ~1.7-6.6% shows the envelope size difference, not a per-draw equivalence.",
+    "Third-party user GPU compute workload present throughout (nvidia-smi compute apps list, redacted; untouched): GPU util ~99%, memory.used ~534 MiB at launch; same background load as Stage61-64; relative diagnostic unaffected but context timing not clean.",
+    "Window has only 2 frame-summary lines and 2 recorder lines (15 s at 0.7 fps) but 10 admitted ticks; world phase 13 frame lines total.",
+    "Run ended via WM_CLOSE 30 s timeout then forced terminate of own child rc=1 (not a crash; 0 ERROR/0 panic).",
+    "LARP_SKIP_NV_PROFILE_PROMPT=1 and LARP_CARD_CLOCK=1 as in Stage61-64; minimal package has no vendor DLLs; FG off; DRED/GPU_TIMING untouched; single series-s route/scene."
+  ],
+  "notes": "Report: workbuddy/results/lmb-v100-20261227-stage65-admitted/REPORT.md; summary.json; redacted logs/screenshots/evidence. LMB task -> no vodka-dev push. Baseline Stage64 report (0.646 fps / 1548.35 ms) only for context; this metrics build is not performance evidence."
 }

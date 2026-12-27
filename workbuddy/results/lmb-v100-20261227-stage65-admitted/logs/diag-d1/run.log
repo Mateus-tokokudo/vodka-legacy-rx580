@@ -1,0 +1,35 @@
+[s65-d1] launched pid=6480 at 2026-12-27T01:22:12Z
+[s65-d1] window 0xa61130 title='Americas' 1621x912 visible=True
+[s65-d1] +8s title frames=0 no-frames enters=0 lag=
+[s65-d1] first frame stats at +9.4s fps=30.0 draws=1
+[s65-d1] +19s title frames=2 fps=30.0 ms=33.3 draws=1 making=2608 enters=0 lag=3.9
+[s65-d1] +29s title frames=4 fps=0.3 ms=2916.8 draws=1 making=2552 enters=0 lag=3.6
+[s65-d1] +39s title frames=6 fps=31.8 ms=31.5 draws=9 making=9176 enters=1 lag=3.9
+[s65-d1] +49s title frames=8 fps=38.3 ms=26.1 draws=8 making=8596 enters=4 lag=3.8
+[s65-d1] +59s title frames=10 fps=36.7 ms=27.2 draws=8 making=4972 enters=6 lag=3.8
+[s65-d1] +70s title frames=12 fps=59.8 ms=16.7 draws=8 making=2237 enters=9 lag=4.0
+[s65-d1] +80s title frames=14 fps=57.5 ms=17.4 draws=8 making=2100 enters=11 lag=4.2
+[s65-d1] +90s title frames=16 fps=58.7 ms=17.0 draws=8 making=1911 enters=14 lag=4.2
+[s65-d1] +100s title frames=18 fps=60.0 ms=16.7 draws=8 making=0 enters=16 lag=4.1
+[run] desktop shot title-ready 2560x1440
+[s65-d1] +110s title frames=20 fps=60.0 ms=16.7 draws=4 making=0 enters=19 lag=4.3
+[s65-d1] +121s title frames=22 fps=60.0 ms=16.7 draws=9 making=22124 enters=21 lag=4.6
+[s65-d1] +131s title frames=24 fps=60.0 ms=16.7 draws=12 making=18327 enters=24 lag=4.6
+[s65-d1] +141s title frames=26 fps=59.7 ms=16.8 draws=1 making=10721 enters=24 lag=4.8
+[s65-d1] +151s title frames=28 fps=59.9 ms=16.7 draws=1 making=9028 enters=24 lag=4.7
+[s65-d1] +161s title frames=30 fps=60.0 ms=16.7 draws=1 making=7776 enters=24 lag=4.6
+[s65-d1] +171s title frames=32 fps=60.0 ms=16.7 draws=1 making=5550 enters=24 lag=4.8
+[s65-d1] +181s title frames=34 fps=58.9 ms=17.0 draws=16 making=0 enters=26 lag=4.7
+[s65-d1] IN WORLD at +182.7s fps=0.9 ms=1139.8 draws=8953
+[run] desktop shot world-entry 2560x1440
+[s65-d1] +192s world frames=36 fps=0.7 ms=1346.8 draws=9184 making=0 enters=26 lag=3.5
+[run] desktop shot world-plus10 2560x1440
+[s65-d1] +202s world frames=38 fps=0.7 ms=1493.5 draws=9525 making=0 enters=26 lag=2.0
+[s65-d1] +212s world frames=40 fps=0.7 ms=1497.0 draws=9305 making=0 enters=26 lag=0.5
+[run] desktop shot warm 2560x1440
+[run] desktop shot measure-mid 2560x1440
+[s65-d1] +222s world frames=41 fps=0.7 ms=1485.4 draws=9297 making=0 enters=26 lag=4.8
+[run] desktop shot measure-end 2560x1440
+[s65-d1] WM_CLOSE sent
+[s65-d1] still running after WM_CLOSE, terminating own child
+[s65-d1] done rc=1 total=259.5s frames=47 reason=None

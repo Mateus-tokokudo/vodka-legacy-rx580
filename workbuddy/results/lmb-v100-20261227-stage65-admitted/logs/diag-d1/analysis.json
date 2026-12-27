@@ -1,0 +1,2621 @@
+{
+  "run_dir": "stage65/runs/s65-d1",
+  "warmup_s": 30,
+  "measure_s": 15,
+  "timeline": {
+    "tag": "s65-d1",
+    "argv": [
+      "C:\\v100-work-lmb\\stage65\\bin\\larp.exe",
+      "run",
+      "D:\\GTA6.CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe",
+      "--execute",
+      "--console",
+      "series-s",
+      "--card-budget",
+      "14848"
+    ],
+    "cwd": "C:\\v100-work-lmb\\stage65",
+    "extras": {},
+    "env_effective_larp": {
+      "LARP_GAME_DIR": "D:\\GTA6.CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK",
+      "LARP_CACHE_DIR": "C:\\v100-caches\\lmb65",
+      "LARP_DATA_DIR": "C:\\v100-work-lmb\\stage65\\runs\\s65-d1\\data",
+      "LARP_HOME": "C:\\v100-work-lmb\\stage65\\runs\\s65-d1",
+      "LARP_DISPLAY_MODE": "windowed",
+      "LARP_RESOLUTION": "1920x1080",
+      "LARP_FRAME_GENERATION": "off",
+      "LARP_LOG": "info",
+      "LARP_LANGUAGE": "zh-CN",
+      "LARP_PROMPTS": "auto",
+      "LARP_ALLOW_NO_RT": "1",
+      "LARP_ADAPTER": "V100",
+      "LARP_CARD_CLOCK": "1",
+      "LARP_SKIP_NV_PROFILE_PROMPT": "1"
+    },
+    "launch_time": "2026-12-27T01:22:12Z",
+    "warmup": 30,
+    "measure": 15,
+    "pid": 6480,
+    "hwnd": 10883376,
+    "window": {
+      "hwnd": 10883376,
+      "title": "Americas",
+      "w": 1621,
+      "h": 912,
+      "area": 1478352,
+      "visible": true
+    },
+    "title_seconds": 9.4,
+    "title_first_record": {
+      "ts": "2026-12-27T01:22:22.280460Z",
+      "unix": 1798334542.3938036,
+      "fps": 30.0,
+      "ms": 33.3,
+      "cpu_ms": 0.1,
+      "copy_ms": 0.0,
+      "copy_mb": 0.0,
+      "gpu_ms": 0.0,
+      "back_ms": 0.0,
+      "back_mb": 0.0,
+      "draws": 1,
+      "dropped": 0,
+      "making": 2619,
+      "indirect": 0,
+      "busy": "the card about 5% busy"
+    },
+    "show": {
+      "visible_before": true,
+      "style_before": "0x14cf0000",
+      "visible_after": true,
+      "style_after": "0x14cf0000"
+    },
+    "enters": 26,
+    "world_seconds": 182.7,
+    "world_first_record": {
+      "ts": "2026-12-27T01:25:15.622542Z",
+      "unix": 1798334715.6516626,
+      "fps": 0.9,
+      "ms": 1139.8,
+      "cpu_ms": 9.7,
+      "copy_ms": 0.1,
+      "copy_mb": 0.2,
+      "gpu_ms": 766.2,
+      "back_ms": 0.1,
+      "back_mb": 0.0,
+      "draws": 8953,
+      "dropped": 17,
+      "making": 0,
+      "indirect": 206,
+      "busy": "the card about 100% busy"
+    },
+    "close_seconds": 30.0,
+    "forced_terminate": true,
+    "returncode": 1,
+    "total_seconds": 259.5,
+    "reason": null,
+    "screenshots": [
+      "title-ready.jpg",
+      "world-entry.jpg",
+      "world-plus10.jpg",
+      "warm.jpg",
+      "measure-mid.jpg",
+      "measure-end.jpg"
+    ],
+    "frame_lines": 47,
+    "memory_lines": 0,
+    "recorder_lines": 13
+  },
+  "launch_time": "2026-12-27T01:22:12Z",
+  "counts": {
+    "frames": 47,
+    "world_frames": 13,
+    "window_frames": 2,
+    "presents": 47,
+    "window_presents": 2,
+    "mem": 47,
+    "recorder": 13,
+    "window_recorder": 2,
+    "gpu_admitted": 218,
+    "window_gpu_admitted": 10
+  },
+  "cutscene_or_2d_records": [],
+  "world_all": {
+    "n": 13,
+    "fps": {
+      "n": 13,
+      "min": 0.7,
+      "median": 0.7,
+      "mean": 0.72,
+      "p95": 0.78,
+      "max": 0.9
+    },
+    "ms": {
+      "n": 13,
+      "min": 1139.8,
+      "median": 1474.7,
+      "mean": 1424.68,
+      "p95": 1505.82,
+      "max": 1517.7
+    },
+    "gpu_ms_on_gpu": {
+      "n": 13,
+      "min": 766.2,
+      "median": 1297.6,
+      "mean": 1244.63,
+      "p95": 1378.28,
+      "max": 1388.3
+    },
+    "cpu_prepare_ms": {
+      "n": 13,
+      "min": 1.3,
+      "median": 1.7,
+      "mean": 2.36,
+      "p95": 5.44,
+      "max": 9.7
+    },
+    "draws": {
+      "n": 13,
+      "min": 8953,
+      "median": 9297,
+      "mean": 9291.23,
+      "p95": 9554.6,
+      "max": 9599
+    },
+    "dropped_no_host_pipeline": {
+      "n": 13,
+      "min": 16,
+      "median": 26,
+      "mean": 25.46,
+      "p95": 35.4,
+      "max": 39
+    },
+    "indirect_exec": {
+      "n": 13,
+      "min": 205,
+      "median": 209,
+      "mean": 214.69,
+      "p95": 242.2,
+      "max": 286
+    },
+    "busy": [
+      "the card about 100% busy"
+    ],
+    "frames_ge_50ms": 13,
+    "frames_ge_100ms": 13,
+    "frames_ge_200ms": 13
+  },
+  "world_window": {
+    "n": 2,
+    "fps": {
+      "n": 2,
+      "min": 0.7,
+      "median": 0.7,
+      "mean": 0.7,
+      "p95": 0.7,
+      "max": 0.7
+    },
+    "ms": {
+      "n": 2,
+      "min": 1474.7,
+      "median": 1480.05,
+      "mean": 1480.05,
+      "p95": 1484.87,
+      "max": 1485.4
+    },
+    "gpu_ms_on_gpu": {
+      "n": 2,
+      "min": 1297.6,
+      "median": 1313.4,
+      "mean": 1313.4,
+      "p95": 1327.62,
+      "max": 1329.2
+    },
+    "cpu_prepare_ms": {
+      "n": 2,
+      "min": 1.6,
+      "median": 1.85,
+      "mean": 1.85,
+      "p95": 2.08,
+      "max": 2.1
+    },
+    "draws": {
+      "n": 2,
+      "min": 9196,
+      "median": 9246.5,
+      "mean": 9246.5,
+      "p95": 9291.95,
+      "max": 9297
+    },
+    "dropped_no_host_pipeline": {
+      "n": 2,
+      "min": 26,
+      "median": 27.5,
+      "mean": 27.5,
+      "p95": 28.85,
+      "max": 29
+    },
+    "indirect_exec": {
+      "n": 2,
+      "min": 205,
+      "median": 206.0,
+      "mean": 206.0,
+      "p95": 206.9,
+      "max": 207
+    },
+    "busy": [
+      "the card about 100% busy"
+    ],
+    "frames_ge_50ms": 2,
+    "frames_ge_100ms": 2,
+    "frames_ge_200ms": 2
+  },
+  "world_first": {
+    "ts": "2026-12-27T01:25:15.622542Z",
+    "fps": 0.9,
+    "ms": 1139.8,
+    "draws": 8953,
+    "gpu_ms": 766.2,
+    "busy": "the card about 100% busy"
+  },
+  "world_last": {
+    "ts": "2026-12-27T01:26:30.892762Z",
+    "fps": 0.7,
+    "ms": 1462.4,
+    "draws": 9052,
+    "gpu_ms": 1309.0,
+    "busy": "the card about 100% busy"
+  },
+  "world_first_seconds_from_launch": 183.6,
+  "window_start_ts": "2026-12-27T01:25:45.622Z",
+  "window_end_ts": "2026-12-27T01:26:00.622Z",
+  "window_present_lines": {
+    "n": 2,
+    "median_ms": {
+      "n": 2,
+      "min": 1474.6,
+      "median": 1480.0,
+      "mean": 1480.0,
+      "p95": 1484.86,
+      "max": 1485.4
+    },
+    "p99_ms": {
+      "n": 2,
+      "min": 1478.4,
+      "median": 1483.35,
+      "mean": 1483.35,
+      "p95": 1487.81,
+      "max": 1488.3
+    },
+    "longest_ms": {
+      "n": 2,
+      "min": 1478.4,
+      "median": 1483.35,
+      "mean": 1483.35,
+      "p95": 1487.81,
+      "max": 1488.3
+    },
+    "shortest_ms": {
+      "n": 2,
+      "min": 1349.5,
+      "median": 1357.3,
+      "mean": 1357.3,
+      "p95": 1364.32,
+      "max": 1365.1
+    },
+    "frames_covered": 8
+  },
+  "window_vram_mb": {
+    "own_used": {
+      "n": 2,
+      "min": 8779,
+      "median": 8811.5,
+      "mean": 8811.5,
+      "p95": 8840.75,
+      "max": 8844
+    },
+    "shared_used": {
+      "n": 2,
+      "min": 1364,
+      "median": 1364.0,
+      "mean": 1364.0,
+      "p95": 1364.0,
+      "max": 1364
+    },
+    "own_budget_mb": 15376
+  },
+  "window_recorder_stats": {
+    "compute_packets": {
+      "n": 2,
+      "min": 251911,
+      "median": 254711.5,
+      "mean": 254711.5,
+      "p95": 257231.95,
+      "max": 257512
+    },
+    "raster_packets": {
+      "n": 2,
+      "min": 251911,
+      "median": 254711.5,
+      "mean": 254711.5,
+      "p95": 257231.95,
+      "max": 257512
+    },
+    "windows": {
+      "n": 2,
+      "min": 0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0
+    },
+    "mapped_windows": {
+      "n": 2,
+      "min": 0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0
+    },
+    "refused": {
+      "n": 2,
+      "min": 811,
+      "median": 891.5,
+      "mean": 891.5,
+      "p95": 963.95,
+      "max": 972
+    },
+    "single": {
+      "n": 2,
+      "min": 26325,
+      "median": 26440.5,
+      "mean": 26440.5,
+      "p95": 26544.45,
+      "max": 26556
+    },
+    "multi": {
+      "n": 2,
+      "min": 0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0
+    },
+    "max_recorded_packets": {
+      "n": 2,
+      "min": 253,
+      "median": 253.0,
+      "mean": 253.0,
+      "p95": 253.0,
+      "max": 253
+    },
+    "max_scratch_bytes": {
+      "n": 2,
+      "min": 268435456,
+      "median": 268435456.0,
+      "mean": 268435456.0,
+      "p95": 268435456.0,
+      "max": 268435456
+    },
+    "record_cpu_ms": {
+      "n": 2,
+      "min": 2576.47,
+      "median": 2585.22,
+      "mean": 2585.22,
+      "p95": 2593.1,
+      "max": 2593.98
+    }
+  },
+  "window_reflex_sleep": {
+    "n": 2,
+    "slept_ms": {
+      "n": 2,
+      "min": 0.0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "sleeps": {
+      "n": 2,
+      "min": 4,
+      "median": 4.0,
+      "mean": 4.0,
+      "p95": 4.0,
+      "max": 4
+    }
+  },
+  "window_reflex_latency": {
+    "n": 9,
+    "submit_us_p50": {
+      "n": 9,
+      "min": 1362849,
+      "median": 1477649,
+      "mean": 1460491.56,
+      "p95": 1514373.2,
+      "max": 1527756
+    },
+    "os_queue_us_p50": {
+      "n": 9,
+      "min": 2810667,
+      "median": 2837350,
+      "mean": 2889770.22,
+      "p95": 2993236.6,
+      "max": 3009701
+    },
+    "gpu_render_us_p50": {
+      "n": 9,
+      "min": 600000,
+      "median": 600000,
+      "mean": 600002.67,
+      "p95": 600013.4,
+      "max": 600019
+    },
+    "gpu_render_us_p95": {
+      "n": 9,
+      "min": 600000,
+      "median": 600000,
+      "mean": 600002.67,
+      "p95": 600013.4,
+      "max": 600019
+    }
+  },
+  "gpu_admitted_all": {
+    "n": 218,
+    "lines_with_groups_field": 218,
+    "lines_with_packets_field": 218,
+    "groups": {
+      "n": 218,
+      "min": 0,
+      "median": 0.0,
+      "mean": 6217.24,
+      "p95": 37788.75,
+      "max": 107336
+    },
+    "packets": {
+      "n": 218,
+      "min": 0,
+      "median": 0.0,
+      "mean": 677.02,
+      "p95": 3838.25,
+      "max": 10949
+    },
+    "groups_sum": 1355359,
+    "packets_sum": 147590,
+    "nonzero_packet_lines": 49,
+    "zero_packet_lines": 169,
+    "records": [
+      {
+        "ts": "2026-12-27T01:22:18.183601Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:19.186131Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:20.215420Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:21.247127Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:22.280460Z",
+        "nearest_frame_delta_s": 1.033,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 33.3
+      },
+      {
+        "ts": "2026-12-27T01:22:22.280356Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:22.280460Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 33.3
+      },
+      {
+        "ts": "2026-12-27T01:22:23.280371Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:22.280460Z",
+        "nearest_frame_delta_s": -1.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 33.3
+      },
+      {
+        "ts": "2026-12-27T01:22:24.313684Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:25.313764Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:26.346987Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:27.380396Z",
+        "nearest_frame_delta_s": 1.033,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 33.3
+      },
+      {
+        "ts": "2026-12-27T01:22:27.380342Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:27.380396Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 33.3
+      },
+      {
+        "ts": "2026-12-27T01:22:28.413678Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:27.380396Z",
+        "nearest_frame_delta_s": -1.033,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 33.3
+      },
+      {
+        "ts": "2026-12-27T01:22:29.446911Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:31.227198Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:32.887858Z",
+        "nearest_frame_delta_s": 1.661,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 553.5
+      },
+      {
+        "ts": "2026-12-27T01:22:32.887805Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:32.887858Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 553.5
+      },
+      {
+        "ts": "2026-12-27T01:22:35.043499Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:37.960313Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:37.960366Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 2916.8
+      },
+      {
+        "ts": "2026-12-27T01:22:38.969893Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:37.960366Z",
+        "nearest_frame_delta_s": -1.01,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 2916.8
+      },
+      {
+        "ts": "2026-12-27T01:22:39.969904Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:40.979747Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:41.984194Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:43.009360Z",
+        "nearest_frame_delta_s": 1.025,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 31.1
+      },
+      {
+        "ts": "2026-12-27T01:22:43.009300Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:43.009360Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 31.1
+      },
+      {
+        "ts": "2026-12-27T01:22:44.017303Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:43.009360Z",
+        "nearest_frame_delta_s": -1.008,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 31.1
+      },
+      {
+        "ts": "2026-12-27T01:22:45.023101Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:46.045209Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:47.061528Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:48.069311Z",
+        "nearest_frame_delta_s": 1.008,
+        "nearest_frame_draws": 9,
+        "nearest_frame_ms": 31.5
+      },
+      {
+        "ts": "2026-12-27T01:22:48.069235Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:48.069311Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9,
+        "nearest_frame_ms": 31.5
+      },
+      {
+        "ts": "2026-12-27T01:22:49.087186Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:48.069311Z",
+        "nearest_frame_delta_s": -1.018,
+        "nearest_frame_draws": 9,
+        "nearest_frame_ms": 31.5
+      },
+      {
+        "ts": "2026-12-27T01:22:50.107610Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:51.112983Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:52.133094Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:53.163096Z",
+        "nearest_frame_delta_s": 1.03,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 28.6
+      },
+      {
+        "ts": "2026-12-27T01:22:53.163040Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:53.163096Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 28.6
+      },
+      {
+        "ts": "2026-12-27T01:22:54.180430Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:53.163096Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 28.6
+      },
+      {
+        "ts": "2026-12-27T01:22:55.201949Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:56.212170Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:22:57.234060Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:58.252698Z",
+        "nearest_frame_delta_s": 1.019,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 26.1
+      },
+      {
+        "ts": "2026-12-27T01:22:58.252649Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:58.252698Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 26.1
+      },
+      {
+        "ts": "2026-12-27T01:22:59.259118Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:22:58.252698Z",
+        "nearest_frame_delta_s": -1.006,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 26.1
+      },
+      {
+        "ts": "2026-12-27T01:23:00.270792Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:01.291128Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:02.296451Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:03.313990Z",
+        "nearest_frame_delta_s": 1.018,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 29.1
+      },
+      {
+        "ts": "2026-12-27T01:23:03.313926Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:03.313990Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 29.1
+      },
+      {
+        "ts": "2026-12-27T01:23:04.333916Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:03.313990Z",
+        "nearest_frame_delta_s": -1.02,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 29.1
+      },
+      {
+        "ts": "2026-12-27T01:23:05.344549Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:06.350965Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:07.370318Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:08.405141Z",
+        "nearest_frame_delta_s": 1.035,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 27.2
+      },
+      {
+        "ts": "2026-12-27T01:23:08.405082Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:08.405141Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 27.2
+      },
+      {
+        "ts": "2026-12-27T01:23:09.418967Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:08.405141Z",
+        "nearest_frame_delta_s": -1.014,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 27.2
+      },
+      {
+        "ts": "2026-12-27T01:23:10.433849Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:11.434753Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:12.447143Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:13.447812Z",
+        "nearest_frame_delta_s": 1.001,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 20.8
+      },
+      {
+        "ts": "2026-12-27T01:23:13.447754Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:13.447812Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 20.8
+      },
+      {
+        "ts": "2026-12-27T01:23:14.456038Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:13.447812Z",
+        "nearest_frame_delta_s": -1.008,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 20.8
+      },
+      {
+        "ts": "2026-12-27T01:23:15.473479Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:16.486887Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:17.506902Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:18.510156Z",
+        "nearest_frame_delta_s": 1.003,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:18.510107Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:18.510156Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:19.522438Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:18.510156Z",
+        "nearest_frame_delta_s": -1.012,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:20.524346Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:21.537326Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:22.551371Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:23.563457Z",
+        "nearest_frame_delta_s": 1.012,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 18.7
+      },
+      {
+        "ts": "2026-12-27T01:23:23.563401Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:23.563457Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 18.7
+      },
+      {
+        "ts": "2026-12-27T01:23:24.572744Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:23.563457Z",
+        "nearest_frame_delta_s": -1.009,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 18.7
+      },
+      {
+        "ts": "2026-12-27T01:23:25.580028Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:26.600906Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:27.610346Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:28.619804Z",
+        "nearest_frame_delta_s": 1.009,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 17.4
+      },
+      {
+        "ts": "2026-12-27T01:23:28.619715Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:28.619804Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 17.4
+      },
+      {
+        "ts": "2026-12-27T01:23:29.622446Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:28.619804Z",
+        "nearest_frame_delta_s": -1.003,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 17.4
+      },
+      {
+        "ts": "2026-12-27T01:23:30.625320Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:31.631975Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:32.634700Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:33.636930Z",
+        "nearest_frame_delta_s": 1.002,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:33.636859Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:33.636930Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:34.651039Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:33.636930Z",
+        "nearest_frame_delta_s": -1.014,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:35.655851Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:36.675873Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:37.691046Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:38.696966Z",
+        "nearest_frame_delta_s": 1.006,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 17.0
+      },
+      {
+        "ts": "2026-12-27T01:23:38.696912Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:38.696966Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 17.0
+      },
+      {
+        "ts": "2026-12-27T01:23:39.714034Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:38.696966Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 17.0
+      },
+      {
+        "ts": "2026-12-27T01:23:40.723129Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:41.726928Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:42.741647Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:43.760147Z",
+        "nearest_frame_delta_s": 1.019,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:43.760086Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:43.760147Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:44.768069Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:43.760147Z",
+        "nearest_frame_delta_s": -1.008,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:45.778157Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:46.784544Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:47.784564Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:48.801260Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:48.801218Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:48.801260Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:49.801412Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:48.801260Z",
+        "nearest_frame_delta_s": -1.0,
+        "nearest_frame_draws": 8,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:50.801637Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:51.818102Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:52.818116Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:53.818245Z",
+        "nearest_frame_delta_s": 1.0,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:53.818195Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:53.818245Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:54.834846Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:53.818245Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:55.834931Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:56.835021Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:23:57.851632Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:58.851944Z",
+        "nearest_frame_delta_s": 1.0,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:58.851900Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:58.851944Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:23:59.868336Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:23:58.851944Z",
+        "nearest_frame_delta_s": -1.016,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:00.884880Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:01.884911Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:02.885073Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:03.901782Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:03.901738Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:03.901782Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:04.918430Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:03.901782Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 4,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:05.918441Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:06.932098Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:07.934957Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:08.935263Z",
+        "nearest_frame_delta_s": 1.0,
+        "nearest_frame_draws": 9,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:08.935216Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:08.935263Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:09.951730Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:08.935263Z",
+        "nearest_frame_delta_s": -1.016,
+        "nearest_frame_draws": 9,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:10.951841Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:11.952068Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:12.968619Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:13.985259Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 10,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:13.985215Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:13.985259Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 10,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:14.985277Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:13.985259Z",
+        "nearest_frame_delta_s": -1.0,
+        "nearest_frame_draws": 10,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:15.990654Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:17.002066Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:18.018707Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:19.018913Z",
+        "nearest_frame_delta_s": 1.0,
+        "nearest_frame_draws": 12,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:19.018854Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:19.018913Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 12,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:20.035428Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:19.018913Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 12,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:21.037268Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:22.052167Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:23.052271Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:24.068861Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:24.068796Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:24.068861Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:25.072933Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:24.068861Z",
+        "nearest_frame_delta_s": -1.004,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:26.086584Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:27.102253Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:28.102309Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:29.124556Z",
+        "nearest_frame_delta_s": 1.022,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.8
+      },
+      {
+        "ts": "2026-12-27T01:24:29.124507Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:29.124556Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.8
+      },
+      {
+        "ts": "2026-12-27T01:24:30.135619Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:29.124556Z",
+        "nearest_frame_delta_s": -1.011,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.8
+      },
+      {
+        "ts": "2026-12-27T01:24:31.152293Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:32.152461Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:33.168996Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:34.169167Z",
+        "nearest_frame_delta_s": 1.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:34.169111Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:34.169167Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:35.185864Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:34.169167Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:36.188486Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:37.203449Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:38.220930Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:39.222379Z",
+        "nearest_frame_delta_s": 1.001,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:39.222322Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:39.222379Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:40.236046Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:39.222379Z",
+        "nearest_frame_delta_s": -1.014,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:41.258413Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:42.269220Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:43.269410Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:44.286155Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:44.286100Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:44.286155Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:45.286673Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:44.286155Z",
+        "nearest_frame_delta_s": -1.001,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:46.288563Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:47.316057Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:48.319586Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:49.336125Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:49.336076Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:49.336125Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:50.353528Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:49.336125Z",
+        "nearest_frame_delta_s": -1.017,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:51.369477Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:52.369873Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:53.386051Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:54.386148Z",
+        "nearest_frame_delta_s": 1.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:54.386101Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:54.386148Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:55.386205Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:54.386148Z",
+        "nearest_frame_delta_s": -1.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:56.408322Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:57.410908Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:24:58.419665Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:59.436363Z",
+        "nearest_frame_delta_s": 1.017,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:24:59.436301Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:59.436363Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:25:00.454001Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:24:59.436363Z",
+        "nearest_frame_delta_s": -1.018,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.7
+      },
+      {
+        "ts": "2026-12-27T01:25:01.459020Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:02.465131Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:03.476827Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:25:04.499822Z",
+        "nearest_frame_delta_s": 1.023,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.8
+      },
+      {
+        "ts": "2026-12-27T01:25:04.499773Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:25:04.499822Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.8
+      },
+      {
+        "ts": "2026-12-27T01:25:05.503317Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:25:04.499822Z",
+        "nearest_frame_delta_s": -1.003,
+        "nearest_frame_draws": 1,
+        "nearest_frame_ms": 16.8
+      },
+      {
+        "ts": "2026-12-27T01:25:06.503548Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:07.523333Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:08.536566Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:25:09.537608Z",
+        "nearest_frame_delta_s": 1.001,
+        "nearest_frame_draws": 16,
+        "nearest_frame_ms": 17.0
+      },
+      {
+        "ts": "2026-12-27T01:25:09.537561Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:25:09.537608Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 16,
+        "nearest_frame_ms": 17.0
+      },
+      {
+        "ts": "2026-12-27T01:25:10.537600Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": "2026-12-27T01:25:09.537608Z",
+        "nearest_frame_delta_s": -1.0,
+        "nearest_frame_draws": 16,
+        "nearest_frame_ms": 17.0
+      },
+      {
+        "ts": "2026-12-27T01:25:11.553147Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:13.342854Z",
+        "groups": 0,
+        "packets": 0,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:15.622492Z",
+        "groups": 5583,
+        "packets": 488,
+        "nearest_frame_ts": "2026-12-27T01:25:15.622542Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 8953,
+        "nearest_frame_ms": 1139.8,
+        "nearest_recorder_ts": "2026-12-27T01:25:15.622546Z",
+        "nearest_recorder_single": 19126,
+        "nearest_recorder_compute_packets": 161511,
+        "nearest_recorder_raster_packets": 161511,
+        "nearest_recorder_refused": 625
+      },
+      {
+        "ts": "2026-12-27T01:25:16.806546Z",
+        "groups": 4,
+        "packets": 3,
+        "nearest_frame_ts": "2026-12-27T01:25:15.622542Z",
+        "nearest_frame_delta_s": -1.184,
+        "nearest_frame_draws": 8953,
+        "nearest_frame_ms": 1139.8,
+        "nearest_recorder_ts": "2026-12-27T01:25:15.622546Z",
+        "nearest_recorder_single": 19126,
+        "nearest_recorder_compute_packets": 161511,
+        "nearest_recorder_raster_packets": 161511,
+        "nearest_recorder_refused": 625
+      },
+      {
+        "ts": "2026-12-27T01:25:18.256997Z",
+        "groups": 4594,
+        "packets": 553,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:19.533167Z",
+        "groups": 12027,
+        "packets": 1807,
+        "nearest_frame_ts": "2026-12-27T01:25:20.879970Z",
+        "nearest_frame_delta_s": 1.347,
+        "nearest_frame_draws": 9184,
+        "nearest_frame_ms": 1346.8,
+        "nearest_recorder_ts": "2026-12-27T01:25:20.879973Z",
+        "nearest_recorder_single": 26045,
+        "nearest_recorder_compute_packets": 236735,
+        "nearest_recorder_raster_packets": 236735,
+        "nearest_recorder_refused": 842
+      },
+      {
+        "ts": "2026-12-27T01:25:20.879942Z",
+        "groups": 12981,
+        "packets": 1672,
+        "nearest_frame_ts": "2026-12-27T01:25:20.879970Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9184,
+        "nearest_frame_ms": 1346.8,
+        "nearest_recorder_ts": "2026-12-27T01:25:20.879973Z",
+        "nearest_recorder_single": 26045,
+        "nearest_recorder_compute_packets": 236735,
+        "nearest_recorder_raster_packets": 236735,
+        "nearest_recorder_refused": 842
+      },
+      {
+        "ts": "2026-12-27T01:25:22.220220Z",
+        "groups": 15680,
+        "packets": 1904,
+        "nearest_frame_ts": "2026-12-27T01:25:20.879970Z",
+        "nearest_frame_delta_s": -1.34,
+        "nearest_frame_draws": 9184,
+        "nearest_frame_ms": 1346.8,
+        "nearest_recorder_ts": "2026-12-27T01:25:20.879973Z",
+        "nearest_recorder_single": 26045,
+        "nearest_recorder_compute_packets": 236735,
+        "nearest_recorder_raster_packets": 236735,
+        "nearest_recorder_refused": 842
+      },
+      {
+        "ts": "2026-12-27T01:25:23.688237Z",
+        "groups": 2480,
+        "packets": 503,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:25.164781Z",
+        "groups": 18431,
+        "packets": 2170,
+        "nearest_frame_ts": "2026-12-27T01:25:26.532222Z",
+        "nearest_frame_delta_s": 1.367,
+        "nearest_frame_draws": 9445,
+        "nearest_frame_ms": 1367.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:26.532225Z",
+        "nearest_recorder_single": 26582,
+        "nearest_recorder_compute_packets": 254359,
+        "nearest_recorder_raster_packets": 254359,
+        "nearest_recorder_refused": 825
+      },
+      {
+        "ts": "2026-12-27T01:25:26.532173Z",
+        "groups": 15484,
+        "packets": 2087,
+        "nearest_frame_ts": "2026-12-27T01:25:26.532222Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9445,
+        "nearest_frame_ms": 1367.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:26.532225Z",
+        "nearest_recorder_single": 26582,
+        "nearest_recorder_compute_packets": 254359,
+        "nearest_recorder_raster_packets": 254359,
+        "nearest_recorder_refused": 825
+      },
+      {
+        "ts": "2026-12-27T01:25:27.950544Z",
+        "groups": 17312,
+        "packets": 2319,
+        "nearest_frame_ts": "2026-12-27T01:25:26.532222Z",
+        "nearest_frame_delta_s": -1.418,
+        "nearest_frame_draws": 9445,
+        "nearest_frame_ms": 1367.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:26.532225Z",
+        "nearest_recorder_single": 26582,
+        "nearest_recorder_compute_packets": 254359,
+        "nearest_recorder_raster_packets": 254359,
+        "nearest_recorder_refused": 825
+      },
+      {
+        "ts": "2026-12-27T01:25:29.455706Z",
+        "groups": 17182,
+        "packets": 1680,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:30.898025Z",
+        "groups": 15378,
+        "packets": 1077,
+        "nearest_frame_ts": "2026-12-27T01:25:32.391543Z",
+        "nearest_frame_delta_s": 1.494,
+        "nearest_frame_draws": 9525,
+        "nearest_frame_ms": 1493.5,
+        "nearest_recorder_ts": "2026-12-27T01:25:32.391547Z",
+        "nearest_recorder_single": 27224,
+        "nearest_recorder_compute_packets": 263663,
+        "nearest_recorder_raster_packets": 263663,
+        "nearest_recorder_refused": 819
+      },
+      {
+        "ts": "2026-12-27T01:25:32.391513Z",
+        "groups": 18334,
+        "packets": 1983,
+        "nearest_frame_ts": "2026-12-27T01:25:32.391543Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9525,
+        "nearest_frame_ms": 1493.5,
+        "nearest_recorder_ts": "2026-12-27T01:25:32.391547Z",
+        "nearest_recorder_single": 27224,
+        "nearest_recorder_compute_packets": 263663,
+        "nearest_recorder_raster_packets": 263663,
+        "nearest_recorder_refused": 819
+      },
+      {
+        "ts": "2026-12-27T01:25:33.863299Z",
+        "groups": 32280,
+        "packets": 3298,
+        "nearest_frame_ts": "2026-12-27T01:25:32.391543Z",
+        "nearest_frame_delta_s": -1.472,
+        "nearest_frame_draws": 9525,
+        "nearest_frame_ms": 1493.5,
+        "nearest_recorder_ts": "2026-12-27T01:25:32.391547Z",
+        "nearest_recorder_single": 27224,
+        "nearest_recorder_compute_packets": 263663,
+        "nearest_recorder_raster_packets": 263663,
+        "nearest_recorder_refused": 819
+      },
+      {
+        "ts": "2026-12-27T01:25:35.365609Z",
+        "groups": 27819,
+        "packets": 3481,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:36.697625Z",
+        "groups": 19162,
+        "packets": 2186,
+        "nearest_frame_ts": "2026-12-27T01:25:38.195295Z",
+        "nearest_frame_delta_s": 1.498,
+        "nearest_frame_draws": 9323,
+        "nearest_frame_ms": 1497.6,
+        "nearest_recorder_ts": "2026-12-27T01:25:38.195299Z",
+        "nearest_recorder_single": 26887,
+        "nearest_recorder_compute_packets": 249861,
+        "nearest_recorder_raster_packets": 249861,
+        "nearest_recorder_refused": 829
+      },
+      {
+        "ts": "2026-12-27T01:25:38.195241Z",
+        "groups": 24921,
+        "packets": 2243,
+        "nearest_frame_ts": "2026-12-27T01:25:38.195295Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9323,
+        "nearest_frame_ms": 1497.6,
+        "nearest_recorder_ts": "2026-12-27T01:25:38.195299Z",
+        "nearest_recorder_single": 26887,
+        "nearest_recorder_compute_packets": 249861,
+        "nearest_recorder_raster_packets": 249861,
+        "nearest_recorder_refused": 829
+      },
+      {
+        "ts": "2026-12-27T01:25:39.528991Z",
+        "groups": 6989,
+        "packets": 1113,
+        "nearest_frame_ts": "2026-12-27T01:25:38.195295Z",
+        "nearest_frame_delta_s": -1.334,
+        "nearest_frame_draws": 9323,
+        "nearest_frame_ms": 1497.6,
+        "nearest_recorder_ts": "2026-12-27T01:25:38.195299Z",
+        "nearest_recorder_single": 26887,
+        "nearest_recorder_compute_packets": 249861,
+        "nearest_recorder_raster_packets": 249861,
+        "nearest_recorder_refused": 829
+      },
+      {
+        "ts": "2026-12-27T01:25:40.986992Z",
+        "groups": 51120,
+        "packets": 5115,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:42.516580Z",
+        "groups": 23450,
+        "packets": 3181,
+        "nearest_frame_ts": "2026-12-27T01:25:44.013663Z",
+        "nearest_frame_delta_s": 1.497,
+        "nearest_frame_draws": 9305,
+        "nearest_frame_ms": 1497.0,
+        "nearest_recorder_ts": "2026-12-27T01:25:44.013666Z",
+        "nearest_recorder_single": 26639,
+        "nearest_recorder_compute_packets": 267303,
+        "nearest_recorder_raster_packets": 267303,
+        "nearest_recorder_refused": 822
+      },
+      {
+        "ts": "2026-12-27T01:25:44.013625Z",
+        "groups": 29239,
+        "packets": 2802,
+        "nearest_frame_ts": "2026-12-27T01:25:44.013663Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9305,
+        "nearest_frame_ms": 1497.0,
+        "nearest_recorder_ts": "2026-12-27T01:25:44.013666Z",
+        "nearest_recorder_single": 26639,
+        "nearest_recorder_compute_packets": 267303,
+        "nearest_recorder_raster_packets": 267303,
+        "nearest_recorder_refused": 822
+      },
+      {
+        "ts": "2026-12-27T01:25:45.501936Z",
+        "groups": 31998,
+        "packets": 3797,
+        "nearest_frame_ts": "2026-12-27T01:25:44.013663Z",
+        "nearest_frame_delta_s": -1.488,
+        "nearest_frame_draws": 9305,
+        "nearest_frame_ms": 1497.0,
+        "nearest_recorder_ts": "2026-12-27T01:25:44.013666Z",
+        "nearest_recorder_single": 26639,
+        "nearest_recorder_compute_packets": 267303,
+        "nearest_recorder_raster_packets": 267303,
+        "nearest_recorder_refused": 822
+      },
+      {
+        "ts": "2026-12-27T01:25:46.867124Z",
+        "groups": 26752,
+        "packets": 2552,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:48.347226Z",
+        "groups": 10899,
+        "packets": 1271,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": 1.485,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:49.832670Z",
+        "groups": 17774,
+        "packets": 1512,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:51.198430Z",
+        "groups": 30923,
+        "packets": 3495,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": -1.366,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:52.676826Z",
+        "groups": 44943,
+        "packets": 4267,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:54.026379Z",
+        "groups": 53249,
+        "packets": 4738,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": 1.475,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:55.501110Z",
+        "groups": 42523,
+        "packets": 4582,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:56.992215Z",
+        "groups": 32457,
+        "packets": 3425,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": -1.491,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:58.341295Z",
+        "groups": 37671,
+        "packets": 4812,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:59.823351Z",
+        "groups": 44709,
+        "packets": 4072,
+        "nearest_frame_ts": "2026-12-27T01:26:01.178278Z",
+        "nearest_frame_delta_s": 1.355,
+        "nearest_frame_draws": 9272,
+        "nearest_frame_ms": 1354.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:01.178281Z",
+        "nearest_recorder_single": 26316,
+        "nearest_recorder_compute_packets": 251996,
+        "nearest_recorder_raster_packets": 251996,
+        "nearest_recorder_refused": 816
+      },
+      {
+        "ts": "2026-12-27T01:26:01.178229Z",
+        "groups": 18999,
+        "packets": 2164,
+        "nearest_frame_ts": "2026-12-27T01:26:01.178278Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9272,
+        "nearest_frame_ms": 1354.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:01.178281Z",
+        "nearest_recorder_single": 26316,
+        "nearest_recorder_compute_packets": 251996,
+        "nearest_recorder_raster_packets": 251996,
+        "nearest_recorder_refused": 816
+      },
+      {
+        "ts": "2026-12-27T01:26:09.349243Z",
+        "groups": 107336,
+        "packets": 10949,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:26:10.716150Z",
+        "groups": 22044,
+        "packets": 2740,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:26:12.236904Z",
+        "groups": 31948,
+        "packets": 3580,
+        "nearest_frame_ts": "2026-12-27T01:26:13.622651Z",
+        "nearest_frame_delta_s": 1.386,
+        "nearest_frame_draws": 9599,
+        "nearest_frame_ms": 1385.7,
+        "nearest_recorder_ts": "2026-12-27T01:26:13.622654Z",
+        "nearest_recorder_single": 39899,
+        "nearest_recorder_compute_packets": 375740,
+        "nearest_recorder_raster_packets": 375740,
+        "nearest_recorder_refused": 1233
+      },
+      {
+        "ts": "2026-12-27T01:26:13.622620Z",
+        "groups": 42847,
+        "packets": 5229,
+        "nearest_frame_ts": "2026-12-27T01:26:13.622651Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9599,
+        "nearest_frame_ms": 1385.7,
+        "nearest_recorder_ts": "2026-12-27T01:26:13.622654Z",
+        "nearest_recorder_single": 39899,
+        "nearest_recorder_compute_packets": 375740,
+        "nearest_recorder_raster_packets": 375740,
+        "nearest_recorder_refused": 1233
+      },
+      {
+        "ts": "2026-12-27T01:26:15.007557Z",
+        "groups": 11446,
+        "packets": 1681,
+        "nearest_frame_ts": "2026-12-27T01:26:13.622651Z",
+        "nearest_frame_delta_s": -1.385,
+        "nearest_frame_draws": 9599,
+        "nearest_frame_ms": 1385.7,
+        "nearest_recorder_ts": "2026-12-27T01:26:13.622654Z",
+        "nearest_recorder_single": 39899,
+        "nearest_recorder_compute_packets": 375740,
+        "nearest_recorder_raster_packets": 375740,
+        "nearest_recorder_refused": 1233
+      },
+      {
+        "ts": "2026-12-27T01:26:16.395616Z",
+        "groups": 33675,
+        "packets": 3417,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:26:17.907402Z",
+        "groups": 29336,
+        "packets": 3016,
+        "nearest_frame_ts": "2026-12-27T01:26:19.425138Z",
+        "nearest_frame_delta_s": 1.518,
+        "nearest_frame_draws": 9376,
+        "nearest_frame_ms": 1517.7,
+        "nearest_recorder_ts": "2026-12-27T01:26:19.425141Z",
+        "nearest_recorder_single": 26785,
+        "nearest_recorder_compute_packets": 255859,
+        "nearest_recorder_raster_packets": 255859,
+        "nearest_recorder_refused": 824
+      },
+      {
+        "ts": "2026-12-27T01:26:19.425102Z",
+        "groups": 25485,
+        "packets": 2668,
+        "nearest_frame_ts": "2026-12-27T01:26:19.425138Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9376,
+        "nearest_frame_ms": 1517.7,
+        "nearest_recorder_ts": "2026-12-27T01:26:19.425141Z",
+        "nearest_recorder_single": 26785,
+        "nearest_recorder_compute_packets": 255859,
+        "nearest_recorder_raster_packets": 255859,
+        "nearest_recorder_refused": 824
+      },
+      {
+        "ts": "2026-12-27T01:26:20.783236Z",
+        "groups": 34368,
+        "packets": 3697,
+        "nearest_frame_ts": "2026-12-27T01:26:19.425138Z",
+        "nearest_frame_delta_s": -1.358,
+        "nearest_frame_draws": 9376,
+        "nearest_frame_ms": 1517.7,
+        "nearest_recorder_ts": "2026-12-27T01:26:19.425141Z",
+        "nearest_recorder_single": 26785,
+        "nearest_recorder_compute_packets": 255859,
+        "nearest_recorder_raster_packets": 255859,
+        "nearest_recorder_refused": 824
+      },
+      {
+        "ts": "2026-12-27T01:26:22.153961Z",
+        "groups": 15259,
+        "packets": 1612,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:26:23.508674Z",
+        "groups": 48051,
+        "packets": 5251,
+        "nearest_frame_ts": "2026-12-27T01:26:25.006563Z",
+        "nearest_frame_delta_s": 1.498,
+        "nearest_frame_draws": 9259,
+        "nearest_frame_ms": 1497.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:25.006567Z",
+        "nearest_recorder_single": 26435,
+        "nearest_recorder_compute_packets": 252118,
+        "nearest_recorder_raster_packets": 252118,
+        "nearest_recorder_refused": 819
+      },
+      {
+        "ts": "2026-12-27T01:26:25.006526Z",
+        "groups": 53200,
+        "packets": 5585,
+        "nearest_frame_ts": "2026-12-27T01:26:25.006563Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9259,
+        "nearest_frame_ms": 1497.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:25.006567Z",
+        "nearest_recorder_single": 26435,
+        "nearest_recorder_compute_packets": 252118,
+        "nearest_recorder_raster_packets": 252118,
+        "nearest_recorder_refused": 819
+      },
+      {
+        "ts": "2026-12-27T01:26:26.484460Z",
+        "groups": 34311,
+        "packets": 3560,
+        "nearest_frame_ts": "2026-12-27T01:26:25.006563Z",
+        "nearest_frame_delta_s": -1.478,
+        "nearest_frame_draws": 9259,
+        "nearest_frame_ms": 1497.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:25.006567Z",
+        "nearest_recorder_single": 26435,
+        "nearest_recorder_compute_packets": 252118,
+        "nearest_recorder_raster_packets": 252118,
+        "nearest_recorder_refused": 819
+      },
+      {
+        "ts": "2026-12-27T01:26:27.955546Z",
+        "groups": 23316,
+        "packets": 3543,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:26:29.430335Z",
+        "groups": 40934,
+        "packets": 5339,
+        "nearest_frame_ts": "2026-12-27T01:26:30.892762Z",
+        "nearest_frame_delta_s": 1.462,
+        "nearest_frame_draws": 9052,
+        "nearest_frame_ms": 1462.4,
+        "nearest_recorder_ts": "2026-12-27T01:26:30.892766Z",
+        "nearest_recorder_single": 26122,
+        "nearest_recorder_compute_packets": 254837,
+        "nearest_recorder_raster_packets": 254837,
+        "nearest_recorder_refused": 1119
+      },
+      {
+        "ts": "2026-12-27T01:26:30.892722Z",
+        "groups": 38456,
+        "packets": 3371,
+        "nearest_frame_ts": "2026-12-27T01:26:30.892762Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9052,
+        "nearest_frame_ms": 1462.4,
+        "nearest_recorder_ts": "2026-12-27T01:26:30.892766Z",
+        "nearest_recorder_single": 26122,
+        "nearest_recorder_compute_packets": 254837,
+        "nearest_recorder_raster_packets": 254837,
+        "nearest_recorder_refused": 1119
+      }
+    ]
+  },
+  "gpu_admitted_window": {
+    "n": 10,
+    "lines_with_groups_field": 10,
+    "lines_with_packets_field": 10,
+    "groups": {
+      "n": 10,
+      "min": 10899,
+      "median": 35064.0,
+      "mean": 34190.0,
+      "p95": 49511.3,
+      "max": 53249
+    },
+    "packets": {
+      "n": 10,
+      "min": 1271,
+      "median": 3783.5,
+      "mean": 3472.6,
+      "p95": 4778.7,
+      "max": 4812
+    },
+    "groups_sum": 341900,
+    "packets_sum": 34726,
+    "nonzero_packet_lines": 10,
+    "zero_packet_lines": 0,
+    "records": [
+      {
+        "ts": "2026-12-27T01:25:46.867124Z",
+        "groups": 26752,
+        "packets": 2552,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:48.347226Z",
+        "groups": 10899,
+        "packets": 1271,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": 1.485,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:49.832670Z",
+        "groups": 17774,
+        "packets": 1512,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:51.198430Z",
+        "groups": 30923,
+        "packets": 3495,
+        "nearest_frame_ts": "2026-12-27T01:25:49.832712Z",
+        "nearest_frame_delta_s": -1.366,
+        "nearest_frame_draws": 9297,
+        "nearest_frame_ms": 1485.4,
+        "nearest_recorder_ts": "2026-12-27T01:25:49.832715Z",
+        "nearest_recorder_single": 26556,
+        "nearest_recorder_compute_packets": 251911,
+        "nearest_recorder_raster_packets": 251911,
+        "nearest_recorder_refused": 972
+      },
+      {
+        "ts": "2026-12-27T01:25:52.676826Z",
+        "groups": 44943,
+        "packets": 4267,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:54.026379Z",
+        "groups": 53249,
+        "packets": 4738,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": 1.475,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:55.501110Z",
+        "groups": 42523,
+        "packets": 4582,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": 0.0,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:56.992215Z",
+        "groups": 32457,
+        "packets": 3425,
+        "nearest_frame_ts": "2026-12-27T01:25:55.501147Z",
+        "nearest_frame_delta_s": -1.491,
+        "nearest_frame_draws": 9196,
+        "nearest_frame_ms": 1474.7,
+        "nearest_recorder_ts": "2026-12-27T01:25:55.501150Z",
+        "nearest_recorder_single": 26325,
+        "nearest_recorder_compute_packets": 257512,
+        "nearest_recorder_raster_packets": 257512,
+        "nearest_recorder_refused": 811
+      },
+      {
+        "ts": "2026-12-27T01:25:58.341295Z",
+        "groups": 37671,
+        "packets": 4812,
+        "nearest_frame_ts": null
+      },
+      {
+        "ts": "2026-12-27T01:25:59.823351Z",
+        "groups": 44709,
+        "packets": 4072,
+        "nearest_frame_ts": "2026-12-27T01:26:01.178278Z",
+        "nearest_frame_delta_s": 1.355,
+        "nearest_frame_draws": 9272,
+        "nearest_frame_ms": 1354.9,
+        "nearest_recorder_ts": "2026-12-27T01:26:01.178281Z",
+        "nearest_recorder_single": 26316,
+        "nearest_recorder_compute_packets": 251996,
+        "nearest_recorder_raster_packets": 251996,
+        "nearest_recorder_refused": 816
+      }
+    ]
+  },
+  "evidence": {
+    "host_pipeline_refused": {
+      "count": 1262,
+      "first": "2026-12-27T01:22:31.716163Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex 5e124ccacb2c4d64, pixel 59b32256ab61be31]",
+      "last": "2026-12-27T01:25:13.017373Z  WARN larp_gpu::pipeline::host: host pipeline: refused error=参数错误。 (0x80070057) shaders=[vertex ec6e4c363cf9ef2b, pixel c7e1d6e5307bc44f]"
+    },
+    "nomesh_raster_link_refused": {
+      "count": 342,
+      "first": "2026-12-27T01:24:12.141813Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported hash=72da0ba1efaec1e0",
+      "last": "2026-12-27T01:25:04.814564Z  WARN larp_gpu::pipeline::host: NoMesh raster link refused error=GFX10 code at 0x6404: no input row left for emulated mesh corner is not supported hash=8a621a22094767f3"
+    },
+    "packed_sibling_refuses": {
+      "count": 2412,
+      "first": "2026-12-27T01:22:50.370704Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=4212796ebece9dc0",
+      "last": "2026-12-27T01:25:13.154397Z  WARN larp_gpu::pipeline::host: NoMesh packed sibling refuses title pixel side effects or incompatible views hash=7cf19b4fb4254927"
+    },
+    "nomesh_route_selected": {
+      "count": 1,
+      "first": "2026-12-27T01:22:31.640874Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true",
+      "last": "2026-12-27T01:22:31.640874Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true"
+    },
+    "nomesh_private_indirect_scratch": {
+      "count": 1,
+      "first": "2026-12-27T01:25:12.506825Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=268435456",
+      "last": "2026-12-27T01:25:12.506825Z  WARN larp_gpu::draw: LMB NoMesh private indirect scratch selected actual=268435456"
+    },
+    "mesh_shaders_supported_false": {
+      "count": 1,
+      "first": "2026-12-27T01:22:16.800409Z  INFO larp_gpu::host: host device: mesh shaders supported=false",
+      "last": "2026-12-27T01:22:16.800409Z  INFO larp_gpu::host: host device: mesh shaders supported=false"
+    },
+    "every_queued_pipeline_made": {
+      "count": 1,
+      "first": "2026-12-27T01:23:48.025498Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5035 skipped_with_blob=5469 created_without_blob=59156",
+      "last": "2026-12-27T01:23:48.025498Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5035 skipped_with_blob=5469 created_without_blob=59156"
+    },
+    "dred_mentions": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "gpu_timing_mentions": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "audio_spatial_activated": {
+      "count": 2,
+      "first": "2026-12-27T01:22:18.378154Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observe",
+      "last": "2026-12-27T01:24:07.275013Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_dynamic=0 max_dynamic=0 endpoint_is_51_back=false relabeled_51_back=false remapped_mask=None observe"
+    },
+    "panic": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "error_level": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "gpu_admitted_interval_lines": {
+      "count": 218,
+      "first": "2026-12-27T01:22:18.183601Z  INFO larp_gpu::host: LMB NoMesh GPU-admitted single-record interval (delayed budget receipts, not a timing or completed raster count) groups=0 packets=0",
+      "last": "2026-12-27T01:26:30.892722Z  INFO larp_gpu::host: LMB NoMesh GPU-admitted single-record interval (delayed budget receipts, not a timing or completed raster count) groups=38456 packets=3371"
+    },
+    "refusal_reasons": {
+      "参数错误。 (0x80070057)": 1262,
+      "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+      "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+      "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+      "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+      "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+      "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+      "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+      "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+    }
+  },
+  "milestones": {
+    "nomesh_route": [
+      "2026-12-27T01:22:31.640874Z  INFO larp_gpu::pipeline::host: LMB NoMesh: real enhanced compute/raster route selected automatic=true packed=true"
+    ],
+    "pipelines_made": [
+      "2026-12-27T01:23:48.025498Z  INFO larp_gpu::pipeline::make: pipelines: every queued one is made, the title gets its input made=60627 resident_graphics=660 loaded_with_blob=5035 skipped_with_blob=5469 "
+    ],
+    "audio_activated": [
+      "2026-12-27T01:22:18.378154Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_",
+      "2026-12-27T01:24:07.275013Z  INFO larp_hle::modules::audio::device::spatial: audio spatial stream activated stream_rate=48000 endpoint_rate=192000 channels=1 bits=32 format_tag=3 static_objects=2 min_"
+    ]
+  }
+}

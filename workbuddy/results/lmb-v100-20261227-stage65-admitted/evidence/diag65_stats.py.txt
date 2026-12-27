@@ -1,0 +1,59 @@
+import json, re, statistics, os
+from datetime import datetime, timezone
+
+BASE = r'C:\v100-work-lmb'
+an = json.load(open(os.path.join(BASE, 'analysis', 's65-d1-analysis.json'), encoding='utf-8'))
+print('counts', an['counts'])
+print('window', an['window_start_ts'], an['window_end_ts'])
+print('world_first_seconds', an['world_first_seconds_from_launch'], 'title', an['timeline'].get('title_seconds'))
+print('window_rec order', an['window_recorder_stats'])
+print('adm all', {k: v for k, v in an['gpu_admitted_all'].items() if k != 'records'})
+print('adm win', {k: v for k, v in an['gpu_admitted_window'].items() if k != 'records'})
+print('world_all ms', an['world_all']['ms'], 'gpu', an['world_all']['gpu_ms_on_gpu'], 'fps', an['world_all']['fps'], 'draws', an['world_all']['draws'], 'cpu', an['world_all']['cpu_prepare_ms'])
+print('window ms', an['world_window']['ms'], 'gpu', an['world_window']['gpu_ms_on_gpu'], 'fps', an['world_window']['fps'])
+print('vram', an['window_vram_mb'])
+print('present', an.get('window_present_lines'))
+print('ev', {k: v['count'] for k, v in an['evidence'].items() if isinstance(v, dict) and 'count' in v})
+print('refusals', an['evidence']['refusal_reasons'])
+
+# parse raw logs for grouping
+txt = open(os.path.join(BASE, 'stage65', 'runs', 's65-d1', 'err.txt'), encoding='utf-8', errors='replace').read()
+txt = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', txt)
+def ts(l):
+    return l[:27]
+ad = [l for l in txt.splitlines() if 'GPU-admitted' in l]
+fr = [l for l in txt.splitlines() if 'fps,' in l and 'larp_gpu::host' in l]
+rc = [l for l in txt.splitlines() if 'recorder interval' in l]
+def vals_ad(l):
+    return (int(re.search(r'groups=(\d+)', l).group(1)), int(re.search(r'packets=(\d+)', l).group(1)))
+nz = [(ts(l), *vals_ad(l)) for l in ad if vals_ad(l) != (0, 0)]
+z = [l for l in ad if vals_ad(l) == (0, 0)]
+print('admit total', len(ad), 'zero', len(z), 'nonzero', len(nz), 'first nonzero', nz[0], 'last', nz[-1])
+print('sum nonzero groups', sum(x[1] for x in nz), 'packets', sum(x[2] for x in nz))
+print('median nonzero groups', statistics.median([x[1] for x in nz]), 'packets', statistics.median([x[2] for x in nz]))
+print('frame lines total', len(fr), 'rec lines', len(rc))
+
+# window via ts range
+ws = datetime.strptime(an['window_start_ts'], '%Y-%m-%dT%H:%M:%S.%fZ').replace(tzinfo=timezone.utc)
+we = datetime.strptime(an['window_end_ts'], '%Y-%m-%dT%H:%M:%S.%fZ').replace(tzinfo=timezone.utc)
+def u(l):
+    return datetime.strptime(l[:26] + 'Z', '%Y-%m-%dT%H:%M:%S.%fZ').replace(tzinfo=timezone.utc)
+win = lambda l: ws <= u(l) <= we
+wad = [l for l in ad if win(l)]
+print('window admit', len(wad), [vals_ad(l) for l in wad])
+print('window sums', sum(vals_ad(l)[0] for l in wad), sum(vals_ad(l)[1] for l in wad))
+print('window frames', [(ts(l), l.split(' larp_gpu::host: ')[1][:120]) for l in fr if win(l)])
+print('window recs', [(ts(l), re.search(r'single=(\d+) multi=(\d+) refused=(\d+)', l).groups(), re.search(r'compute_packets=(\d+)', l).group(1), re.search(r'max_scratch_bytes=(\d+)', l).group(1)) for l in rc if win(l)])
+
+# group by recorder interval: for each recorder line, sum admitted lines since previous recorder line
+print('--- per-recorder-interval alignment (admitted packets between recorder lines) ---')
+prev = None
+for l in rc:
+    t = u(l)
+    seg = [a for a in ad if (prev is None or u(a) > prev) and u(a) <= t]
+    segnz = [vals_ad(a) for a in seg if vals_ad(a) != (0, 0)]
+    g = sum(x[0] for x in segnz); p = sum(x[1] for x in segnz)
+    m = re.search(r'single=(\d+) multi=(\d+) refused=(\d+) record_cpu_ms=([\d.]+) compute_packets=(\d+) raster_packets=(\d+)', l)
+    single = int(m.group(1)); cp = int(m.group(5))
+    print(f'{ts(l)} seg_ticks={len(seg)} nz_ticks={len(segnz)} admitted_groups={g} admitted_packets={p} single={single} compute_packets={cp} packets_ratio={p/cp*100:.2f}% groups_vs_single={g/single:.2f}')
+    prev = t

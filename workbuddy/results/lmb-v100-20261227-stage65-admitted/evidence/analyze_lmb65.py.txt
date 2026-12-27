@@ -1,0 +1,305 @@
+#!/usr/bin/env python
+"""Analyze one LMB stage62 run dir (s61-r3 / s61-r4): parse err.txt + timeline.
+
+Outputs a JSON summary to --out and prints a short table.
+"""
+import argparse
+import json
+import math
+import os
+import re
+import statistics
+from datetime import datetime, timezone
+
+ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+
+FRAME_RE = re.compile(
+    r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)\s+INFO larp_gpu::host: '
+    r'(?P<fps>[\d.]+) fps, (?P<ms>[\d.]+) ms/frame \((?P<cpu>[\d.]+) ms preparing: copies '
+    r'(?P<copy_ms>[\d.]+) ms (?P<copy_mb>[\d.]+) MB; (?P<gpu_ms>[\d.]+) ms on the GPU; '
+    r'(?P<back_ms>[\d.]+) ms copying back (?P<back_mb>[\d.]+) MB\), (?P<draws>\d+) draws/frame; '
+    r'dropped per frame: (?P<dropped>\d+) without a host pipeline \((?P<making>\d+) being made\), '
+    r'(?P<indirect>\d+) indirect executions; (?P<busy>.*)$')
+PRESENT_RE = re.compile(
+    r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)\s+INFO larp_gpu::host: times between presents over '
+    r'(?P<n>\d+) frames: shortest (?P<shortest>[\d.]+) ms, median (?P<median>[\d.]+), 95th percentile '
+    r'(?P<p95>[\d.]+), 99th (?P<p99>[\d.]+), longest (?P<longest>[\d.]+); change from one to the next: '
+    r'median (?P<chg_med>[\d.]+) ms, 95th percentile (?P<chg_p95>[\d.]+), largest (?P<chg_max>[\d.]+)')
+MEM_RE = re.compile(
+    r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)\s+INFO larp_gpu::host:\s+card memory, the system\'s count: '
+    r'the card\'s own in use (?P<own_used>\d+) MB of a budget of (?P<own_budget>\d+) MB, the PC\'s shared with '
+    r'the card in use (?P<shared_used>\d+) MB of (?P<shared_budget>\d+) MB')
+REC_RE = re.compile(
+    r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)\s+INFO larp_gpu::\w+: LMB NoMesh recorder interval.*?'
+    r'single=(?P<single>\d+) multi=(?P<multi>\d+) refused=(?P<refused>\d+) record_cpu_ms=(?P<record_cpu_ms>[\d.]+) '
+    r'compute_packets=(?P<compute_packets>\d+) raster_packets=(?P<raster_packets>\d+) windows=(?P<windows>\d+) '
+    r'mapped_windows=(?P<mapped_windows>\d+) max_scratch_bytes=(?P<max_scratch_bytes>\d+) '
+    r'max_title_records=(?P<max_title_records>\d+) max_recorded_packets=(?P<max_recorded_packets>\d+)')
+REFLEX_SLEEP_RE = re.compile(
+    r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)\s+INFO larp_gpu::reflex: Reflex telemetry since the last line '
+    r'.*?sleeps=(?P<sleeps>\d+) slept_ms=(?P<slept_ms>[\d.]+)')
+REFLEX_LAT_RE = re.compile(
+    r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)\s+INFO larp_gpu::reflex_latency: Reflex GetLatency 1Hz p50/p95 '
+    r'stage breakdown \(us\) frames=(?P<frames>\d+) sim_us=\[(?P<sim_lo>\d+), (?P<sim_hi>\d+)\] '
+    r'submit_us=\[(?P<sub_lo>\d+), (?P<sub_hi>\d+)\] os_queue_us=\[(?P<osq_lo>\d+), (?P<osq_hi>\d+)\] '
+    r'gpu_render_us=\[(?P<gpu_lo>\d+), (?P<gpu_hi>\d+)\] total_driver_lat_us=\[(?P<lat_lo>\d+), (?P<lat_hi>\d+)\] '
+    r'sleep_us=\[(?P<slp_lo>\d+), (?P<slp_hi>\d+)\]')
+
+
+def ts_unix(ts):
+    return datetime.strptime(ts, '%Y-%m-%dT%H:%M:%S.%fZ').replace(tzinfo=timezone.utc).timestamp()
+
+
+def pct(vals, q):
+    if not vals:
+        return None
+    v = sorted(vals)
+    k = (len(v) - 1) * q
+    lo, hi = math.floor(k), math.ceil(k)
+    if lo == hi:
+        return v[int(k)]
+    return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+
+def stats(vals):
+    if not vals:
+        return None
+    return {'n': len(vals), 'min': round(min(vals), 2), 'median': round(statistics.median(vals), 2),
+            'mean': round(sum(vals) / len(vals), 2), 'p95': round(pct(vals, 0.95), 2),
+            'max': round(max(vals), 2)}
+
+
+def analyze(rund, warmup=30, measure=60):
+    errp = os.path.join(rund, 'err.txt')
+    tl = {}
+    tlp = os.path.join(rund, 'timeline.json')
+    if os.path.exists(tlp):
+        tl = json.load(open(tlp, encoding='utf-8'))
+    frames, presents, mems, recs, sleep_lines, lat_lines, admits = [], [], [], [], [], [], []
+    raw = open(errp, encoding='utf-8', errors='replace').read()
+    txt = ANSI.sub('', raw)
+    for line in txt.splitlines():
+        line = line.rstrip('\r')
+        m = FRAME_RE.match(line)
+        if m:
+            d = m.groupdict()
+            frames.append({'ts': d['ts'], 'fps': float(d['fps']), 'ms': float(d['ms']), 'cpu_ms': float(d['cpu']),
+                           'copy_ms': float(d['copy_ms']), 'copy_mb': float(d['copy_mb']), 'gpu_ms': float(d['gpu_ms']),
+                           'back_ms': float(d['back_ms']), 'back_mb': float(d['back_mb']), 'draws': int(d['draws']),
+                           'dropped': int(d['dropped']), 'making': int(d['making']), 'indirect': int(d['indirect']),
+                           'busy': d['busy']})
+            continue
+        m = PRESENT_RE.match(line)
+        if m:
+            d = m.groupdict()
+            presents.append({'ts': d['ts'], 'n': int(d['n']), 'shortest': float(d['shortest']), 'median': float(d['median']),
+                             'p95': float(d['p95']), 'p99': float(d['p99']), 'longest': float(d['longest'])})
+            continue
+        m = MEM_RE.match(line)
+        if m:
+            d = m.groupdict()
+            mems.append({'ts': d['ts'], 'own_used_mb': int(d['own_used']), 'own_budget_mb': int(d['own_budget']),
+                         'shared_used_mb': int(d['shared_used']), 'shared_budget_mb': int(d['shared_budget'])})
+            continue
+        if 'LMB NoMesh GPU-admitted single-record interval' in line:
+            mt = re.match(r'^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z)', line)
+            mg = re.search(r'groups=(\d+)', line)
+            mp = re.search(r'packets=(\d+)', line)
+            admits.append({'ts': mt.group('ts') if mt else None,
+                           'groups': int(mg.group(1)) if mg else None,
+                           'packets': int(mp.group(1)) if mp else None,
+                           'line': line[:600]})
+            continue
+        m = REC_RE.match(line)
+        if m:
+            d = m.groupdict()
+            r = {'ts': d['ts']}
+            for k, v in d.items():
+                if k != 'ts':
+                    r[k] = float(v) if '.' in v else int(v)
+            recs.append(r)
+            continue
+        m = REFLEX_SLEEP_RE.match(line)
+        if m:
+            sleep_lines.append({'ts': m.group('ts'), 'sleeps': int(m.group('sleeps')), 'slept_ms': float(m.group('slept_ms'))})
+            continue
+        m = REFLEX_LAT_RE.match(line)
+        if m:
+            d = m.groupdict()
+            lat_lines.append({'ts': d['ts'], 'frames': int(d['frames']), 'submit_us': [int(d['sub_lo']), int(d['sub_hi'])],
+                              'os_queue_us': [int(d['osq_lo']), int(d['osq_hi'])],
+                              'gpu_render_us': [int(d['gpu_lo']), int(d['gpu_hi'])],
+                              'sleep_us': [int(d['slp_lo']), int(d['slp_hi'])]})
+            continue
+
+    world = [f for f in frames if f['draws'] >= 1000]
+    cutscene = [f for f in frames if 100 <= f['draws'] < 1000]
+    tw = ts_unix(world[0]['ts']) if world else None
+    w_start = tw + warmup if tw is not None else None
+    w_end = w_start + measure if w_start is not None else None
+    inwin = lambda ts: w_start is not None and w_start <= ts_unix(ts) <= w_end
+    wframes = [f for f in world if inwin(f['ts'])]
+    wpresents = [p for p in presents if inwin(p['ts'])]
+    wmems = [m for m in mems if inwin(m['ts'])]
+    wrecs = [r for r in recs if inwin(r['ts'])]
+    wadmits = [a for a in admits if a['ts'] and inwin(a['ts'])]
+    wsleep = [s for s in sleep_lines if inwin(s['ts'])]
+    wlat = [l for l in lat_lines if inwin(l['ts'])]
+
+    out = {'run_dir': rund, 'warmup_s': warmup, 'measure_s': measure, 'timeline': tl,
+           'launch_time': tl.get('launch_time'), 'counts': {'frames': len(frames), 'world_frames': len(world),
+           'window_frames': len(wframes), 'presents': len(presents), 'window_presents': len(wpresents),
+           'mem': len(mems), 'recorder': len(recs), 'window_recorder': len(wrecs), 'gpu_admitted': len(admits), 'window_gpu_admitted': len(wadmits)}}
+    out['cutscene_or_2d_records'] = [{'ts': f['ts'], 'fps': f['fps'], 'ms': f['ms'], 'draws': f['draws']} for f in cutscene]
+
+    def summ_world(fs):
+        return {
+            'n': len(fs),
+            'fps': stats([f['fps'] for f in fs]),
+            'ms': stats([f['ms'] for f in fs]),
+            'gpu_ms_on_gpu': stats([f['gpu_ms'] for f in fs]),
+            'cpu_prepare_ms': stats([f['cpu_ms'] for f in fs]),
+            'draws': stats([f['draws'] for f in fs]),
+            'dropped_no_host_pipeline': stats([f['dropped'] for f in fs]),
+            'indirect_exec': stats([f['indirect'] for f in fs]),
+            'busy': sorted({f['busy'] for f in fs}),
+            'frames_ge_50ms': sum(1 for f in fs if f['ms'] >= 50),
+            'frames_ge_100ms': sum(1 for f in fs if f['ms'] >= 100),
+            'frames_ge_200ms': sum(1 for f in fs if f['ms'] >= 200),
+        }
+
+    out['world_all'] = summ_world(world)
+    out['world_window'] = summ_world(wframes)
+    if world:
+        out['world_first'] = {'ts': world[0]['ts'], 'fps': world[0]['fps'], 'ms': world[0]['ms'], 'draws': world[0]['draws'],
+                              'gpu_ms': world[0]['gpu_ms'], 'busy': world[0]['busy']}
+        out['world_last'] = {'ts': world[-1]['ts'], 'fps': world[-1]['fps'], 'ms': world[-1]['ms'],
+                             'draws': world[-1]['draws'], 'gpu_ms': world[-1]['gpu_ms'], 'busy': world[-1]['busy']}
+        if tl.get('launch_time'):
+            lt = datetime.strptime(tl['launch_time'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp()
+            out['world_first_seconds_from_launch'] = round(tw - lt, 1)
+        out['window_start_ts'] = datetime.fromtimestamp(w_start, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + 'Z'
+        out['window_end_ts'] = datetime.fromtimestamp(w_end, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + 'Z'
+    if wpresents:
+        out['window_present_lines'] = {
+            'n': len(wpresents),
+            'median_ms': stats([p['median'] for p in wpresents]),
+            'p99_ms': stats([p['p99'] for p in wpresents]),
+            'longest_ms': stats([p['longest'] for p in wpresents]),
+            'shortest_ms': stats([p['shortest'] for p in wpresents]),
+            'frames_covered': sum(p['n'] for p in wpresents),
+        }
+    if wmems:
+        out['window_vram_mb'] = {'own_used': stats([m['own_used_mb'] for m in wmems]),
+                                 'shared_used': stats([m['shared_used_mb'] for m in wmems]),
+                                 'own_budget_mb': wmems[0]['own_budget_mb']}
+    if wrecs:
+        for k in ('compute_packets', 'raster_packets', 'windows', 'mapped_windows', 'refused', 'single', 'multi',
+                  'max_recorded_packets', 'max_scratch_bytes', 'record_cpu_ms'):
+            out.setdefault('window_recorder_stats', {})[k] = stats([r[k] for r in wrecs])
+    if wsleep:
+        out['window_reflex_sleep'] = {'n': len(wsleep), 'slept_ms': stats([s['slept_ms'] for s in wsleep]),
+                                      'sleeps': stats([s['sleeps'] for s in wsleep])}
+    if wlat:
+        out['window_reflex_latency'] = {
+            'n': len(wlat),
+            'submit_us_p50': stats([l['submit_us'][0] for l in wlat]),
+            'os_queue_us_p50': stats([l['os_queue_us'][0] for l in wlat]),
+            'gpu_render_us_p50': stats([l['gpu_render_us'][0] for l in wlat]),
+            'gpu_render_us_p95': stats([l['gpu_render_us'][1] for l in wlat]),
+        }
+
+    def admit_block(items):
+        if not items:
+            return {'n': 0}
+        vals_g = [a['groups'] for a in items if a['groups'] is not None]
+        vals_p = [a['packets'] for a in items if a['packets'] is not None]
+        recs_out = []
+        for a in items:
+            rec = {'ts': a['ts'], 'groups': a['groups'], 'packets': a['packets']}
+            if a['ts']:
+                at = ts_unix(a['ts'])
+                cand = [f for f in frames if abs(ts_unix(f['ts']) - at) <= 2.0]
+                if cand:
+                    f = min(cand, key=lambda f: abs(ts_unix(f['ts']) - at))
+                    rec['nearest_frame_ts'] = f['ts']
+                    rec['nearest_frame_delta_s'] = round(ts_unix(f['ts']) - at, 3)
+                    rec['nearest_frame_draws'] = f['draws']
+                    rec['nearest_frame_ms'] = f['ms']
+                else:
+                    rec['nearest_frame_ts'] = None
+                rc = [r for r in recs if abs(ts_unix(r['ts']) - at) <= 2.0]
+                if rc:
+                    r = min(rc, key=lambda r: abs(ts_unix(r['ts']) - at))
+                    rec['nearest_recorder_ts'] = r['ts']
+                    rec['nearest_recorder_single'] = r.get('single')
+                    rec['nearest_recorder_compute_packets'] = r.get('compute_packets')
+                    rec['nearest_recorder_raster_packets'] = r.get('raster_packets')
+                    rec['nearest_recorder_refused'] = r.get('refused')
+            recs_out.append(rec)
+        return {'n': len(items),
+                'lines_with_groups_field': len(vals_g), 'lines_with_packets_field': len(vals_p),
+                'groups': stats(vals_g) if vals_g else None,
+                'packets': stats(vals_p) if vals_p else None,
+                'groups_sum': sum(vals_g) if vals_g else None,
+                'packets_sum': sum(vals_p) if vals_p else None,
+                'nonzero_packet_lines': sum(1 for v in vals_p if v > 0),
+                'zero_packet_lines': sum(1 for v in vals_p if v == 0),
+                'records': recs_out}
+    out['gpu_admitted_all'] = admit_block(admits)
+    out['gpu_admitted_window'] = admit_block(wadmits)
+    # evidence counters over the whole log
+    pats = {
+        'host_pipeline_refused': 'host pipeline: refused',
+        'nomesh_raster_link_refused': 'NoMesh raster link refused',
+        'packed_sibling_refuses': 'packed sibling refuses',
+        'nomesh_route_selected': 'LMB NoMesh: real enhanced compute/raster route selected',
+        'nomesh_private_indirect_scratch': 'LMB NoMesh private indirect scratch selected',
+        'mesh_shaders_supported_false': 'mesh shaders supported=false',
+        'every_queued_pipeline_made': 'pipelines: every queued one is made',
+        'dred_mentions': 'DRED',
+        'gpu_timing_mentions': 'GPU_TIMING',
+        'audio_spatial_activated': 'audio spatial stream activated',
+        'panic': 'panicked',
+        'error_level': 'ERROR ',
+        'gpu_admitted_interval_lines': 'LMB NoMesh GPU-admitted single-record interval',
+    }
+    lines = txt.splitlines()
+    ev = {}
+    for k, p in pats.items():
+        hits = [l for l in lines if p in l]
+        ev[k] = {'count': len(hits), 'first': hits[0][:300] if hits else None, 'last': hits[-1][:300] if hits else None}
+    # refused-by-reason histogram
+    reasons = {}
+    for l in lines:
+        if 'NoMesh raster link refused' in l or 'host pipeline: refused' in l:
+            m = re.search(r'(?:refused error=|refused:?)\s*(.*?)\s*(?:hash=|shaders=|$)', l)
+            key = (m.group(1)[:90] if m else l[:90])
+            reasons[key] = reasons.get(key, 0) + 1
+    ev['refusal_reasons'] = dict(sorted(reasons.items(), key=lambda kv: -kv[1])[:12])
+    out['evidence'] = ev
+    # milestones
+    ms = {}
+    for key, p in [('nomesh_route', 'LMB NoMesh: real enhanced compute/raster route selected'),
+                   ('pipelines_made', 'pipelines: every queued one is made'),
+                   ('audio_activated', 'audio spatial stream activated')]:
+        h = [l for l in lines if p in l]
+        ms[key] = [l[:200] for l in h[:2]]
+    out['milestones'] = ms
+    return out
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('rund')
+    ap.add_argument('--out')
+    ap.add_argument('--warmup', type=int, default=30)
+    ap.add_argument('--measure', type=int, default=60)
+    a = ap.parse_args()
+    d = analyze(a.rund, a.warmup, a.measure)
+    if a.out:
+        json.dump(d, open(a.out, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
+    print(json.dumps({k: d[k] for k in ('counts', 'world_first', 'world_last', 'world_first_seconds_from_launch',
+                                         'world_all', 'world_window', 'window_present_lines', 'window_vram_mb',
+                                         'window_reflex_sleep', 'window_recorder_stats', 'gpu_admitted_all', 'gpu_admitted_window', 'evidence') if k in d},
+                     indent=1, ensure_ascii=False))
