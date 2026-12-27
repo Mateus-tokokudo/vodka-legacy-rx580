@@ -1,0 +1,104 @@
+diff --git a/crates/larp-gpu/src/indirect.rs b/crates/larp-gpu/src/indirect.rs
+index a4fc8f8..f0492dc 100644
+--- a/crates/larp-gpu/src/indirect.rs
++++ b/crates/larp-gpu/src/indirect.rs
+@@ -385,6 +385,19 @@ RWStructuredBuffer<uint> dst_args : register(u0);
+ RWStructuredBuffer<uint> budget : register(u1);
+ static const uint BUDGET = 1u << 27;
+ groupshared uint shared_total;
++void write_nomesh_packet(uint part, uint total) {
++    uint base = part * cap;
++    uint n = total > base ? min(total - base, cap) : 0u;
++    uint dst = part * 8u;
++    dst_args[dst] = n;
++    dst_args[dst + 1u] = 1u;
++    dst_args[dst + 2u] = 1u;
++    dst_args[dst + 3u] = n != 0u ? 1u : 0u;
++    dst_args[dst + 4u] = n * vertices_per_group;
++    dst_args[dst + 5u] = 1u;
++    dst_args[dst + 6u] = 0u;
++    dst_args[dst + 7u] = 0u;
++}
+ [numthreads(32, 1, 1)]
+ void main(uint lane : SV_GroupIndex) {
+     // Exactly one lane reads and charges the logical title command, once.
+@@ -417,8 +430,13 @@ void main(uint lane : SV_GroupIndex) {
+                 if (!fit) total = 0u;
+             }
+             uint old;
+-            InterlockedMax(budget[1], g.x <= 65535u ? g.x : 0u, old);
+-            InterlockedAdd(budget[2], g.x <= 65535u ? g.x : 0u, old);
++            uint asked = g.x <= 65535u ? g.x : 0u;
++            // Atomic max/add by zero cannot affect unsigned counters.
++            // Keep record/refusal counts and the original budget charge.
++            if (asked != 0u) {
++                InterlockedMax(budget[1], asked, old);
++                InterlockedAdd(budget[2], asked, old);
++            }
+             InterlockedAdd(budget[6], 1u, old);
+             if (total != g.x || g.y != 1u || g.z != 1u)
+                 InterlockedAdd(budget[5], 1u, old);
+@@ -431,22 +449,19 @@ void main(uint lane : SV_GroupIndex) {
+             InterlockedAdd(budget[3], total, old);
+             InterlockedAdd(budget[4], (total + cap - 1u) / cap, old);
+         }
+-        shared_total = total;
+-    }
++        // A compact layout with the complete native group envelope in
++        // one packet does not need cross-lane shared memory. Even zero
++        // work must overwrite the sole packet, including both counts.
++        if (packets == 1u) write_nomesh_packet(0u, total);
++        else shared_total = total;
++    }
++    // `packets` is a dispatch-uniform root constant. All lanes take the
++    // same exit; a multi-packet dispatch still has the original barrier.
++    if (packets == 1u) return;
+     GroupMemoryBarrierWithGroupSync();
+     uint total = shared_total;
+     for (uint part = lane; part < packets; part += 32u) {
+-        uint base = part * cap;
+-        uint n = total > base ? min(total - base, cap) : 0u;
+-        uint dst = part * 8u;
+-        dst_args[dst] = n;
+-        dst_args[dst + 1u] = 1u;
+-        dst_args[dst + 2u] = 1u;
+-        dst_args[dst + 3u] = n != 0u ? 1u : 0u;
+-        dst_args[dst + 4u] = n * vertices_per_group;
+-        dst_args[dst + 5u] = 1u;
+-        dst_args[dst + 6u] = 0u;
+-        dst_args[dst + 7u] = 0u;
++        write_nomesh_packet(part, total);
+     }
+ }
+ "#;
+@@ -2120,6 +2135,8 @@ mod tests {
+         use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
+         let vertices = 12;
+         let cases = [
++            ([65535, 1, 1], None, 0u32, 65535u32),
++            ([0, 1, 1], None, 0u32, 0u32),
+             ([32769, 1, 1], None, 0u32, 32769u32),
+             ([16386, 2, 4], Some(1), 0, 16386),
+             ([65535, 1, 1], Some(0), 0, 0),
+@@ -2161,7 +2178,7 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, None, &mut out).unwrap();
+                 out.unwrap()
+             };
+-            for (cap, (given, count, initial_budget, expected), metrics) in [16384u32,8192,4096,127].into_iter()
++            for (cap, (given, count, initial_budget, expected), metrics) in [65535u32,16384,8192,4096,127].into_iter()
+                 .flat_map(|cap| cases.into_iter().map(move |case|(cap,case)))
+                 .flat_map(|(cap,case)|[false,true].into_iter().map(move |metrics|(cap,case,metrics))) {
+                 let packets = nomesh_packet_count(cap, vertices).unwrap();
+@@ -2239,6 +2256,12 @@ void main() { uint old; InterlockedAdd(budget[10], 1u, old); }
+                 assert_eq!(actual[packets as usize * 8 + 10], expected, "actual indirect dispatch group count");
+                 assert_eq!(actual[packets as usize*8+3], if metrics {expected} else {0}, "admitted NoMesh groups");
+                 assert_eq!(actual[packets as usize*8+4], if metrics {expected.div_ceil(cap)} else {0}, "admitted NoMesh packets");
++                let enabled=count.is_none_or(|c|c!=0);
++                let asked=if enabled&&given[0]<=65535 {given[0]}else{0};
++                assert_eq!(actual[packets as usize*8+1],asked,"largest requested group count");
++                assert_eq!(actual[packets as usize*8+2],asked,"total requested groups");
++                assert_eq!(actual[packets as usize*8+5],u32::from(enabled&&(expected!=given[0]||given[1]!=1||given[2]!=1)),"refused/clamped records");
++                assert_eq!(actual[packets as usize*8+6],u32::from(enabled),"actual inspected logical records");
+                 back.Unmap(0, None);
+             }
+         }

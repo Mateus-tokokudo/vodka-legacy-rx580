@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "9f44f67bf598f0b76e143f1d674c14d37fa5449d",
+  "source_tree": "2a72dd7c7dd0f84dd9185b0b4f5f2551728dcc6f",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -469,6 +469,11 @@
       "name": "nomesh-relocated-corner-fixture.patch",
       "sha256": "542ee2084fef60694693dcf6dec0bc38a1527e76c45629e434a36f038dd58900",
       "source_tree": "9f44f67bf598f0b76e143f1d674c14d37fa5449d"
+    },
+    {
+      "name": "nomesh-single-packet-prep.patch",
+      "sha256": "baa5e7ba4d100fb0a1b846f5ab5f8553f213c98a8b01d7fcbc643a2d6b44b202",
+      "source_tree": "2a72dd7c7dd0f84dd9185b0b4f5f2551728dcc6f"
     }
   ]
 }
