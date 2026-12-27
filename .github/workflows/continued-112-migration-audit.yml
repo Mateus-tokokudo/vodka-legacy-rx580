@@ -26,7 +26,7 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='08127b7de674c3c0c5d15289f75b720b865045ec'
+          assert x['merged_source_tree']=='5cd34fc2789d394eb19d8a103640a1308f85c3cf'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - name: Fetch hash-pinned SDK once on the verified source
@@ -58,7 +58,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '08127b7de674c3c0c5d15289f75b720b865045ec') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '5cd34fc2789d394eb19d8a103640a1308f85c3cf') { throw 'Source tree mismatch' }
       - name: Restore checked FidelityFX stock
         working-directory: source
         run: |
@@ -68,6 +68,14 @@ jobs:
       - name: Windows GPU runtime and typecheck all tests
         working-directory: source
         run: cargo check --locked --target x86_64-pc-windows-msvc -p larp-gpu -p larp-game --all-targets --features larp-gpu/diagnostics
+      - name: Validate bounded exact diffuse capture scheduling and scene-admission diagnostics
+        working-directory: source
+        run: |
+          foreach ($test in @('exact_diffuse_hint_reserves_one_of_two_existing_tlas_attempts','exact_diffuse_capture_hint_is_not_scene_proof','resident_scene_meter_distinguishes_missing_trace_and_missing_top','private_bvh_capture_budget_separates_inspection_and_eligible_attempts')) {
+            cargo test --locked -p larp-gpu --lib --features diagnostics $test -- --nocapture 2>&1 | Tee-Object "$test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path "$test.log" -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw "missing test: $test" }
+          }
       - name: Actual WARP aligned BVH input and verified byte debit
         working-directory: source
         run: |
@@ -99,7 +107,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '08127b7de674c3c0c5d15289f75b720b865045ec') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '5cd34fc2789d394eb19d8a103640a1308f85c3cf') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -124,7 +132,7 @@ jobs:
       - name: Exact standalone source checkout
         run: |
           git clone --branch continued-ci-source continued-source.bundle source
-          test "$(git -C source rev-parse 'HEAD^{tree}')" = '08127b7de674c3c0c5d15289f75b720b865045ec'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = '5cd34fc2789d394eb19d8a103640a1308f85c3cf'
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal
       - name: Portable core, formats, game, pipeline and shader tests
@@ -148,7 +156,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '08127b7de674c3c0c5d15289f75b720b865045ec') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '5cd34fc2789d394eb19d8a103640a1308f85c3cf') { throw 'Source tree mismatch' }
           New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
           tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

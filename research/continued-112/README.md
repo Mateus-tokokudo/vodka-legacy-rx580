@@ -181,3 +181,8 @@ passed for 258 actual DXIL containers, 129 layout pairs, and 54 NoRT
 shader disassemblies with no RT instructions. Final source tree
 `08127b7de674c3c0c5d15289f75b720b865045ec`. Native WARP and the
 unpublished developer package remain actual CI gates.
+
+### Stage 13 — lighting regression isolation and actual BVH admission
+V100 manual play of stage 12 BUILD-ID `95ee82408308-20261227071540` reported initially black scene/HUD visible during cold compilation, subsequently worse lighting and no visible BVH effect. Live logs showed PSO world waits/drop, 18.3 FPS in a world minute, private resident TLAS/BLAS landings, and no verified actual hit. Cold cache and enabled experimental options confound FPS.
+The new upstream shadow-atlas helper explicitly documents the mixed encoding in the two translated screen-only writers. Restore ALL 24 affected exact Legacy 0.9.2 shader sources across standard/wide/no-ray layouts and disable the incompatible embedded Continued smooth filter rather than mix packed and lit bytes. This isolates one concrete discrepancy; it is not proof of visual repair. Ambient/SSGI source was byte-identical to the verified old source before this stage.
+BVH captures can consume both TLAS budget slots before the bound near-view destination appears. A consistent raw near-view descriptor from a recent frame now reserves one of the two EXISTING attempts, even if that previous destination had no scene receipt. Older transforms, address-only proof, and arbitrary scene selection remain forbidden. The separate resident GPU admission meter reports exact rejection categories and packet availability, not hits. Physical V100 screen and warm-cache FPS validation remain required. No release.

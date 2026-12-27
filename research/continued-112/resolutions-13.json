@@ -1,0 +1,143 @@
+{
+  "base_tree": "08127b7de674c3c0c5d15289f75b720b865045ec",
+  "tree": "5cd34fc2789d394eb19d8a103640a1308f85c3cf",
+  "raw_sha256": "01eff1b730f5bc04af2588a33eb9b2a203f70d7853fc0f6fda637ca404e20bf7",
+  "gzip_sha256": "99e665e7aa41adcf9c91f2a2e73caa259a895e70b87b893565de2b5a7ad935d9",
+  "resolutions": {
+    "crates/larp-gpu/src/bvh.rs": {
+      "before_sha256": "d109d46fbb7b5b25ccf8c3ed540ec47c7aea9badcc758e2a71185ca0835b3835",
+      "sha256": "9b9305ff9ac75653010fc3d4ec5e1de439a99a1211bf3645ef6cdf9a6a38cb09",
+      "reason": "Separate resident GPU scene admission diagnostics and record raw exact near-view capture hints without weakening scene proof."
+    },
+    "crates/larp-gpu/src/rt.rs": {
+      "before_sha256": "0fdbf82243bfe5d85f4b6814fffc0cb9cde5cc10161115665e2d91018d9de7e2",
+      "sha256": "89e35172af57a49c554d39ae700ee5769a4221795becb89dd89d71117203e49b",
+      "reason": "Reserve one existing TLAS capture attempt for exact previous near-view address, keep total budget and ownership checks."
+    },
+    "crates/larp-gpu/src/shader_replace.rs": {
+      "before_sha256": "0c54d14da9fe4b24416c454b532e42b0b146bdcc59eeacd43042663bfbb0e836",
+      "sha256": "9b7a7160b891218a3e193ad8f2ed4e37ad92f80825be27d0b00a3b6fde050fb1",
+      "reason": "Prevent embedded incompatible lit-byte smooth shader from mixing with packed-shadow compatibility baseline."
+    },
+    "shaders/nomesh-variants/heap-2097152/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "42b0e84294b16b8c4d8b08a7b61d27b305d0dee9c012d285947323e124496d5d",
+      "sha256": "a30be944a584504841a4f724b912787065f27d11ce67a4cdc6677219f300b55f",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/heap-2097152/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "13fbdfb5e794a4ce8743482958243707ca14668c96c3496b6a66e139246ba57e",
+      "sha256": "a6ad1e5110b5caf7d0a80ca18ba539f04c9f76a0b3fdc5d5f596102f4a53e8c8",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/heap-2097152/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "2689d7739405f8eb85b591899473e73f75164f0e3761bf64033449b8af333d0d",
+      "sha256": "6f9222ad7ef8936219533a963e69bcbdc21b5b2890924bc4bd243f64593b39f9",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/heap-2097152/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "1263055e1245a485605473dd3760c86540fc2da794f09db976057a7de134564a",
+      "sha256": "9d2b0b872d3aa1e087a0cb206a514a57fe251a8d417867414ebbb31a37e30d70",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/heap-2097152/b1eb5db361c10621.compute.hlsl": {
+      "before_sha256": "636598f60b8e7dc5e0b55102c06b0a76e54b587583285a24ad2116b44cfd9ffe",
+      "sha256": "2527f7bc1610a2eb6f9b5b2a90fdfce08697cdc4763939eb8ec00d8a55378bc2",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/heap-2097152/c07823591d4c66c0.compute.hlsl": {
+      "before_sha256": "5e217064a5ec2ecd07b0230c8d68bb05e4e9dbcb09738b64911fba9e4f2d483b",
+      "sha256": "1f482d88d758e229574037a0a728b6c118f76f1c6b38935cc1a73b9a91b82b20",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/heap-2097152/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "75d914cbfa2d36eb28a5dd0db0e02d83792de02e0ad1fa7d3054d1d4be1c23fd",
+      "sha256": "ac3076f78decfcc92fc9ae011c9925aec36bfb5d2a4f35958ee668f96bc4f3a8",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "ca82b93f903db1080efa558bca37d9f917f418975c35d49e8531e4ea6835b3d1",
+      "sha256": "336cb949b65e01f1236f7de8f69fb864f6fc5fd6975685606c861b0f3830183d",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "6053d4f3cf65f6ac3c4cc135f0a5baeee37418befd7b2553ba9d83d80b4f8bc8",
+      "sha256": "e05c5d53eef39b2d6ad63e721fd0cabc04c4552974452a2355422a55592948a0",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "3e1802c6407f50a6cb53a5c157417fbd6e8f2e03d683eb693c09c13da2433b0f",
+      "sha256": "5027907525e39a68a9e746b086feefcafac9ebb47910492513b0ddf047f6e850",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "01714de6338d6c16ef6b846b68d38fa5b341b0ba5433fc6a97271321407e333a",
+      "sha256": "530be508cbe6cd2562f7d4866c758d880ef25717245f836e2f9c1bb388bd83be",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "5d7aedd08c71c832886f843fa86c32abcaf5450091d1cc562a15763f1c374b49",
+      "sha256": "8c2af455e719ce60a9707fba335cdf2839d466d6686b116bdcb41161a035e5b7",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "da71fdec9869164055c7786a3479160f5992d70e927d5e636638496109b3e84f",
+      "sha256": "9a0cb735b36642af89925c0d0631c960e76e236eb5f1182b27eb829e893e9aae",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "629d54d90bdae1ab61cdb872c44e3c7b2da02548024a73fdd29b2bfb02236278",
+      "sha256": "5bf58e61961d4c1ec564d294272d8e37ae3ed6d4d304cc20249f66aa2361c366",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "1123b86318876726d66cee643ebb07ce9c04d5bed73a86f354fb089b7bc10f3a",
+      "sha256": "e9a4a292e37e712a275545909766fc60da0e211ec293b4e57448b5cdb6c6d645",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "c23f436567ade9fa163066dcec6b703dde1a61f0e012899e5462a8de062484dc",
+      "sha256": "8fad8e61270f0ebed2e5e3524f54561feff3df3a233fd410783c881c34a59596",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "461db45a49910d64bdddb5a2c1a6f2933cf3445ab149954f0eadf5c26dbfe653",
+      "sha256": "ef7e5b7dcbf18312775380b9a285d2d34e1725ff4c9cdf816074821e7765a557",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "6c30ef167225d0ee4dcc8db8787418a40dc026fa0657ddd0ed9d13a225f8e9b9",
+      "sha256": "035062907ee9f4d9c2059e2cde9b2cf2416906b06f47f32ef260e3a7c3354704",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "6c94f2e6eec85f59f969dc19f0c1f1b8602f964d703bd114afec1c51f8b80ce7",
+      "sha256": "684ec0f88bcf0ecce7b8d9a542bf803a8b07fb62ad00fa2859ec69958223799c",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "f6ac771e1d53f863a98088421fb3e9283cedb9d744e4eceff57c8a939d288cb9",
+      "sha256": "460e8a4c3628544c5dbea8c077a903fd4d76200efd7e784742966aa9073dc820",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "4eef610dd6e9c25a0d0c2fef1699e212303d997540b2cd585011863c4ee44caa",
+      "sha256": "2bb63388faec77b35ccf38160af7fe3c89aaaf23c89829f47be6dbe384b6eb41",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/b1eb5db361c10621.compute.hlsl": {
+      "before_sha256": "7257c5663486c53d9ddb6597c89362ffa55324671fd6299b8605d7591e7f1ec9",
+      "sha256": "646dc444e8894bb31c13f5f8475de4ca681747d64a829b0dcd3398bc55c25ebe",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/c07823591d4c66c0.compute.hlsl": {
+      "before_sha256": "c46e23542ae0a57f68141f9300b709ac85fb3678a015720aef2b1950b5acbc1a",
+      "sha256": "8a48988fe19a05768e13157842fae01a7c297c0fba7d7cd14a1c8c144458ab01",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    },
+    "shaders/replace/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "65398cde8e8f14383102b2c55c5ae80a5f618a899c7c635d738fb0c6dd2b8ed8",
+      "sha256": "07864e37154cbefa49b6c1e019edb688166961069d89f443692f3c82cb3eaa04",
+      "reason": "Restore exact verified Legacy packed-shadow writer/history source. Changed static standard/wide and no-ray variants together."
+    }
+  }
+}
