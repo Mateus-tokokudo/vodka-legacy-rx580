@@ -54,7 +54,13 @@
       "raw_sha256": "172feb9e694961a5934e83903bf2b20edc720d486ab1df76f0a926490a1b7c21",
       "gzip_sha256": "cbcabce4a749b8214fbc68f99f05de1ccefc1d78fbda39b6ed26bad013ade7c5",
       "result_tree": "ac487f3a6de0f2a7410b8bd2dcd23a973d437123"
+    },
+    {
+      "file": "stage14-reflection-writer-frontier.patch.gz",
+      "raw_sha256": "dc1a08a757537d05dc860f63a6d509f4527023eee6530400edaa07c874c13f03",
+      "gzip_sha256": "2ea696d1da650b37bfbac4542d10e24319104bdf7153ec30b02d7d3e44eca978",
+      "result_tree": "7a8c2e1fad105a078729f033c20ca3c57cf08a9d"
     }
   ],
-  "tree": "ac487f3a6de0f2a7410b8bd2dcd23a973d437123"
+  "tree": "7a8c2e1fad105a078729f033c20ca3c57cf08a9d"
 }
