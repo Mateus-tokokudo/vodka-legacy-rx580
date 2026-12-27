@@ -1,0 +1,685 @@
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index a07271d..f8e2efb 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -707,6 +707,7 @@ struct NomeshRecorded {
+     scratch_bytes: u64,
+     // Full-envelope comparison for successful compact SINGLE commands.
+     compact_full_reference: Option<u32>,
++    compact_linked: bool,
+ }
+ 
+ #[derive(Default)]
+@@ -725,6 +726,9 @@ struct NomeshRecordTotals {
+     compact_single_commands: u64,
+     compact_full_reference_packets: u64,
+     compact_recorded_packets: u64,
++    linked_single_commands: u64,
++    linked_full_reference_packets: u64,
++    linked_recorded_packets: u64,
+ }
+ 
+ impl NomeshRecordTotals {
+@@ -748,6 +752,11 @@ impl NomeshRecordTotals {
+                     self.compact_single_commands += 1;
+                     self.compact_full_reference_packets += u64::from(full);
+                     self.compact_recorded_packets += record.compute_packets;
++                    if record.compact_linked {
++                        self.linked_single_commands += 1;
++                        self.linked_full_reference_packets += u64::from(full);
++                        self.linked_recorded_packets += record.compute_packets;
++                    }
+                 }
+             }
+         }
+@@ -777,6 +786,9 @@ pub(crate) fn report_nomesh_record_metrics() {
+         compact_single_commands=t.compact_single_commands,
+         compact_full_reference_packets=t.compact_full_reference_packets,
+         compact_recorded_packets=t.compact_recorded_packets,
++        linked_single_commands=t.linked_single_commands,
++        linked_full_reference_packets=t.linked_full_reference_packets,
++        linked_recorded_packets=t.linked_recorded_packets,
+         "LMB NoMesh recorder interval (CPU totals, recorded commands; active GPU counts unknown)");
+     }
+ }
+@@ -801,8 +813,8 @@ fn nomesh_ordinary_bary_indirect_requires_exact_triangle_draws() {
+ #[test]
+ fn nomesh_recorder_metrics_count_partial_recording_and_maxima() {
+     let mut t=NomeshRecordTotals::default();
+-    t.add(NomeshRecorded{compute_packets:6,raster_packets:5,windows:1,mapped_windows:1,scratch_bytes:8<<20,compact_full_reference:None},9,false,1_000_000);
+-    t.add(NomeshRecorded{compute_packets:3,raster_packets:3,windows:0,mapped_windows:0,scratch_bytes:64<<20,compact_full_reference:None},1,true,2_000_000);
++    t.add(NomeshRecorded{compute_packets:6,raster_packets:5,windows:1,mapped_windows:1,scratch_bytes:8<<20,compact_full_reference:None,compact_linked:false},9,false,1_000_000);
++    t.add(NomeshRecorded{compute_packets:3,raster_packets:3,windows:0,mapped_windows:0,scratch_bytes:64<<20,compact_full_reference:None,compact_linked:false},1,true,2_000_000);
+     assert_eq!((t.single,t.multi,t.refused,t.cpu_ns),(1,1,1,3_000_000));
+     assert_eq!((t.compute_packets,t.raster_packets,t.windows,t.mapped_windows),(9,8,1,1));
+     assert_eq!((t.max_scratch_bytes,t.max_title_records,t.max_recorded_packets),(64<<20,9,6));
+@@ -816,11 +828,13 @@ fn nomesh_compact_metrics_count_only_successful_exact_single_envelopes() {
+         ..Default::default()
+     };
+     t.add(record(1,1),1,true,0);
+-    t.add(record(2,2),1,true,0);
++    let mut linked=record(2,2);linked.compact_linked=true;
++    t.add(linked,1,true,0);
+     t.add(record(1,0),1,false,0);
+     t.add(record(1,1),2,true,0);
+     t.add(record(9,9),1,true,0);
+     assert_eq!((t.compact_single_commands,t.compact_full_reference_packets,t.compact_recorded_packets),(2,16,3));
++    assert_eq!((t.linked_single_commands,t.linked_full_reference_packets,t.linked_recorded_packets),(1,8,2));
+ }
+ 
+ /// Larger private, transient geometry ranges reduce worst-case packet
+@@ -10625,6 +10639,7 @@ impl State {
+         let cap = chunks.peek().ok_or(Reason::BindFailed)?.groups;
+         let verts = emu.layout.max_primitives.checked_mul(3).ok_or(Reason::BindFailed)?;
+         if nomesh_metrics_enabled() {
++            metrics.compact_linked=emu.layout.omits_linked_generics();
+             metrics.compact_full_reference=emu.layout.uncompacted_group_bytes().and_then(|full|
+                 larp_shader::emit::MeshDirectChunks::count_for_geometry(full,verts,65535,bytes));
+         }
+diff --git a/crates/larp-gpu/src/pipeline.rs b/crates/larp-gpu/src/pipeline.rs
+index f89c3d6..cd153ad 100644
+--- a/crates/larp-gpu/src/pipeline.rs
++++ b/crates/larp-gpu/src/pipeline.rs
+@@ -66,6 +66,33 @@ struct NoMeshVariants {
+     pixel: [OnceLock<Result<Arc<Shader>, String>>;4],
+     compute_pso: NoMeshWeakSlots<host::HostPipeline>,
+     compute_depth_pso: NoMeshWeakSlots<host::HostPipeline>,
++    compute_linked: Mutex<HashMap<([u8;32],bool), Arc<NoMeshLinkedVariants>>>,
++}
++
++/// One exact private pixel consumer signature per title mesh. Hash locates
++/// a candidate; byte equality and same barycentric mode are mandatory.
++pub(super) struct NoMeshLinkedVariants {
++    pixel_dxil: Arc<[u8]>,
++    compute: [OnceLock<Result<(Arc<Shader>,larp_shader::emit::MeshEmu),String>>;4],
++    pso: NoMeshWeakSlots<host::HostPipeline>,
++}
++
++fn nomesh_linked_slot(
++    map:&Mutex<HashMap<([u8;32],bool),Arc<NoMeshLinkedVariants>>>,
++    pixel_dxil:Arc<[u8]>,bary:bool,
++)->Option<Arc<NoMeshLinkedVariants>> {
++    let key=(*blake3::hash(&pixel_dxil).as_bytes(),bary);
++    let mut map=map.lock().unwrap_or_else(|e|e.into_inner());
++    if let Some(entry)=map.get(&key) {
++        return (entry.pixel_dxil.as_ref()==pixel_dxil.as_ref()).then(||entry.clone());
++    }
++    // Bound persistent translations per title mesh; full shared layout
++    // remains the safe path for unusually diverse consumer signatures.
++    if map.len()>=8 {return None;}
++    let entry=Arc::new(NoMeshLinkedVariants{pixel_dxil,compute:std::array::from_fn(|_|OnceLock::new()),
++        pso:NoMeshWeakSlots::default()});
++    map.insert(key,entry.clone());
++    Some(entry)
+ }
+ 
+ /// Cache only a live, exact private compute pipeline. Unlike translated
+@@ -100,10 +127,12 @@ impl<T> NoMeshWeakSlots<T> {
+ }
+ 
+ pub(super) fn nomesh_compute_pso(source: &Shader, lean: bool, mapped: bool, depth_only: bool,
++    linked:Option<&NoMeshLinkedVariants>,
+     valid: impl Fn(&host::HostPipeline) -> bool,
+     create: impl FnOnce() -> Option<host::HostPipeline>) -> Option<Arc<host::HostPipeline>> {
+     let variants = source.nomesh_variants.get_or_init(|| Box::new(NoMeshVariants::default()));
+-    let slots = if depth_only { &variants.compute_depth_pso } else { &variants.compute_pso };
++    let slots = if let Some(linked)=linked { &linked.pso }
++        else if depth_only { &variants.compute_depth_pso } else { &variants.compute_pso };
+     slots.get_or_build(nomesh_variant_index(lean, mapped), valid, create)
+ }
+ 
+@@ -209,6 +238,23 @@ fn nomesh_compact_depth_cache_is_independent_of_full_and_pixel_modes() {
+     assert!(!std::ptr::eq(&slots.compute_pso,&slots.compute_depth_pso));
+ }
+ 
++#[test]
++fn nomesh_linked_compute_cache_is_exact_and_bounded() {
++    let map=Mutex::new(HashMap::new());
++    let bytes=|n|Arc::<[u8]>::from(vec![n,3,7]);
++    let first=nomesh_linked_slot(&map,bytes(0),false).unwrap();
++    let same=nomesh_linked_slot(&map,bytes(0),false).unwrap();
++    assert!(Arc::ptr_eq(&first,&same));
++    let bary=nomesh_linked_slot(&map,bytes(0),true).unwrap();
++    assert!(!Arc::ptr_eq(&first,&bary));
++    for i in 1..7 {assert!(nomesh_linked_slot(&map,bytes(i),false).is_some());}
++    assert!(nomesh_linked_slot(&map,bytes(7),false).is_none());
++    assert_eq!(map.lock().unwrap().len(),8);
++    assert!(Arc::ptr_eq(&first,&nomesh_linked_slot(&map,bytes(0),false).unwrap()));
++    first.compute[0].set(Err("normal".into())).ok().unwrap();
++    assert!(bary.compute[0].get().is_none() && first.compute[1].get().is_none());
++}
++
+ /// A shader container a title passed, shared by every pipeline with the
+ /// same bytes.
+ pub(crate) struct Shader {
+@@ -1249,17 +1295,18 @@ pub(super) fn nomesh_compute_shader(source: &Shader, lean: bool, mapped: bool, d
+     let variants=source.nomesh_variants.get_or_init(||Box::new(NoMeshVariants::default()));
+     let cells = if depth_only { &variants.compute_depth } else { &variants.compute };
+     cells[nomesh_variant_index(lean,mapped)]
+-        .get_or_init(||nomesh_compute_shader_uncached(source,lean,mapped,depth_only)).clone()
++        .get_or_init(||nomesh_compute_shader_uncached(source,lean,mapped,depth_only,None)).clone()
+ }
+ 
+-fn nomesh_compute_shader_uncached(source:&Shader,lean:bool,mapped:bool,depth_only:bool)
++fn nomesh_compute_shader_uncached(source:&Shader,lean:bool,mapped:bool,depth_only:bool,linked:Option<(&[u8],bool)>)
+     -> Result<(Arc<Shader>, larp_shader::emit::MeshEmu),String> {
+     use larp_shader::{Container, FourCC, emit};
+     if source.stage != "mesh" { return Err("NoMesh source is not a mesh shader".into()); }
+     let c = Container::parse(&source.container).map_err(|e| e.to_string())?;
+     let programs = larp_shader::native_programs(c.part(FourCC::DXIL).ok_or("missing title DXIL")?.data)
+         .map_err(|e| e.to_string())?;
+-    let work = || if depth_only { emit::translate_mesh_emulated_depth_only(&source.container, mapped) }
++    let work = || if let Some((pixel,bary))=linked {emit::translate_mesh_emulated_linked(&source.container,mapped,pixel,bary)}
++        else if depth_only { emit::translate_mesh_emulated_depth_only(&source.container, mapped) }
+         else if mapped { emit::translate_mesh_emulated_mapped(&source.container) }
+         else { emit::translate_mesh_emulated(&source.container) };
+     let (shader, layout) = if lean {
+@@ -1308,16 +1355,35 @@ fn nomesh_pixel_shader(pixel:&Shader,lean:bool,bary:bool)->Result<Arc<Shader>,St
+     }).clone()
+ }
+ 
++/// The same pixel policy is used by both compute layout proof and
++/// private raster construction. Never inspect native/retail DXIL instead.
++fn nomesh_pixel_bary(pixel:bool)->bool {
++    let native_bary=crate::host::made_host().and_then(|h|h.native_barycentrics());
++    nomesh_barycentric_policy(host::direct_nomesh_selected(),host::automatic_nomesh_selected(),
++        native_bary,std::env::var("LMB_NOMESH_BARY_EXPERIMENT").ok().as_deref(),pixel)
++}
++
++pub(super) fn nomesh_compute_linked_shader(source:&Shader,pixel:&Shader,lean:bool,mapped:bool)
++    ->Result<(Arc<Shader>,larp_shader::emit::MeshEmu,Arc<NoMeshLinkedVariants>),String> {
++    let bary=nomesh_pixel_bary(true);
++    let ps=nomesh_pixel_shader(pixel,lean,bary)?;
++    let bytes=ps.translated().and_then(|t|t.dxil_bytes(&ps)).ok_or("missing exact private consumer DXIL")?;
++    let variants=source.nomesh_variants.get_or_init(||Box::new(NoMeshVariants::default()));
++    let entry=nomesh_linked_slot(&variants.compute_linked,bytes,bary)
++        .ok_or("compact consumer cache capped or mismatched")?;
++    let (mesh,layout)=entry.compute[nomesh_variant_index(lean,mapped)]
++        .get_or_init(||nomesh_compute_shader_uncached(source,lean,mapped,false,
++            Some((entry.pixel_dxil.as_ref(),bary)))).clone()?;
++    Ok((mesh,layout,entry))
++}
++
+ /// Use the title PS's actual translated signature, not an independently
+ /// cached replacement with a potentially different linkage. The generated
+ /// unpack VS reads only private scratch, not any title resources.
+ pub(super) fn nomesh_raster_shaders(source: &Shader, pixel: Option<&Shader>, layout: &larp_shader::emit::MeshEmu, lean: bool)
+     -> Result<Vec<Arc<Shader>>, String> {
+     use larp_shader::emit;
+-    let native_bary=crate::host::made_host().and_then(|h| h.native_barycentrics());
+-    let bary=nomesh_barycentric_policy(host::direct_nomesh_selected(),
+-        host::automatic_nomesh_selected(),native_bary,
+-        std::env::var("LMB_NOMESH_BARY_EXPERIMENT").ok().as_deref(),pixel.is_some());
++    let bary=nomesh_pixel_bary(pixel.is_some());
+     let ps = pixel.map(|pixel|nomesh_pixel_shader(pixel,lean,bary)).transpose()?;
+     // The resident cached private shader has sealed its HostShader.dxil
+     // bytes. Read the actual lease, never the now-empty source Vec.
+diff --git a/crates/larp-gpu/src/pipeline/host.rs b/crates/larp-gpu/src/pipeline/host.rs
+index 3670888..7ac4615 100644
+--- a/crates/larp-gpu/src/pipeline/host.rs
++++ b/crates/larp-gpu/src/pipeline/host.rs
+@@ -1882,19 +1882,36 @@ impl HostPipeline {
+     fn nomesh_pair_target(shaders: &[Arc<Shader>], g: &GraphicsState, mapped: bool) -> Option<NoMeshPipelines> {
+         let source = shaders.iter().find(|s| s.stage == "mesh")?;
+         let pixel = shaders.iter().find(|s| s.stage == "pixel").map(AsRef::as_ref);
+-        // Only an exact mesh-only pipeline can omit generic exports.
+-        // Keep the ordinary full layout as a fallback even for depth-only.
+-        let compact = shaders.len() == 1 && pixel.is_none();
+-        for (depth_only, lean) in [(true,false),(true,true),(false,false),(false,true)] {
+-            if depth_only && !compact { continue; }
+-            let (mesh, layout) = match super::nomesh_compute_shader(source, lean, mapped, depth_only) {
+-                Ok(value) => value,
+-                Err(error) => { tracing::warn!(%error, hash = %source.hash, "NoMesh title translation refused"); continue; }
++        // Without a PS all generic exports are dead. With an exact
++        // two-stage mesh/PS pair the real translated PS proves a subset.
++        // The full shared layout remains the final fallback for both.
++        let depth_compact = shaders.len() == 1 && pixel.is_none();
++        let linked_compact = shaders.len() == 2 && pixel.is_some();
++        for (depth_only, linked_mode, lean) in [
++            (true,false,false),(true,false,true),(false,true,false),(false,true,true),
++            (false,false,false),(false,false,true)] {
++            if depth_only && !depth_compact || linked_mode && !linked_compact {continue;}
++            let (mesh,layout,linked)=if linked_mode {
++                match super::nomesh_compute_linked_shader(source,pixel.expect("exact pixel pair"),lean,mapped) {
++                    Ok((mesh,layout,entry))=>(mesh,layout,Some(entry)),
++                    Err(error)=>{tracing::debug!(%error,hash=%source.hash,"NoMesh linked compaction unavailable");continue;}
++                }
++            } else {
++                match super::nomesh_compute_shader(source,lean,mapped,depth_only) {
++                    Ok((mesh,layout))=>(mesh,layout,None),
++                    Err(error)=>{tracing::warn!(%error,hash=%source.hash,"NoMesh title translation refused");continue;}
++                }
+             };
+             let raster_shaders = match super::nomesh_raster_shaders(source, pixel, &layout, lean) {
+                 Ok(value) => value,
+                 Err(error) => { tracing::warn!(%error, hash = %source.hash, "NoMesh raster link refused"); continue; }
+             };
++            if let Some(linked)=linked.as_ref() {
++                let exact=raster_shaders.iter().find(|s|s.stage=="pixel")
++                    .and_then(|s|s.translated().and_then(|t|t.dxil_bytes(s)))
++                    .is_some_and(|bytes| bytes.as_ref()==linked.pixel_dxil.as_ref());
++                if !exact {continue;}
++            }
+             if mesh.translated().is_none_or(|t| !t.host.static_views.is_empty()
+                 || t.stores || t.stores_images || t.stores_by_address
+                 || !t.host.store_provenance.is_read_only())
+@@ -1921,7 +1938,7 @@ impl HostPipeline {
+             // The scratch compute PSO is independent of pixel/graphics state.
+             // Reuse only the exact private translation and root ABI; the
+             // raster PSO is still made for every actual graphics state.
+-            let Some(compute) = super::nomesh_compute_pso(source, lean, mapped, depth_only,
++            let Some(compute) = super::nomesh_compute_pso(source, lean, mapped, depth_only, linked.as_deref(),
+                 |p| Self::nomesh_compute_pso_matches(p, &mesh, scratch_root),
+                 || Self::build_target(&[mesh.clone()], None, false, false, false, false, None,
+                     scratch_root, false)) else { continue; };
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index aa9db8a..12852fc 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -21769,7 +21769,7 @@ impl<'a> Lower<'a> {
+                 // Omitted generic exports still undergo title lowering,
+                 // half packing, usage checks and execution predicates.
+                 // Only the dead private scratch store is eliminated.
+-                if output.dword_offset == super::mesh_layout::OMITTED_DEPTH_GENERIC {
++                if super::mesh_layout::omitted_generic(output.dword_offset) {
+                     if output.kind != 0 { return Err("cannot omit mesh system output"); }
+                     continue;
+                 }
+diff --git a/crates/larp-shader/src/emit/mesh_compute.rs b/crates/larp-shader/src/emit/mesh_compute.rs
+index 95938f5..099b834 100644
+--- a/crates/larp-shader/src/emit/mesh_compute.rs
++++ b/crates/larp-shader/src/emit/mesh_compute.rs
+@@ -484,7 +484,7 @@ mod tests {
+         // target for packed records. Its original group number can reset
+         // between records while local scratch slices stay disjoint.
+         let (mapped, mapped_layout) = super::super::emit_mesh_emulated_target(
+-            &c, &native, &p, &st, &io, &res, true, false).expect("mapped NoMesh compute");
++            &c, &native, &p, &st, &io, &res, true, false, None).expect("mapped NoMesh compute");
+         let mut expected_layout = layout();
+         expected_layout.mapped_group_id = true;
+         assert_eq!(mapped_layout, expected_layout);
+@@ -493,7 +493,7 @@ mod tests {
+         assert_ne!(mapped.dxil, shader.dxil);
+         assert!(super::super::mesh_unpack_vertex_shader(&mapped_layout, None).is_ok());
+         let (compact_mapped, compact_layout)=super::super::emit_mesh_emulated_target(
+-            &c,&native,&p,&st,&io,&res,true,true).expect("mapped mesh-only compact");
++            &c,&native,&p,&st,&io,&res,true,true,None).expect("mapped mesh-only compact");
+         assert_eq!(compact_layout.prim_dwords,0);
+         assert_eq!(compact_layout.group_bytes(),52);
+         assert!(compact_layout.mapped_group_id);
+@@ -608,11 +608,25 @@ mod tests {
+         let pixel=super::super::lower::with_emulated_mesh_barycentrics(||
+             super::super::lower::emulated_mesh_barycentric_tests::fixture(true));
+         let unpack=super::super::mesh_unpack_vertex_shader_with_barycentrics(&emu,&pixel).unwrap();
++        // Actual translated packed-corner consumer keeps the full pair
++        // of packed words yet omits the fifteen wholly unused exports.
++        let (linked,linked_layout)=super::super::emit_mesh_emulated_target(
++            &c,&native,&p,&st,&io,&res,false,false,Some((&pixel,true))).expect("linked compact exports");
++        assert_eq!(linked_layout.vertex_dwords,6);
++        assert_eq!(linked_layout.group_bytes(),76);
++        assert_eq!(linked_layout.vertex_outputs[1],emu.vertex_outputs[1]);
++        assert!(linked_layout.vertex_outputs[2..].iter().all(|o|
++            o.dword_offset==super::super::mesh_layout::OMITTED_LINKED_GENERIC));
++        assert_eq!(linked_layout.uncompacted_group_bytes(),emu.checked_group_bytes());
++        assert!(linked.store_provenance.is_read_only());
++        let linked_vs=super::super::mesh_unpack_vertex_shader_with_barycentrics(&linked_layout,&pixel).unwrap();
++        assert!(!linked_vs.is_empty());
++        assert!(super::super::mesh_unpack_vertex_shader(&linked_layout,None).is_err());
+         // The same real console code with no pixel stage may omit every
+         // generic packed/full export. The source signature IDs remain
+         // intact and the normal raster-pair ABI is not reused.
+         let (compact, small)=super::super::emit_mesh_emulated_target(
+-            &c,&native,&p,&st,&io,&res,false,true).expect("mesh-only compact exports");
++            &c,&native,&p,&st,&io,&res,false,true,None).expect("mesh-only compact exports");
+         assert_eq!(small.vertex_dwords,4);
+         assert_eq!(small.group_bytes(),52);
+         assert_eq!(small.vertex_outputs.len(),emu.vertex_outputs.len());
+@@ -660,6 +674,11 @@ mod tests {
+                     let mut compact_expected=vec![(1<<10)|(2<<20)];
+                     for _ in 0..3 {compact_expected.extend(pos);}
+                     warp_scratch(&compact_cs,&compact_expected,None);
++                    let mut linked_cs=linked.dxil;let mut linked_vs=linked_vs;
++                    v.validate(&mut linked_cs).unwrap();v.validate(&mut linked_vs).unwrap();
++                    let mut linked_expected=vec![(1<<10)|(2<<20)];
++                    for _ in 0..3 {linked_expected.extend(pos);linked_expected.extend([0x4000_3c00,0x4400_4200]);}
++                    warp_scratch(&linked_cs,&linked_expected,None);
+                 }
+                 Err(error) if std::env::var_os("LMB_REQUIRE_DXIL_VALIDATOR").is_some()=>panic!("{error}"),
+                 Err(_)=>{}
+diff --git a/crates/larp-shader/src/emit/mesh_layout.rs b/crates/larp-shader/src/emit/mesh_layout.rs
+index af65c6c..233808a 100644
+--- a/crates/larp-shader/src/emit/mesh_layout.rs
++++ b/crates/larp-shader/src/emit/mesh_layout.rs
+@@ -22,6 +22,11 @@ pub const INDIRECT_SLOT_MAP_FLAG: u32 = u32::MAX;
+ /// A generic export deliberately omitted only for an exact mesh-only PSO.
+ /// Preserve the title signature ID; do not allocate an actual dword.
+ pub(super) const OMITTED_DEPTH_GENERIC: u32 = u32::MAX;
++pub(super) const OMITTED_LINKED_GENERIC: u32 = u32::MAX - 1;
++
++pub(super) fn omitted_generic(offset:u32)->bool {
++    matches!(offset,OMITTED_DEPTH_GENERIC|OMITTED_LINKED_GENERIC)
++}
+ 
+ /// One vertex or per-primitive attribute stored in the emulated mesh buffer.
+ #[derive(Debug, Clone, PartialEq, Eq)]
+@@ -120,13 +125,41 @@ impl MeshEmu {
+             .any(|out| out.dword_offset == OMITTED_DEPTH_GENERIC)
+     }
+ 
++    pub fn omits_linked_generics(&self)->bool {
++        self.vertex_outputs.iter().chain(&self.prim_outputs)
++            .any(|o|o.dword_offset==OMITTED_LINKED_GENERIC)
++    }
++
++    /// Repack only generic exports with no exact consumer. The supplied
++    /// masks are built by the same linker as the real unpack VS.
++    pub(super) fn compact_linked(&mut self, vertex:&[bool], primitive:&[bool])->Option<()> {
++        self.checked_group_bytes()?;
++        fn repack(outputs:&mut [MeshOutput], keep:&[bool])->Option<u32> {
++            if outputs.len()!=keep.len() { return None; }
++            let mut next=0u32;
++            for (out,&keep) in outputs.iter_mut().zip(keep) {
++                if omitted_generic(out.dword_offset) {return None;}
++                if !keep && out.kind==0 {out.dword_offset=OMITTED_LINKED_GENERIC;}
++                else {
++                    out.dword_offset=next;
++                    next=next.checked_add(u32::from(out.cols))?;
++                }
++            }
++            Some(next)
++        }
++        self.vertex_dwords=repack(&mut self.vertex_outputs,vertex)?;
++        self.prim_dwords=repack(&mut self.prim_outputs,primitive)?;
++        self.checked_group_bytes()?;
++        Some(())
++    }
++
+     /// Exact counterfactual full byte layout for telemetry only. No
+     /// dispatch is ever sized from the counterfactual. A noncompact
+     /// layout has no comparison.
+     pub fn uncompacted_group_bytes(&self) -> Option<u32> {
+-        if !self.omits_depth_generics() { return None; }
++        if !self.vertex_outputs.iter().chain(&self.prim_outputs).any(|o|omitted_generic(o.dword_offset)) { return None; }
+         let omitted = |items: &[MeshOutput]| items.iter()
+-            .filter(|o|o.dword_offset==OMITTED_DEPTH_GENERIC)
++            .filter(|o|omitted_generic(o.dword_offset))
+             .try_fold(0u32, |sum,o|sum.checked_add(u32::from(o.cols)));
+         let vertex = omitted(&self.vertex_outputs)?.checked_mul(self.max_vertices)?;
+         let primitive = omitted(&self.prim_outputs)?.checked_mul(self.max_primitives)?;
+@@ -157,7 +190,7 @@ impl MeshEmu {
+         let fits = |out: &MeshOutput, words: u32| {
+             (1..=4).contains(&out.cols)
+                 && out.col.checked_add(out.cols).is_some_and(|n| n <= 4)
+-                && if out.dword_offset == OMITTED_DEPTH_GENERIC { out.kind == 0 }
++                && if omitted_generic(out.dword_offset) { out.kind == 0 }
+                     else { out.dword_offset.checked_add(u32::from(out.cols)).is_some_and(|n| n <= words) }
+         };
+         if self.vertex_outputs.iter().any(|out| !fits(out, self.vertex_dwords))
+diff --git a/crates/larp-shader/src/emit/mesh_raster_tests.rs b/crates/larp-shader/src/emit/mesh_raster_tests.rs
+index 5425809..1e9e314 100644
+--- a/crates/larp-shader/src/emit/mesh_raster_tests.rs
++++ b/crates/larp-shader/src/emit/mesh_raster_tests.rs
+@@ -177,6 +177,59 @@ fn nomesh_position_guard_reuse_culls_every_nonfinite_corner() {
+     }
+ }
+ 
++/// Actual linked consumer reads material but neither of the dead
++/// generic vertex/primitive rows. Compare both full and compact layouts
++/// against the same nonzero raster pixels with real WARP.
++#[test]
++fn nomesh_compact_linked_pixel_preserves_real_raster_and_rejects_missing_export() {
++    let mut full=layout();
++    full.vertex_dwords=8;
++    full.vertex_outputs.push(MeshOutput{name:"UNUSED_VERTEX".into(),index:0,kind:0,
++        comp:9,interp:4,row:Some(1),col:0,cols:4,dword_offset:4});
++    full.prim_dwords=3;
++    full.prim_outputs.push(MeshOutput{name:"UNUSED_PRIM".into(),index:0,kind:0,
++        comp:5,interp:1,row:Some(2),col:0,cols:2,dword_offset:1});
++    let (_,_,pixel)=shaders(&full);
++    let mut compact=full.clone();
++    super::mesh_unpack::compact_linked_layout(&mut compact,&pixel,false).unwrap();
++    assert_eq!((compact.vertex_dwords,compact.prim_dwords),(4,1));
++    assert_eq!(compact.group_bytes(),layout().group_bytes());
++    assert_eq!(compact.uncompacted_group_bytes(),full.checked_group_bytes());
++    let mut other=Shader::new(true);
++    other.inputs=vec![SigElement{name:"UNUSED_PRIM".into(),index:0,kind:0,
++        comp:5,interp:1,row:Some(0),col:0,cols:2,usage:3,half:false}];
++    other.outputs=vec![SigElement{name:"SV_Target".into(),index:0,kind:16,
++        comp:5,interp:0,row:Some(0),col:0,cols:1,usage:1,half:false}];
++    let e=other.entry;let z=other.m.i32(0);let z8=other.m.i8(0);
++    let undef=other.m.undef(other.t.i32);
++    let value=other.op(e,"loadInput.i32",Attr::ReadNone,other.t.i32,4,&[z,z,z8,undef]);
++    other.op(e,"storeOutput.i32",Attr::NoUnwind,other.t.void,5,&[z,z,z8,value]);
++    other.m.terminate(e,Term::Ret);
++    let other=other.finish();
++    assert!(mesh_unpack_vertex_shader(&full,Some(&other)).is_ok());
++    assert!(mesh_unpack_vertex_shader(&compact,Some(&other)).is_err());
++    for emu in [&full,&compact] {
++        let (cs,vs,ps)=shaders(emu);
++        assert_eq!(ps,pixel);
++        let chunks:Vec<_>=MeshDirectChunks::new(emu,42,2,u64::from(emu.group_bytes())).unwrap().collect();
++        assert_eq!(chunks.len(),2);
++        assert!(!cs.is_empty()&&!vs.is_empty());
++        #[cfg(windows)]
++        {
++            use super::validator::Validator;
++            match Validator::load(Validator::default_path().as_deref()) {
++                Ok(mut v)=>{
++                    let (mut cs,mut vs,mut ps)=(cs,vs,ps);
++                    for shader in [&mut cs,&mut vs,&mut ps]{v.validate(shader).unwrap();}
++                    warp_render(&cs,&vs,None,&ps,&chunks,false,RasterDraw::Direct);
++                }
++                Err(error) if std::env::var_os("LMB_REQUIRE_DXIL_VALIDATOR").is_some()=>panic!("{error}"),
++                Err(_)=>{},
++            }
++        }
++    }
++}
++
+ /// Actual native scratch/raster proof for growing direct slice capacity:
+ /// both independent one-group dispatches and one larger two-group
+ /// dispatch must produce the same two independently identifiable triangles.
+diff --git a/crates/larp-shader/src/emit/mesh_unpack.rs b/crates/larp-shader/src/emit/mesh_unpack.rs
+index c94081a..59b1289 100644
+--- a/crates/larp-shader/src/emit/mesh_unpack.rs
++++ b/crates/larp-shader/src/emit/mesh_unpack.rs
+@@ -7,7 +7,7 @@
+ use std::collections::BTreeMap;
+ use super::bitcode::{Attr, Bin, Cast, Term, pred};
+ use super::container::SigElement;
+-use super::mesh_layout::{MeshEmu, MeshOutput, packed_invalid_mask};
++use super::mesh_layout::{MeshEmu, MeshOutput, omitted_generic, packed_invalid_mask};
+ 
+ const DIRECT_SCRATCH_BYTE_LIMIT: u32 = 0x7fff_ffc0;
+ const DIRECT_DISPATCH_GROUP_LIMIT: u32 = 65_535;
+@@ -211,7 +211,7 @@ fn plan_mode(emu:&MeshEmu,inputs:&[SigElement],interps:Option<&crate::det::HashM
+                 let of=original.next().ok_or_else(||unsupported("synthetic corner lacks original pixel input"))?;
+                 if original.next().is_some() || of.half {return Err(unsupported("ambiguous or half-width synthetic corner source"));}
+                 let (mapped,primitive,skip)=find_output(emu,of).ok_or_else(||unsupported("synthetic corner lacks a unique mesh output"))?;
+-                if mapped.comp!=input.comp || skip.checked_add(input.cols).is_none_or(|n|n>mapped.cols) {
++                if omitted_generic(mapped.dword_offset) || mapped.comp!=input.comp || skip.checked_add(input.cols).is_none_or(|n|n>mapped.cols) {
+                     return Err(unsupported("incompatible synthetic corner components"));
+                 }
+                 let offset=mapped.dword_offset.checked_add(u32::from(skip)).ok_or_else(||unsupported("synthetic corner offset overflow"))?;
+@@ -228,6 +228,7 @@ fn plan_mode(emu:&MeshEmu,inputs:&[SigElement],interps:Option<&crate::det::HashM
+         let mut sig = input.clone();
+         if sig.kind == 3 { sig.col = 0; sig.cols = 4; }
+         if sig.kind == 3 && primitive
++            || omitted_generic(mapped.dword_offset)
+             || mapped.comp != sig.comp
+             || skip.checked_add(sig.cols).is_none_or(|cols| cols > mapped.cols) {
+             return Err(unsupported("incompatible mesh-to-pixel attributes"));
+@@ -462,12 +463,15 @@ pub fn mesh_unpack_vertex_shader_with_barycentrics(emu:&MeshEmu,pixel_dxil:&[u8]
+     linked_vertex_shader(emu,Some(pixel_dxil),true)
+ }
+ 
+-fn linked_vertex_shader(emu:&MeshEmu,pixel_dxil:Option<&[u8]>,synthesize_barycentrics:bool)->Result<Vec<u8>,ShaderError> {
++fn linked_output_plan(emu:&MeshEmu,pixel_dxil:Option<&[u8]>,synthesize_barycentrics:bool)->Result<Vec<Output>,ShaderError> {
+     // This proof is about the presence of the pixel stage, not whether
+     // reflection happens to report zero pixel inputs.
+     if emu.omits_depth_generics() && pixel_dxil.is_some() {
+         return Err(unsupported("mesh-only compact layout cannot link a pixel stage"));
+     }
++    if emu.omits_linked_generics() && pixel_dxil.is_none() {
++        return Err(unsupported("linked compact layout requires its pixel consumer"));
++    }
+     let (inputs, interps) = if let Some(bytes) = pixel_dxil {
+         let container = Container::parse(bytes)?;
+         let inputs = container.part(FourCC::ISG1).map(|part| super::host_signature(part.data)).transpose()?.unwrap_or_default();
+@@ -476,8 +480,59 @@ fn linked_vertex_shader(emu:&MeshEmu,pixel_dxil:Option<&[u8]>,synthesize_barycen
+     } else {
+         (vec![], None)
+     };
+-    let outputs = plan_mode(emu,&inputs,interps.as_ref(),synthesize_barycentrics)?;
+-    Ok(emit(emu, &outputs))
++    plan_mode(emu,&inputs,interps.as_ref(),synthesize_barycentrics)
++}
++
++fn linked_vertex_shader(emu:&MeshEmu,pixel_dxil:Option<&[u8]>,synthesize_barycentrics:bool)->Result<Vec<u8>,ShaderError> {
++    let outputs=linked_output_plan(emu,pixel_dxil,synthesize_barycentrics)?;
++    Ok(emit(emu,&outputs))
++}
++
++/// Exact consumer proof on the actual sealed private PS DXIL, including
++/// synthesized corner and primitive reads. Keep whole original export
++/// records if ANY of their channels is referenced.
++pub(super) fn compact_linked_layout(emu:&mut MeshEmu,pixel:&[u8],bary:bool)->Result<(),ShaderError> {
++    // A valid actual PS container is mandatory. Do not treat a missing
++    // signature in arbitrary data as proof that no varying is consumed.
++    let container=Container::parse(pixel)?;
++    let stage=container.part(FourCC::DXIL).and_then(|p|p.data.get(..4))
++        .map(|b|u32::from_le_bytes(b.try_into().expect("four bytes"))>>16);
++    if stage!=Some(0) || container.part(FourCC::ISG1).is_none()
++        || container.part(FourCC::PSV0).is_none() {
++        return Err(unsupported("compact linkage requires actual pixel DXIL signature"));
++    }
++    let outputs=linked_output_plan(emu,Some(pixel),bary)?;
++    let mut vertex:Vec<_>=emu.vertex_outputs.iter().map(|o|o.kind!=0).collect();
++    let mut primitive:Vec<_>=emu.prim_outputs.iter().map(|o|o.kind!=0).collect();
++    fn mark(items:&[MeshOutput],keep:&mut[bool],at:u32,count:u8)->Option<()> {
++        let end=at.checked_add(u32::from(count))?;
++        let mut found=items.iter().enumerate().filter(|(_,o)|
++            !omitted_generic(o.dword_offset) && o.dword_offset<=at &&
++                o.dword_offset.checked_add(u32::from(o.cols)).is_some_and(|last|end<=last));
++        let (index,_)=found.next()?;
++        if found.next().is_some(){return None;}
++        *keep.get_mut(index)?=true;
++        Some(())
++    }
++    for out in &outputs {
++        let result=match out.source {
++            Source::Vertex(at)|Source::Corner{offset:at,..}=>mark(&emu.vertex_outputs,&mut vertex,at,out.sig.cols),
++            Source::Primitive(at)=>mark(&emu.prim_outputs,&mut primitive,at,out.sig.cols),
++            Source::Weights=>Some(()),
++        };
++        result.ok_or_else(||unsupported("ambiguous compact pixel source span"))?;
++    }
++    if vertex.iter().chain(&primitive).all(|&v|v) {
++        return Err(unsupported("no unconsumed mesh exports to compact"));
++    }
++    let old=emu.checked_group_bytes().ok_or_else(||unsupported("invalid full mesh scratch layout"))?;
++    emu.compact_linked(&vertex,&primitive).ok_or_else(||unsupported("invalid compact pixel scratch layout"))?;
++    let new=emu.checked_group_bytes().ok_or_else(||unsupported("invalid compact pixel scratch bytes"))?;
++    if new>=old {return Err(unsupported("compact pixel scratch did not shrink"));}
++    // Resolve the actual consumer again against the new signature and
++    // offsets. No omitted export may now be read through a different row.
++    linked_output_plan(emu,Some(pixel),bary)?;
++    Ok(())
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/larp-shader/src/emit/mod.rs b/crates/larp-shader/src/emit/mod.rs
+index 818d741..965dcbc 100644
+--- a/crates/larp-shader/src/emit/mod.rs
++++ b/crates/larp-shader/src/emit/mod.rs
+@@ -1019,22 +1019,28 @@ fn raster_fp16_io(mesh_emulated: bool, pixel: bool) -> bool {
+ /// Keep the layout beside it; never insert either into the native MS cache.
+ /// A first direct recorder will own space 52, dispatch limits and barriers.
+ pub fn translate_mesh_emulated(container: &[u8]) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    translate_mesh_emulated_target(container, false, false)
++    translate_mesh_emulated_target(container, false, false, None)
+ }
+ 
+ /// Independent uncached variant for future packed multi-record commands.
+ /// The recorder must bind an actual per-group map SRV when the layout
+ /// reports mapped_group_id; no native result/cache or direct PSO changes.
+ pub fn translate_mesh_emulated_mapped(container: &[u8]) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    translate_mesh_emulated_target(container, true, false)
++    translate_mesh_emulated_target(container, true, false, None)
+ }
+ 
+ /// Separate, explicitly mesh-only target; no pixel-stage ABI can use it.
+ pub fn translate_mesh_emulated_depth_only(container: &[u8], mapped: bool) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    translate_mesh_emulated_target(container, mapped, true)
++    translate_mesh_emulated_target(container, mapped, true, None)
+ }
+ 
+-fn translate_mesh_emulated_target(container: &[u8], mapped: bool, depth_only: bool) -> Result<(HostShader, MeshEmu), ShaderError> {
++/// Exact linked private target; the CPU passes the actual sealed private
++/// pixel DXIL and the same barycentric policy used by the unpack VS.
++pub fn translate_mesh_emulated_linked(container:&[u8],mapped:bool,pixel:&[u8],bary:bool)->Result<(HostShader,MeshEmu),ShaderError> {
++    translate_mesh_emulated_target(container,mapped,false,Some((pixel,bary)))
++}
++
++fn translate_mesh_emulated_target(container: &[u8], mapped: bool, depth_only: bool, linked:Option<(&[u8],bool)>) -> Result<(HostShader, MeshEmu), ShaderError> {
+     let c = Container::parse(container)?;
+     let native = translated_program(&c)?;
+     if native.stage != HwStage::Ms {
+@@ -1045,7 +1051,7 @@ fn translate_mesh_emulated_target(container: &[u8], mapped: bool, depth_only: bo
+         let st = structure::structure(&p)?;
+         let res = resource::track(&p, &native.layout, native.stage, Some(&st))?;
+         let io = io::raise(&p, &native)?;
+-        emit_mesh_emulated_target(&c, &native, &p, &st, &io, &res, mapped, depth_only)
++        emit_mesh_emulated_target(&c, &native, &p, &st, &io, &res, mapped, depth_only, linked)
+     })
+ }
+ 
+@@ -1055,12 +1061,12 @@ pub fn emit_mesh_emulated(
+     c: &Container, native: &NativeProgram, p: &ir::Program, st: &structure::Structured,
+     io: &io::Io, res: &resource::Resources,
+ ) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    emit_mesh_emulated_target(c, native, p, st, io, res, false, false)
++    emit_mesh_emulated_target(c, native, p, st, io, res, false, false, None)
+ }
+ 
+ fn emit_mesh_emulated_target(
+     c: &Container, native: &NativeProgram, p: &ir::Program, st: &structure::Structured,
+-    io: &io::Io, res: &resource::Resources, mapped: bool, depth_only: bool,
++    io: &io::Io, res: &resource::Resources, mapped: bool, depth_only: bool, linked:Option<(&[u8],bool)>,
+ ) -> Result<(HostShader, MeshEmu), ShaderError> {
+     lower::take_needs();
+     lower::take_live_quads();
+@@ -1069,7 +1075,7 @@ fn emit_mesh_emulated_target(
+     let _lowering = by_hash::enter_lowering(by_hash::lowering(c));
+     ir::with_gone(by_hash::stripped_gone(c), || {
+         ir::with_loops_open(by_hash::loops_open(c), || {
+-            let work = || emit_program_target(c, native, p, st, io, res, true, mapped, depth_only);
++            let work = || emit_program_target(c, native, p, st, io, res, true, mapped, depth_only, linked);
+             let (form, _, layout) = match work() {
+                 Err(ShaderError::Unsupported { what, .. }) if what == lower::ONLY_DATA =>
+                     lower::with_measured_descriptors(work)?,
+@@ -2545,13 +2551,13 @@ fn emit_program(
+     io: &io::Io,
+     res: &resource::Resources,
+ ) -> Result<(Form, Option<u32>), ShaderError> {
+-    let (form, wave, _) = emit_program_target(c, native, p, st, io, res, false, false, false)?;
++    let (form, wave, _) = emit_program_target(c, native, p, st, io, res, false, false, false, None)?;
+     Ok((form, wave))
+ }
+ 
+ fn emit_program_target(
+     c: &Container, native: &NativeProgram, p: &ir::Program, st: &structure::Structured,
+-    io: &io::Io, res: &resource::Resources, mesh_emulated: bool, mapped_mesh: bool, depth_only: bool,
++    io: &io::Io, res: &resource::Resources, mesh_emulated: bool, mapped_mesh: bool, depth_only: bool, linked:Option<(&[u8],bool)>,
+ ) -> Result<(Form, Option<u32>, Option<MeshEmu>), ShaderError> {
+     let sig = |fourcc, native_16bit| -> Result<Vec<container::SigElement>, ShaderError> {
+         match c.part(fourcc) {
+@@ -2650,6 +2656,8 @@ fn emit_program_target(
+             layout.compact_depth_only().ok_or(ShaderError::Unsupported {
+                 offset: 0, what: "invalid compact mesh-only scratch layout",
+             })?;
++        } else if let Some((pixel,bary))=linked {
++            mesh_unpack::compact_linked_layout(&mut layout,pixel,bary)?;
+         }
+         if layout.threads != mesh.threads {
+             return Err(ShaderError::Unsupported { offset: 0, what: "NoMesh would add executable lanes" });

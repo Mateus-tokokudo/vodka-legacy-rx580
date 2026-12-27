@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "06415916e0201a9fd8acaea49195d6a7d7e7caa4",
+  "source_tree": "8fb22889223b03449ffec8341703bf0419b6f644",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -449,6 +449,11 @@
       "name": "nomesh-compact-envelope-metrics.patch",
       "sha256": "d4bbc9012b16f6180182c3b6c9df27c11b4470cf49509c0ab88040f02e257ec9",
       "source_tree": "06415916e0201a9fd8acaea49195d6a7d7e7caa4"
+    },
+    {
+      "name": "nomesh-compact-linked-exports.patch",
+      "sha256": "b110cdb6434ecca1f01b3fae835b374979aea8565655f58bdfb2ebf2a35edd01",
+      "source_tree": "8fb22889223b03449ffec8341703bf0419b6f644"
     }
   ]
 }
