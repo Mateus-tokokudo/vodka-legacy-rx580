@@ -1,0 +1,40 @@
+{
+  "resolutions": {
+    "crates/larp-gpu/src/poolheap.rs": {
+      "stage_entries": [
+        "100644 ab4c858cc9a145b8e3263335bcde5effa85e6e1e 1\tcrates/larp-gpu/src/poolheap.rs",
+        "100644 c2c541fe2de11f90afcaf07786a17cead7cec4e1 2\tcrates/larp-gpu/src/poolheap.rs",
+        "100644 f0c0aa8f811cbd873d8bd92b39b7a1890b714870 3\tcrates/larp-gpu/src/poolheap.rs"
+      ],
+      "reason": "Keep upstream sorted span scan and aligned-end allocator, exact Legacy overlap and shoreline isolation, diagnostic candidate and both test suites.",
+      "sha256": "83f577a167a5754efbaba40e1e0d3f2d4f814c109ebb637b1701a1b593fcf25f"
+    },
+    "crates/larp-gpu/src/shader_replace.rs": {
+      "stage_entries": [
+        "100644 07448ce29111f84049696cf2b9ce89715e21a315 1\tcrates/larp-gpu/src/shader_replace.rs",
+        "100644 0236316fc6267633f1e2f7f8521c47020c0d4492 2\tcrates/larp-gpu/src/shader_replace.rs",
+        "100644 7c49ddce604db21295d46a9ffdcac1c85c9d63ef 3\tcrates/larp-gpu/src/shader_replace.rs"
+      ],
+      "reason": "Preserve upstream smoothing selection plus Legacy bundled shader hash and no-RT variant policy.",
+      "sha256": "9f4f670813b79f09cf4d22c692c18954c42ab8bf72f72da3f6bee5196f449624"
+    },
+    "crates/larp-gpu/src/shadow.rs": {
+      "stage_entries": [
+        "100644 46a9412deee03684287a65ca60e3b606318c6f27 1\tcrates/larp-gpu/src/shadow.rs",
+        "100644 c116a8b7f0c951b90a96598a43ebff6a4c226828 2\tcrates/larp-gpu/src/shadow.rs",
+        "100644 02b60dfaf146391fc54f032ca061f3a7cf09b64c 3\tcrates/larp-gpu/src/shadow.rs"
+      ],
+      "reason": "Use complete Continued budget-limited AVX2/portable snapshot scanner and tests, preserve bounded Legacy snapshot memory and actual retired resources.",
+      "sha256": "a8bacebed50e0d63fe660d08728ead5d6fd8ab5bca5a1b20c0ba4a72abaf0a8f"
+    },
+    "crates/larp-gpu/src/staging.rs": {
+      "stage_entries": [
+        "100644 482f69bf844198fd99ea2bd2024a0464f2534c39 1\tcrates/larp-gpu/src/staging.rs",
+        "100644 c558bd5859e712cf77351195e6440ee333e881f9 2\tcrates/larp-gpu/src/staging.rs",
+        "100644 4f2335c2e967eaf5fb45c714c731ac9961ca9a5a 3\tcrates/larp-gpu/src/staging.rs"
+      ],
+      "reason": "Keep upstream separate current and spare idle grace, reset on unfinished use or lack of pressure; preserve explicit Legacy GPU pressure and early spare reclamation, never recycle in-flight arenas.",
+      "sha256": "4ca660be960c4952249bcbb28788725b242ef1d1f934a963f05d3d7e410af609"
+    }
+  }
+}

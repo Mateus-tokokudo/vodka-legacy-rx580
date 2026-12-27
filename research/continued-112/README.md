@@ -63,3 +63,16 @@ retirement/destination proof, and Continued buffer re-use and line-wait lock
 release. Strict native submission can reacquire the submission lock only
 after a back-pressure wait, then settle before returning. No compiled
 candidate yet: FSR, DLSS, geometry streaming and packaging conflicts remain.
+
+## Stage 05: memory pressure, aliases and shader selection
+Four more conflict paths explicitly merged (38 of 80, 42 outstanding).
+The new upstream pool scan and placement fast path preserve Legacy
+exact guest-overlap and shoreline format isolation, with diagnostic-only
+bounded packing estimates and tests. Shader replacements keep the
+Continued smoothing variant alongside the bundled Legacy no-RT policy.
+Use the complete bounded upstream AVX2 snapshot visitor, not a mixture
+of both scanners, and preserve Legacy snapshot memory limits and
+actual retired-copy lifetime. Upload pressure preserves current-arena
+idle grace, finished fences, and explicit GPU-pressure spare reclamation.
+The independently replayed indices match exactly. Runtime typecheck
+and gameplay remain pending complete integration.
