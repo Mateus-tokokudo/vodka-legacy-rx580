@@ -25,7 +25,7 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='22b0441b78b3d514a0902e0d1470a51567725d73'
+          assert x['merged_source_tree']=='775d52917a3263b60ea802890d7f214db6400ce3'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - uses: actions/upload-artifact@v4
@@ -51,7 +51,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '22b0441b78b3d514a0902e0d1470a51567725d73') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '775d52917a3263b60ea802890d7f214db6400ce3') { throw 'Source tree mismatch' }
       - name: Fetch pinned FidelityFX dependency
         working-directory: source
         run: .\scripts\fetch-ffx.ps1
@@ -79,7 +79,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '22b0441b78b3d514a0902e0d1470a51567725d73') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '775d52917a3263b60ea802890d7f214db6400ce3') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

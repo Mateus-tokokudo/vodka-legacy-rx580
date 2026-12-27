@@ -1,0 +1,134 @@
+{
+  "resolutions": {
+    "crates/larp-gpu/src/lib.rs": {
+      "before_sha256": "ed0845d665c49ba0739f2de0aafd1732d8b5094e655b732937c5d0651ea21002",
+      "sha256": "d0fae88e262323f44192a3390b250da9c1749aa794ec2a45e51d948a13a980cf",
+      "reason": "Remove duplicated module declaration introduced by nonconflicting insertion."
+    },
+    "crates/larp-gpu/src/pipeline/make.rs": {
+      "before_sha256": "2bf5abe54b3a8fa54df93d187fc7f5c1268f1722d3a43cdc7b0783c77996a5fa",
+      "sha256": "e95dae093e9e14f95c15642bcc7dc0f2075cdc1c38d0355c15399ebd1f764ec4",
+      "reason": "Keep single identical driver-stall warning regression test."
+    },
+    "crates/larp-gpu/src/mips/maintenance/tests.rs": {
+      "before_sha256": "1b9b6b91980a4501c24cd97f2afd75a229b88e9835199e1dad801a58737cd685",
+      "sha256": "c874f7f9420d34d99a0f79477bc7ee749fe1594f9d7baccdbf6a6ea30a5b5cd8",
+      "reason": "Exercise the new collision-resolving sparse rank closure, preserving duplicate-first-rank oracle."
+    },
+    "crates/larp-gpu/src/draw.rs": {
+      "before_sha256": "11028f02d6d6d99767d51b1b5e530d9de81a48f33d837bc16e88970f70778324",
+      "sha256": "8c498c3da5dd8501de4f0fe89dd4acd32e828ef49dada0cb4ad091b53b878c45",
+      "reason": "Propagate upload unavailability from bounded promoted constants rather than nesting Result."
+    },
+    "crates/larp-gpu/src/host.rs": {
+      "before_sha256": "6c43b2200ac6549974d27d3c27f0cc8722565ca53ad001b3638ca31d47fae168",
+      "sha256": "93737ad0f8ad71d4ca00817c8b2bc61a2604bac70dc0e31c4c8cfa049b9c1017",
+      "reason": "Iterate actual VecDeque declared ranges without contiguous-slice assumptions; preserve clipping and receipt provenance."
+    },
+    "shaders/nomesh-variants/heap-2097152/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "a30be944a584504841a4f724b912787065f27d11ce67a4cdc6677219f300b55f",
+      "sha256": "42b0e84294b16b8c4d8b08a7b61d27b305d0dee9c012d285947323e124496d5d",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "336cb949b65e01f1236f7de8f69fb864f6fc5fd6975685606c861b0f3830183d",
+      "sha256": "ca82b93f903db1080efa558bca37d9f917f418975c35d49e8531e4ea6835b3d1",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/002e93a6cc2aa355.compute.hlsl": {
+      "before_sha256": "9a0cb735b36642af89925c0d0631c960e76e236eb5f1182b27eb829e893e9aae",
+      "sha256": "da71fdec9869164055c7786a3479160f5992d70e927d5e636638496109b3e84f",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "a6ad1e5110b5caf7d0a80ca18ba539f04c9f76a0b3fdc5d5f596102f4a53e8c8",
+      "sha256": "13fbdfb5e794a4ce8743482958243707ca14668c96c3496b6a66e139246ba57e",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "e05c5d53eef39b2d6ad63e721fd0cabc04c4552974452a2355422a55592948a0",
+      "sha256": "6053d4f3cf65f6ac3c4cc135f0a5baeee37418befd7b2553ba9d83d80b4f8bc8",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/07c93bfb77fecebb.compute.hlsl": {
+      "before_sha256": "5bf58e61961d4c1ec564d294272d8e37ae3ed6d4d304cc20249f66aa2361c366",
+      "sha256": "629d54d90bdae1ab61cdb872c44e3c7b2da02548024a73fdd29b2bfb02236278",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "6f9222ad7ef8936219533a963e69bcbdc21b5b2890924bc4bd243f64593b39f9",
+      "sha256": "2689d7739405f8eb85b591899473e73f75164f0e3761bf64033449b8af333d0d",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "5027907525e39a68a9e746b086feefcafac9ebb47910492513b0ddf047f6e850",
+      "sha256": "3e1802c6407f50a6cb53a5c157417fbd6e8f2e03d683eb693c09c13da2433b0f",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/0e64f14fae060d04.compute.hlsl": {
+      "before_sha256": "e9a4a292e37e712a275545909766fc60da0e211ec293b4e57448b5cdb6c6d645",
+      "sha256": "1123b86318876726d66cee643ebb07ce9c04d5bed73a86f354fb089b7bc10f3a",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "9d2b0b872d3aa1e087a0cb206a514a57fe251a8d417867414ebbb31a37e30d70",
+      "sha256": "1263055e1245a485605473dd3760c86540fc2da794f09db976057a7de134564a",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "530be508cbe6cd2562f7d4866c758d880ef25717245f836e2f9c1bb388bd83be",
+      "sha256": "01714de6338d6c16ef6b846b68d38fa5b341b0ba5433fc6a97271321407e333a",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/96ccb14ef981fd85.compute.hlsl": {
+      "before_sha256": "8fad8e61270f0ebed2e5e3524f54561feff3df3a233fd410783c881c34a59596",
+      "sha256": "c23f436567ade9fa163066dcec6b703dde1a61f0e012899e5462a8de062484dc",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/b1eb5db361c10621.compute.hlsl": {
+      "before_sha256": "2527f7bc1610a2eb6f9b5b2a90fdfce08697cdc4763939eb8ec00d8a55378bc2",
+      "sha256": "636598f60b8e7dc5e0b55102c06b0a76e54b587583285a24ad2116b44cfd9ffe",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/c07823591d4c66c0.compute.hlsl": {
+      "before_sha256": "1f482d88d758e229574037a0a728b6c118f76f1c6b38935cc1a73b9a91b82b20",
+      "sha256": "5e217064a5ec2ecd07b0230c8d68bb05e4e9dbcb09738b64911fba9e4f2d483b",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "ac3076f78decfcc92fc9ae011c9925aec36bfb5d2a4f35958ee668f96bc4f3a8",
+      "sha256": "75d914cbfa2d36eb28a5dd0db0e02d83792de02e0ad1fa7d3054d1d4be1c23fd",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "8c2af455e719ce60a9707fba335cdf2839d466d6686b116bdcb41161a035e5b7",
+      "sha256": "5d7aedd08c71c832886f843fa86c32abcaf5450091d1cc562a15763f1c374b49",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/dbdbf36298727135.compute.hlsl": {
+      "before_sha256": "ef7e5b7dcbf18312775380b9a285d2d34e1725ff4c9cdf816074821e7765a557",
+      "sha256": "461db45a49910d64bdddb5a2c1a6f2933cf3445ab149954f0eadf5c26dbfe653",
+      "reason": "Apply exact coherent local-shadow history encoding to existing NoMesh/NoRT shader variant, without changing its heap layout or ray admission."
+    },
+    "shaders/nomesh-variants/heap-2097152/shadow_atlas_byte.hlsli": {
+      "before_sha256": null,
+      "sha256": "41600d93949513715f7b559a0dc4c72f72f7756e109217ebe4373208a8121513",
+      "reason": "Carry the identical upstream shadow-atlas encode/decode helper into every actual consumer variant."
+    },
+    "shaders/nomesh-variants/no-ray/shadow_atlas_byte.hlsli": {
+      "before_sha256": null,
+      "sha256": "41600d93949513715f7b559a0dc4c72f72f7756e109217ebe4373208a8121513",
+      "reason": "Carry the identical upstream shadow-atlas encode/decode helper into every actual consumer variant."
+    },
+    "shaders/nomesh-variants/no-ray/heap-2097152/shadow_atlas_byte.hlsli": {
+      "before_sha256": null,
+      "sha256": "41600d93949513715f7b559a0dc4c72f72f7756e109217ebe4373208a8121513",
+      "reason": "Carry the identical upstream shadow-atlas encode/decode helper into every actual consumer variant."
+    },
+    "crates/larp-gpu/src/shader_replace.rs": {
+      "before_sha256": "9f4f670813b79f09cf4d22c692c18954c42ab8bf72f72da3f6bee5196f449624",
+      "sha256": "0c54d14da9fe4b24416c454b532e42b0b146bdcc59eeacd43042663bfbb0e836",
+      "reason": "Embedded smooth shader only has the standard descriptor layout; preserve validated wide base instead of allowing a wrong-layout selection."
+    }
+  }
+}
