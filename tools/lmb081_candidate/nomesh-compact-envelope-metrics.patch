@@ -1,0 +1,169 @@
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index bdb64b0..a07271d 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -705,6 +705,8 @@ struct NomeshRecorded {
+     windows: u64,
+     mapped_windows: u64,
+     scratch_bytes: u64,
++    // Full-envelope comparison for successful compact SINGLE commands.
++    compact_full_reference: Option<u32>,
+ }
+ 
+ #[derive(Default)]
+@@ -720,6 +722,9 @@ struct NomeshRecordTotals {
+     max_scratch_bytes: u64,
+     max_title_records: u64,
+     max_recorded_packets: u64,
++    compact_single_commands: u64,
++    compact_full_reference_packets: u64,
++    compact_recorded_packets: u64,
+ }
+ 
+ impl NomeshRecordTotals {
+@@ -735,6 +740,17 @@ impl NomeshRecordTotals {
+         self.max_scratch_bytes = self.max_scratch_bytes.max(record.scratch_bytes);
+         self.max_title_records = self.max_title_records.max(u64::from(max));
+         self.max_recorded_packets = self.max_recorded_packets.max(record.compute_packets.max(record.raster_packets));
++        // Never claim avoided packets for a rejected/partially recorded
++        // command. Multi-record windows have different envelope rules.
++        if max == 1 && ok && record.compute_packets == record.raster_packets {
++            if let Some(full) = record.compact_full_reference {
++                if record.compute_packets <= u64::from(full) {
++                    self.compact_single_commands += 1;
++                    self.compact_full_reference_packets += u64::from(full);
++                    self.compact_recorded_packets += record.compute_packets;
++                }
++            }
++        }
+     }
+ }
+ 
+@@ -758,6 +774,9 @@ pub(crate) fn report_nomesh_record_metrics() {
+         compute_packets=t.compute_packets,raster_packets=t.raster_packets,
+         windows=t.windows,mapped_windows=t.mapped_windows,max_scratch_bytes=t.max_scratch_bytes,
+         max_title_records=t.max_title_records,max_recorded_packets=t.max_recorded_packets,
++        compact_single_commands=t.compact_single_commands,
++        compact_full_reference_packets=t.compact_full_reference_packets,
++        compact_recorded_packets=t.compact_recorded_packets,
+         "LMB NoMesh recorder interval (CPU totals, recorded commands; active GPU counts unknown)");
+     }
+ }
+@@ -782,13 +801,28 @@ fn nomesh_ordinary_bary_indirect_requires_exact_triangle_draws() {
+ #[test]
+ fn nomesh_recorder_metrics_count_partial_recording_and_maxima() {
+     let mut t=NomeshRecordTotals::default();
+-    t.add(NomeshRecorded{compute_packets:6,raster_packets:5,windows:1,mapped_windows:1,scratch_bytes:8<<20},9,false,1_000_000);
+-    t.add(NomeshRecorded{compute_packets:3,raster_packets:3,windows:0,mapped_windows:0,scratch_bytes:64<<20},1,true,2_000_000);
++    t.add(NomeshRecorded{compute_packets:6,raster_packets:5,windows:1,mapped_windows:1,scratch_bytes:8<<20,compact_full_reference:None},9,false,1_000_000);
++    t.add(NomeshRecorded{compute_packets:3,raster_packets:3,windows:0,mapped_windows:0,scratch_bytes:64<<20,compact_full_reference:None},1,true,2_000_000);
+     assert_eq!((t.single,t.multi,t.refused,t.cpu_ns),(1,1,1,3_000_000));
+     assert_eq!((t.compute_packets,t.raster_packets,t.windows,t.mapped_windows),(9,8,1,1));
+     assert_eq!((t.max_scratch_bytes,t.max_title_records,t.max_recorded_packets),(64<<20,9,6));
+ }
+ 
++#[test]
++fn nomesh_compact_metrics_count_only_successful_exact_single_envelopes() {
++    let mut t=NomeshRecordTotals::default();
++    let record=|compute,raster|NomeshRecorded {
++        compute_packets:compute,raster_packets:raster,compact_full_reference:Some(8),
++        ..Default::default()
++    };
++    t.add(record(1,1),1,true,0);
++    t.add(record(2,2),1,true,0);
++    t.add(record(1,0),1,false,0);
++    t.add(record(1,1),2,true,0);
++    t.add(record(9,9),1,true,0);
++    assert_eq!((t.compact_single_commands,t.compact_full_reference_packets,t.compact_recorded_packets),(2,16,3));
++}
++
+ /// Larger private, transient geometry ranges reduce worst-case packet
+ /// recording without dropping groups. Limit growth by dedicated VRAM and
+ /// freshly queried local headroom; unknown, integrated and pressured
+@@ -10590,6 +10624,10 @@ impl State {
+             .ok_or(Reason::BindFailed)?.peekable();
+         let cap = chunks.peek().ok_or(Reason::BindFailed)?.groups;
+         let verts = emu.layout.max_primitives.checked_mul(3).ok_or(Reason::BindFailed)?;
++        if nomesh_metrics_enabled() {
++            metrics.compact_full_reference=emu.layout.uncompacted_group_bytes().and_then(|full|
++                larp_shader::emit::MeshDirectChunks::count_for_geometry(full,verts,65535,bytes));
++        }
+         args.refresh(list, arguments, 12, Ask::sized(Who::Indirect, 12));
+         list.keep(&args.buffer);
+         if let Some((count, address)) = count.as_ref() {
+diff --git a/crates/larp-shader/src/emit/mesh_layout.rs b/crates/larp-shader/src/emit/mesh_layout.rs
+index b13cd20..af65c6c 100644
+--- a/crates/larp-shader/src/emit/mesh_layout.rs
++++ b/crates/larp-shader/src/emit/mesh_layout.rs
+@@ -120,6 +120,20 @@ impl MeshEmu {
+             .any(|out| out.dword_offset == OMITTED_DEPTH_GENERIC)
+     }
+ 
++    /// Exact counterfactual full byte layout for telemetry only. No
++    /// dispatch is ever sized from the counterfactual. A noncompact
++    /// layout has no comparison.
++    pub fn uncompacted_group_bytes(&self) -> Option<u32> {
++        if !self.omits_depth_generics() { return None; }
++        let omitted = |items: &[MeshOutput]| items.iter()
++            .filter(|o|o.dword_offset==OMITTED_DEPTH_GENERIC)
++            .try_fold(0u32, |sum,o|sum.checked_add(u32::from(o.cols)));
++        let vertex = omitted(&self.vertex_outputs)?.checked_mul(self.max_vertices)?;
++        let primitive = omitted(&self.prim_outputs)?.checked_mul(self.max_primitives)?;
++        let extra = vertex.checked_add(primitive)?.checked_mul(4)?;
++        self.checked_group_bytes()?.checked_add(extra)
++    }
++
+     pub fn fast_group_bytes(&self) -> u32 {
+         compact_mesh_group_bytes(self.max_primitives, self.prim_dwords)
+     }
+@@ -262,6 +276,11 @@ mod tests {
+         let old:Vec<_>=MeshDirectChunks::new(&full,0,65535,256<<20).unwrap().collect();
+         let new:Vec<_>=MeshDirectChunks::new(&small,0,65535,256<<20).unwrap().collect();
+         assert_eq!(old.len(),8);assert_eq!(new.len(),1);
++        assert_eq!(small.uncompacted_group_bytes(),full.checked_group_bytes());
++        assert_eq!(MeshDirectChunks::count_for_geometry(small.uncompacted_group_bytes().unwrap(),
++            128*3,65535,256<<20),Some(8));
++        assert_eq!(MeshDirectChunks::count_for_geometry(small.group_bytes(),128*3,65535,256<<20),Some(1));
++        assert!(full.uncompacted_group_bytes().is_none());
+         assert_eq!(old.iter().map(|c|c.groups).sum::<u32>(),65535);
+         assert_eq!(new[0].groups,65535);
+         assert_eq!(new[0].draw_vertices,65535*128*3);
+diff --git a/crates/larp-shader/src/emit/mesh_unpack.rs b/crates/larp-shader/src/emit/mesh_unpack.rs
+index c788590..c94081a 100644
+--- a/crates/larp-shader/src/emit/mesh_unpack.rs
++++ b/crates/larp-shader/src/emit/mesh_unpack.rs
+@@ -64,6 +64,22 @@ pub struct MeshDirectChunks {
+ }
+ 
+ impl MeshDirectChunks {
++    fn max_groups(bytes:u32, verts:u32, scratch_capacity:u64)->Option<u32> {
++        if bytes == 0 || verts == 0 { return None; }
++        Some(DIRECT_DISPATCH_GROUP_LIMIT
++            .min(DIRECT_SCRATCH_BYTE_LIMIT / bytes)
++            .min(u32::MAX / verts)
++            .min((scratch_capacity / u64::from(bytes)).min(u64::from(u32::MAX)) as u32))
++    }
++
++    /// Counterfactual packet count at the same scratch budget, using
++    /// exactly the same capacity rules as the actual iterator.
++    pub fn count_for_geometry(group_bytes:u32, verts:u32, groups:u32, scratch_capacity:u64)->Option<u32> {
++        let cap = Self::max_groups(group_bytes, verts, scratch_capacity)?;
++        if groups == 0 { return Some(0); }
++        (cap != 0).then(||groups.div_ceil(cap))
++    }
++
+     pub fn new(emu: &MeshEmu, first_group: u32, groups: u32, scratch_capacity: u64) -> Option<Self> {
+         let bytes = emu.checked_group_bytes()?;
+         let verts = emu.max_primitives.checked_mul(3)?;
+@@ -71,10 +87,7 @@ impl MeshDirectChunks {
+         // Keep the reserved future indirect sentinel out of direct chunks;
+         // the exclusive end must fit u32, including the no-work case.
+         first_group.checked_add(groups)?;
+-        let max_groups = DIRECT_DISPATCH_GROUP_LIMIT
+-            .min(DIRECT_SCRATCH_BYTE_LIMIT / bytes)
+-            .min(u32::MAX / verts)
+-            .min((scratch_capacity / u64::from(bytes)).min(u64::from(u32::MAX)) as u32);
++        let max_groups = Self::max_groups(bytes, verts, scratch_capacity)?;
+         if groups != 0 && max_groups == 0 { return None; }
+         Some(Self { base: first_group, remaining: groups, max_groups,
+             bytes_per_group: bytes, vertices_per_group: verts })
