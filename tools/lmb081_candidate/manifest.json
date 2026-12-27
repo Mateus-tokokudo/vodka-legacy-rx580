@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "8fb22889223b03449ffec8341703bf0419b6f644",
+  "source_tree": "b602c1700cb67ab7bc1219d69bd1258c451e296e",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -454,6 +454,11 @@
       "name": "nomesh-compact-linked-exports.patch",
       "sha256": "b110cdb6434ecca1f01b3fae835b374979aea8565655f58bdfb2ebf2a35edd01",
       "source_tree": "8fb22889223b03449ffec8341703bf0419b6f644"
+    },
+    {
+      "name": "nomesh-inactive-pso-enums.patch",
+      "sha256": "4d87c1fddb740d5f9247ff220d81df8d1f80eeff22a4ecb17d47ee1f261a3389",
+      "source_tree": "b602c1700cb67ab7bc1219d69bd1258c451e296e"
     }
   ]
 }

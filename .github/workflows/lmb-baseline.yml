@@ -95,6 +95,7 @@ jobs:
             'nomesh_fused_prefix_preserves_exact_packet_envelope_and_zero_fill',
             'nomesh_private_root_cache_tracks_each_bank_and_invalidations',
             'nomesh_sent_warp_retains_volatile_roots_across_actual_compute_raster_packets',
+            'nomesh_inactive_pso_enums_are_legal_without_changing_live_state',
             'nomesh_direct_large_read_only_uses_adaptive_envelope_without_group_loss',
             'nomesh_compute_pso_slots_share_live_exact_variant_and_retry',
             'nomesh_compute_pso_slots_warp_native_identity',

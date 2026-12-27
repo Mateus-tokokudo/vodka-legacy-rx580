@@ -1,0 +1,197 @@
+diff --git a/crates/larp-gpu/src/draw/nomesh_sent_tests.rs b/crates/larp-gpu/src/draw/nomesh_sent_tests.rs
+index b41fb06..ef7b448 100644
+--- a/crates/larp-gpu/src/draw/nomesh_sent_tests.rs
++++ b/crates/larp-gpu/src/draw/nomesh_sent_tests.rs
+@@ -139,35 +139,14 @@ fn compute_pso(device: &ID3D12Device, root: &ID3D12RootSignature, code: &ID3DBlo
+ }
+ 
+ fn raster_pso(device: &ID3D12Device, root: &ID3D12RootSignature, vs: &ID3DBlob, ps: &ID3DBlob) -> ID3D12PipelineState {
+-    // windows-rs Default zeroes the descriptor; D3D12 enum values
+-    // such as blend factors, comparison and stencil operations are not
+-    // legal zero enumerators even if a corresponding feature is disabled.
+-    // Use the same legal enumerators as the production GraphicsState.
+-    let target = D3D12_RENDER_TARGET_BLEND_DESC {
+-        BlendEnable: false.into(), LogicOpEnable: false.into(),
+-        SrcBlend: D3D12_BLEND_ONE, DestBlend: D3D12_BLEND_ZERO,
+-        BlendOp: D3D12_BLEND_OP_ADD,
+-        SrcBlendAlpha: D3D12_BLEND_ONE, DestBlendAlpha: D3D12_BLEND_ZERO,
+-        BlendOpAlpha: D3D12_BLEND_OP_ADD, LogicOp: D3D12_LOGIC_OP_NOOP,
+-        RenderTargetWriteMask: D3D12_COLOR_WRITE_ENABLE_ALL.0 as u8,
+-    };
+-    let blend = D3D12_BLEND_DESC {
+-        AlphaToCoverageEnable: false.into(), IndependentBlendEnable: false.into(),
+-        RenderTarget: [target; 8],
+-    };
+-    let keep = D3D12_DEPTH_STENCILOP_DESC {
+-        StencilFailOp: D3D12_STENCIL_OP_KEEP,
+-        StencilDepthFailOp: D3D12_STENCIL_OP_KEEP,
+-        StencilPassOp: D3D12_STENCIL_OP_KEEP,
+-        StencilFunc: D3D12_COMPARISON_FUNC_ALWAYS,
+-    };
+-    let depth = D3D12_DEPTH_STENCIL_DESC {
+-        DepthEnable: false.into(), DepthWriteMask: D3D12_DEPTH_WRITE_MASK_ZERO,
+-        DepthFunc: D3D12_COMPARISON_FUNC_ALWAYS, StencilEnable: false.into(),
+-        StencilReadMask: D3D12_DEFAULT_STENCIL_READ_MASK as u8,
+-        StencilWriteMask: D3D12_DEFAULT_STENCIL_WRITE_MASK as u8,
+-        FrontFace: keep, BackFace: keep,
+-    };
++    // Real console streams may leave disabled enum fields zero.
++    // Exercise the actual production canonicalizer, not a separate
++    // hand-built good state; all real alternating draw pixels must pass.
++    let mut title_blend=D3D12_BLEND_DESC::default();
++    title_blend.RenderTarget[0].RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_ALL.0 as u8;
++    let (blend,depth)=crate::pipeline::host::canonical_nomesh_inactive_state(
++        title_blend,D3D12_DEPTH_STENCIL_DESC::default(),1);
++    assert_eq!(blend.RenderTarget[0].RenderTargetWriteMask,D3D12_COLOR_WRITE_ENABLE_ALL.0 as u8);
+     // SAFETY: borrowed COM object and blobs live through creation.
+     unsafe {
+         let mut desc = D3D12_GRAPHICS_PIPELINE_STATE_DESC {
+diff --git a/crates/larp-gpu/src/pipeline/host.rs b/crates/larp-gpu/src/pipeline/host.rs
+index 7ac4615..77d6646 100644
+--- a/crates/larp-gpu/src/pipeline/host.rs
++++ b/crates/larp-gpu/src/pipeline/host.rs
+@@ -166,6 +166,96 @@ fn host_blend(blend: &D3D12_BLEND_DESC, targets: &D3D12_RT_FORMAT_ARRAY) -> D3D1
+     host
+ }
+ 
++/// The NoMesh raster pair creates a fresh native graphics PSO from
++/// a title stream. Disabled and unused enum fields may contain console
++/// padding (including zero, which is not a legal D3D12 enumerator).
++/// Canonicalize only fields that cannot affect any actual raster result.
++/// Keep enabled factors/ops, write masks, comparisons, stencil masks,
++/// alpha-to-coverage and independent blending on every live target.
++pub(crate) fn canonical_nomesh_inactive_state(
++    mut blend:D3D12_BLEND_DESC, mut depth:D3D12_DEPTH_STENCIL_DESC, target_count:u32,
++)->(D3D12_BLEND_DESC,D3D12_DEPTH_STENCIL_DESC) {
++    let independent=blend.IndependentBlendEnable.as_bool();
++    for (i,t) in blend.RenderTarget.iter_mut().enumerate() {
++        let used=(i as u32)<target_count.min(8) && (independent || i==0);
++        if !used {
++            t.BlendEnable=false.into();t.LogicOpEnable=false.into();
++            t.RenderTargetWriteMask=0;
++        }
++        if !t.BlendEnable.as_bool() {
++            t.SrcBlend=D3D12_BLEND_ONE;t.DestBlend=D3D12_BLEND_ZERO;
++            t.BlendOp=D3D12_BLEND_OP_ADD;
++            t.SrcBlendAlpha=D3D12_BLEND_ONE;t.DestBlendAlpha=D3D12_BLEND_ZERO;
++            t.BlendOpAlpha=D3D12_BLEND_OP_ADD;
++        }
++        if !t.LogicOpEnable.as_bool() {t.LogicOp=D3D12_LOGIC_OP_NOOP;}
++    }
++    if !depth.DepthEnable.as_bool() {
++        depth.DepthWriteMask=D3D12_DEPTH_WRITE_MASK_ZERO;
++        depth.DepthFunc=D3D12_COMPARISON_FUNC_ALWAYS;
++    }
++    if !depth.StencilEnable.as_bool() {
++        let keep=D3D12_DEPTH_STENCILOP_DESC{
++            StencilFailOp:D3D12_STENCIL_OP_KEEP,StencilDepthFailOp:D3D12_STENCIL_OP_KEEP,
++            StencilPassOp:D3D12_STENCIL_OP_KEEP,StencilFunc:D3D12_COMPARISON_FUNC_ALWAYS,
++        };
++        depth.FrontFace=keep;depth.BackFace=keep;
++        depth.StencilReadMask=D3D12_DEFAULT_STENCIL_READ_MASK as u8;
++        depth.StencilWriteMask=D3D12_DEFAULT_STENCIL_WRITE_MASK as u8;
++    }
++    (blend,depth)
++}
++
++#[test]
++fn nomesh_inactive_pso_enums_are_legal_without_changing_live_state() {
++    let mut blend=D3D12_BLEND_DESC::default();
++    blend.AlphaToCoverageEnable=true.into();blend.IndependentBlendEnable=true.into();
++    blend.RenderTarget[0].BlendEnable=true.into();
++    blend.RenderTarget[0].SrcBlend=D3D12_BLEND_SRC_ALPHA;
++    blend.RenderTarget[0].DestBlend=D3D12_BLEND_INV_SRC_ALPHA;
++    blend.RenderTarget[0].BlendOp=D3D12_BLEND_OP_ADD;
++    blend.RenderTarget[0].SrcBlendAlpha=D3D12_BLEND_ONE;
++    blend.RenderTarget[0].DestBlendAlpha=D3D12_BLEND_ZERO;
++    blend.RenderTarget[0].BlendOpAlpha=D3D12_BLEND_OP_MAX;
++    blend.RenderTarget[0].RenderTargetWriteMask=3;
++    blend.RenderTarget[1].LogicOpEnable=true.into();
++    blend.RenderTarget[1].LogicOp=D3D12_LOGIC_OP_XOR;
++    blend.RenderTarget[1].RenderTargetWriteMask=5;
++    // Unused RT2 must not retain invalid/active-looking enum fields.
++    blend.RenderTarget[2].BlendEnable=true.into();
++    let mut depth=D3D12_DEPTH_STENCIL_DESC::default();
++    depth.DepthEnable=true.into();depth.DepthWriteMask=D3D12_DEPTH_WRITE_MASK_ALL;
++    depth.DepthFunc=D3D12_COMPARISON_FUNC_GREATER_EQUAL;
++    let (b,d)=canonical_nomesh_inactive_state(blend,depth,2);
++    assert!(b.AlphaToCoverageEnable.as_bool()&&b.IndependentBlendEnable.as_bool());
++    assert_eq!(b.RenderTarget[0].SrcBlend,D3D12_BLEND_SRC_ALPHA);
++    assert_eq!(b.RenderTarget[0].DestBlend,D3D12_BLEND_INV_SRC_ALPHA);
++    assert_eq!(b.RenderTarget[0].BlendOpAlpha,D3D12_BLEND_OP_MAX);
++    assert_eq!(b.RenderTarget[0].RenderTargetWriteMask,3);
++    assert!(b.RenderTarget[1].LogicOpEnable.as_bool());
++    assert_eq!(b.RenderTarget[1].LogicOp,D3D12_LOGIC_OP_XOR);
++    assert_eq!(b.RenderTarget[1].RenderTargetWriteMask,5);
++    assert_eq!(b.RenderTarget[1].SrcBlend,D3D12_BLEND_ONE);
++    assert!(!b.RenderTarget[2].BlendEnable.as_bool());
++    assert_eq!(b.RenderTarget[2].RenderTargetWriteMask,0);
++    assert_eq!(d.DepthFunc,D3D12_COMPARISON_FUNC_GREATER_EQUAL);
++    assert_eq!(d.DepthWriteMask,D3D12_DEPTH_WRITE_MASK_ALL);
++    assert_eq!(d.FrontFace.StencilFailOp,D3D12_STENCIL_OP_KEEP);
++    let mut stencil=D3D12_DEPTH_STENCIL_DESC::default();
++    stencil.StencilEnable=true.into();stencil.StencilReadMask=5;stencil.StencilWriteMask=9;
++    stencil.FrontFace.StencilFunc=D3D12_COMPARISON_FUNC_EQUAL;
++    stencil.FrontFace.StencilPassOp=D3D12_STENCIL_OP_REPLACE;
++    let (b,d)=canonical_nomesh_inactive_state(D3D12_BLEND_DESC::default(),stencil,1);
++    assert_eq!(b.RenderTarget[0].SrcBlend,D3D12_BLEND_ONE);
++    assert_eq!(b.RenderTarget[0].BlendOp,D3D12_BLEND_OP_ADD);
++    assert_eq!(b.RenderTarget[0].RenderTargetWriteMask,0);
++    assert_eq!(d.DepthFunc,D3D12_COMPARISON_FUNC_ALWAYS);
++    assert_eq!(d.DepthWriteMask,D3D12_DEPTH_WRITE_MASK_ZERO);
++    assert_eq!(d.StencilReadMask,5);assert_eq!(d.StencilWriteMask,9);
++    assert_eq!(d.FrontFace.StencilFunc,D3D12_COMPARISON_FUNC_EQUAL);
++    assert_eq!(d.FrontFace.StencilPassOp,D3D12_STENCIL_OP_REPLACE);
++}
++
+ /// The title's 16-bit depth with stencil is hosted as D24_UNORM_S8_UINT.
+ const D16_S8: u32 = 118;
+ 
+@@ -3079,6 +3169,10 @@ impl HostPipeline {
+                 Err(e) => tracing::warn!(error = %e, ?shaders, "rectangle geometry stage: not made, the draws fall back"),
+             }
+         }
++        let blend=host_blend(&g.blend,&g.targets);
++        let (blend,depth)=if scratch==ScratchRoot::Raster {
++            canonical_nomesh_inactive_state(blend,g.depth,g.targets.NumRenderTargets)
++        } else { (blend,g.depth) };
+         let mut desc = D3D12_GRAPHICS_PIPELINE_STATE_DESC {
+             // SAFETY: a borrowed pointer the description never releases.
+             pRootSignature: unsafe { std::mem::transmute_copy(&root) },
+@@ -3090,11 +3184,11 @@ impl HostPipeline {
+                     BytecodeLength: gs.len(),
+                 }
+             }),
+-            BlendState: host_blend(&g.blend, &g.targets),
++            BlendState: blend,
+             SampleMask: sample_mask,
+             RasterizerState: raster,
+             Flags: flags,
+-            DepthStencilState: g.depth,
++            DepthStencilState: depth,
+             InputLayout: if zero_gs_expand || scratch == ScratchRoot::Raster {
+                 D3D12_INPUT_LAYOUT_DESC::default()
+             } else {
+@@ -3138,7 +3232,7 @@ impl HostPipeline {
+                 hdr_mode,
+             ),
+             None => super::blobs::name_with_hdr_mode(
+-                "graphics",
++                if scratch==ScratchRoot::Raster {"graphics nomesh canonical inactive v1"} else {"graphics"},
+                 &root_blob,
+                 &[code_bytes(&code(0)), code_bytes(&code(1))],
+                 &state,
+@@ -3149,7 +3243,12 @@ impl HostPipeline {
+         let make = |desc: &D3D12_GRAPHICS_PIPELINE_STATE_DESC, name: &str| {
+             shadow_pipeline(name, depth_bias.is_some(), || {
+                 if depth_bounds {
+-                    return graphics_depth_bounds_pipeline(&host.device, &root, desc, g.depth1(), name);
++                    let d=desc.DepthStencilState;
++                    let mut d1=g.depth1();
++                    d1.DepthEnable=d.DepthEnable;d1.DepthWriteMask=d.DepthWriteMask;d1.DepthFunc=d.DepthFunc;
++                    d1.StencilEnable=d.StencilEnable;d1.StencilReadMask=d.StencilReadMask;
++                    d1.StencilWriteMask=d.StencilWriteMask;d1.FrontFace=d.FrontFace;d1.BackFace=d.BackFace;
++                    return graphics_depth_bounds_pipeline(&host.device, &root, desc, d1, name);
+                 }
+                 super::blobs::pipeline(
+                     name,
