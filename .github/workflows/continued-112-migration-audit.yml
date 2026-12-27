@@ -26,7 +26,7 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='82a47b7b3c992f622696685eaa0f7aeb47a2e376'
+          assert x['merged_source_tree']=='42153c70be6934d334a695835b010791e854f4bf'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - name: Fetch hash-pinned SDK once on the verified source
@@ -58,7 +58,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '82a47b7b3c992f622696685eaa0f7aeb47a2e376') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '42153c70be6934d334a695835b010791e854f4bf') { throw 'Source tree mismatch' }
       - name: Restore checked FidelityFX stock
         working-directory: source
         run: |
@@ -110,7 +110,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '82a47b7b3c992f622696685eaa0f7aeb47a2e376') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '42153c70be6934d334a695835b010791e854f4bf') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -135,7 +135,7 @@ jobs:
       - name: Exact standalone source checkout
         run: |
           git clone --branch continued-ci-source continued-source.bundle source
-          test "$(git -C source rev-parse 'HEAD^{tree}')" = '82a47b7b3c992f622696685eaa0f7aeb47a2e376'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = '42153c70be6934d334a695835b010791e854f4bf'
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal
       - name: Portable core, formats, game, pipeline and shader tests
@@ -159,7 +159,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '82a47b7b3c992f622696685eaa0f7aeb47a2e376') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '42153c70be6934d334a695835b010791e854f4bf') { throw 'Source tree mismatch' }
           New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
           tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -235,3 +235,14 @@ passes, distinguish water/alpha and indirect zero-execution guards, and
 inspect first bad input/output. Do not indiscriminately clear reflection
 textures or lower all lighting; the historical first RayMiss invocation
 was water, not proved to be opaque.
+
+### 0.10.0 candidate identity (not yet a release)
+
+Align the Legacy CLI and launcher identity, both lockfiles, Tauri metadata
+and new-feature labels to 0.10.0 while retaining Continued 1.1.2 upstream
+attribution and the blocked foreign updater. The isolated frontend suite
+passed 556/556. The developer ZIP still deliberately uses source-only shader
+keys and cannot be published: regenerate the checked translation manifest
+from the owner's authorized local corpus, then build and verify the ordinary
+release ZIP and finally repeat the physical bed and native FPS acceptance
+checks on that exact package. Do not publish or download foreign updates.

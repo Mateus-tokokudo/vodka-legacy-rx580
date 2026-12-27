@@ -12,7 +12,13 @@
       "raw_sha256": "5466e482b4f32ae837cdf0ba9523cce6c60b7a5231cfd3fefc18ad41fbe6e88a",
       "gzip_sha256": "bb38e45d66884e67ed794f7308c204dce3124ffb3b88bf342ad52031f84d1d61",
       "result_tree": "82a47b7b3c992f622696685eaa0f7aeb47a2e376"
+    },
+    {
+      "file": "stage14-version-0100.patch.gz",
+      "raw_sha256": "d850e8bc785dadd2af62a107cf1ee5a7e9416dd0919347a504f9e8efd80f80ec",
+      "gzip_sha256": "ce563429891cf728c8e31a0e78f8a57b9dd202d466ef473b6ade6ee9fd7cc073",
+      "result_tree": "42153c70be6934d334a695835b010791e854f4bf"
     }
   ],
-  "tree": "82a47b7b3c992f622696685eaa0f7aeb47a2e376"
+  "tree": "42153c70be6934d334a695835b010791e854f4bf"
 }
