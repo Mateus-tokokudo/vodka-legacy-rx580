@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lmb-v100-20261227-stage67",
   "kind": "lmb_v100_benchmark",
-  "state": "ready",
+  "state": "superseded",
   "prerequisites": {
     "no_other_gpu_test": true,
     "previous_task_id": "lmb-v100-20261227-stage66",
@@ -48,5 +48,7 @@
       "No other V100 test, no interruption of existing user workload, no Codex, no release/tag/main changes."
     ]
   },
-  "report_path": "workbuddy/results/lmb-v100-20261227-stage67/REPORT.md"
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage67/REPORT.md",
+  "superseded_by": "lmb-v100-20261227-stage71",
+  "superseded_reason": "Cumulative Stage71 includes these changes; only one current local run is needed, no claimed task was interrupted and no result was fabricated."
 }

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lmb-v100-20261227-stage66",
   "kind": "lmb_v100_benchmark",
-  "state": "ready",
+  "state": "superseded",
   "prerequisites": {
     "no_other_gpu_test": true,
     "previous_task_id": "vodka-v100-20261227-fdcc47a",
@@ -50,5 +50,7 @@
       "Do not enable metrics for timing; no repeated 720p or timing matrices; report actual limitations."
     ]
   },
-  "report_path": "workbuddy/results/lmb-v100-20261227-stage66/REPORT.md"
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage66/REPORT.md",
+  "superseded_by": "lmb-v100-20261227-stage71",
+  "superseded_reason": "Cumulative Stage71 includes these changes; only one current local run is needed, no claimed task was interrupted and no result was fabricated."
 }
