@@ -1,0 +1,412 @@
+diff --git a/crates/larp-gpu/src/pipeline.rs b/crates/larp-gpu/src/pipeline.rs
+index 7dee990..f89c3d6 100644
+--- a/crates/larp-gpu/src/pipeline.rs
++++ b/crates/larp-gpu/src/pipeline.rs
+@@ -62,8 +62,10 @@ pub(crate) struct ComputeHead {
+ #[derive(Default)]
+ struct NoMeshVariants {
+     compute: [OnceLock<Result<(Arc<Shader>, larp_shader::emit::MeshEmu), String>>;4],
++    compute_depth: [OnceLock<Result<(Arc<Shader>, larp_shader::emit::MeshEmu), String>>;4],
+     pixel: [OnceLock<Result<Arc<Shader>, String>>;4],
+     compute_pso: NoMeshWeakSlots<host::HostPipeline>,
++    compute_depth_pso: NoMeshWeakSlots<host::HostPipeline>,
+ }
+ 
+ /// Cache only a live, exact private compute pipeline. Unlike translated
+@@ -97,11 +99,12 @@ impl<T> NoMeshWeakSlots<T> {
+     }
+ }
+ 
+-pub(super) fn nomesh_compute_pso(source: &Shader, lean: bool, mapped: bool,
++pub(super) fn nomesh_compute_pso(source: &Shader, lean: bool, mapped: bool, depth_only: bool,
+     valid: impl Fn(&host::HostPipeline) -> bool,
+     create: impl FnOnce() -> Option<host::HostPipeline>) -> Option<Arc<host::HostPipeline>> {
+     let variants = source.nomesh_variants.get_or_init(|| Box::new(NoMeshVariants::default()));
+-    variants.compute_pso.get_or_build(nomesh_variant_index(lean, mapped), valid, create)
++    let slots = if depth_only { &variants.compute_depth_pso } else { &variants.compute_pso };
++    slots.get_or_build(nomesh_variant_index(lean, mapped), valid, create)
+ }
+ 
+ #[test]
+@@ -193,6 +196,19 @@ fn nomesh_private_variant_cells_separate_modes_and_build_once() {
+     assert_eq!(calls.load(Relaxed),4);
+ }
+ 
++#[test]
++fn nomesh_compact_depth_cache_is_independent_of_full_and_pixel_modes() {
++    let slots=NoMeshVariants::default();
++    for i in 0..4 {
++        slots.compute[i].set(Err("full".into())).ok().expect("first full cell");
++        slots.compute_depth[i].set(Err("depth".into())).ok().expect("first depth cell");
++        assert!(matches!(slots.compute[i].get(),Some(Err(e)) if e=="full"));
++        assert!(matches!(slots.compute_depth[i].get(),Some(Err(e)) if e=="depth"));
++        assert!(slots.pixel[i].get().is_none());
++    }
++    assert!(!std::ptr::eq(&slots.compute_pso,&slots.compute_depth_pso));
++}
++
+ /// A shader container a title passed, shared by every pipeline with the
+ /// same bytes.
+ pub(crate) struct Shader {
+@@ -1227,22 +1243,24 @@ fn nomesh_private_shader(source: &Shader, stage: &'static str, mut translated: T
+ 
+ /// Translate the original title mesh code, keeping its original resource
+ /// usage metadata while the private host PSO is a compute pipeline.
+-pub(super) fn nomesh_compute_shader(source: &Shader, lean: bool, mapped: bool)
++pub(super) fn nomesh_compute_shader(source: &Shader, lean: bool, mapped: bool, depth_only: bool)
+     -> Result<(Arc<Shader>, larp_shader::emit::MeshEmu), String> {
+     crate::descriptor::host::probe_view_limit();
+     let variants=source.nomesh_variants.get_or_init(||Box::new(NoMeshVariants::default()));
+-    variants.compute[nomesh_variant_index(lean,mapped)]
+-        .get_or_init(||nomesh_compute_shader_uncached(source,lean,mapped)).clone()
++    let cells = if depth_only { &variants.compute_depth } else { &variants.compute };
++    cells[nomesh_variant_index(lean,mapped)]
++        .get_or_init(||nomesh_compute_shader_uncached(source,lean,mapped,depth_only)).clone()
+ }
+ 
+-fn nomesh_compute_shader_uncached(source:&Shader,lean:bool,mapped:bool)
++fn nomesh_compute_shader_uncached(source:&Shader,lean:bool,mapped:bool,depth_only:bool)
+     -> Result<(Arc<Shader>, larp_shader::emit::MeshEmu),String> {
+     use larp_shader::{Container, FourCC, emit};
+     if source.stage != "mesh" { return Err("NoMesh source is not a mesh shader".into()); }
+     let c = Container::parse(&source.container).map_err(|e| e.to_string())?;
+     let programs = larp_shader::native_programs(c.part(FourCC::DXIL).ok_or("missing title DXIL")?.data)
+         .map_err(|e| e.to_string())?;
+-    let work = || if mapped { emit::translate_mesh_emulated_mapped(&source.container) }
++    let work = || if depth_only { emit::translate_mesh_emulated_depth_only(&source.container, mapped) }
++        else if mapped { emit::translate_mesh_emulated_mapped(&source.container) }
+         else { emit::translate_mesh_emulated(&source.container) };
+     let (shader, layout) = if lean {
+         emit::with_flat_table_uldc(false, || emit::with_promo_cbv_uldc(false, work))
+diff --git a/crates/larp-gpu/src/pipeline/host.rs b/crates/larp-gpu/src/pipeline/host.rs
+index a5c9cd3..3670888 100644
+--- a/crates/larp-gpu/src/pipeline/host.rs
++++ b/crates/larp-gpu/src/pipeline/host.rs
+@@ -1882,8 +1882,12 @@ impl HostPipeline {
+     fn nomesh_pair_target(shaders: &[Arc<Shader>], g: &GraphicsState, mapped: bool) -> Option<NoMeshPipelines> {
+         let source = shaders.iter().find(|s| s.stage == "mesh")?;
+         let pixel = shaders.iter().find(|s| s.stage == "pixel").map(AsRef::as_ref);
+-        for lean in [false, true] {
+-            let (mesh, layout) = match super::nomesh_compute_shader(source, lean, mapped) {
++        // Only an exact mesh-only pipeline can omit generic exports.
++        // Keep the ordinary full layout as a fallback even for depth-only.
++        let compact = shaders.len() == 1 && pixel.is_none();
++        for (depth_only, lean) in [(true,false),(true,true),(false,false),(false,true)] {
++            if depth_only && !compact { continue; }
++            let (mesh, layout) = match super::nomesh_compute_shader(source, lean, mapped, depth_only) {
+                 Ok(value) => value,
+                 Err(error) => { tracing::warn!(%error, hash = %source.hash, "NoMesh title translation refused"); continue; }
+             };
+@@ -1917,7 +1921,7 @@ impl HostPipeline {
+             // The scratch compute PSO is independent of pixel/graphics state.
+             // Reuse only the exact private translation and root ABI; the
+             // raster PSO is still made for every actual graphics state.
+-            let Some(compute) = super::nomesh_compute_pso(source, lean, mapped,
++            let Some(compute) = super::nomesh_compute_pso(source, lean, mapped, depth_only,
+                 |p| Self::nomesh_compute_pso_matches(p, &mesh, scratch_root),
+                 || Self::build_target(&[mesh.clone()], None, false, false, false, false, None,
+                     scratch_root, false)) else { continue; };
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index d2e8498..aa9db8a 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -21764,8 +21764,17 @@ impl<'a> Lower<'a> {
+             };
+             if let Some(layout) = self.mesh_emu {
+                 let outputs = if primitive { &layout.prim_outputs } else { &layout.vertex_outputs };
+-                let word = outputs.get(id).filter(|o| col < o.cols)
+-                    .ok_or("mesh output missing scratch component")?.dword_offset + u32::from(col);
++                let output = outputs.get(id).filter(|o| col < o.cols)
++                    .ok_or("mesh output missing scratch component")?;
++                // Omitted generic exports still undergo title lowering,
++                // half packing, usage checks and execution predicates.
++                // Only the dead private scratch store is eliminated.
++                if output.dword_offset == super::mesh_layout::OMITTED_DEPTH_GENERIC {
++                    if output.kind != 0 { return Err("cannot omit mesh system output"); }
++                    continue;
++                }
++                let word = output.dword_offset.checked_add(u32::from(col))
++                    .ok_or("mesh output scratch offset overflow")?;
+                 scratch_words.push((word, x));
+                 continue;
+             }
+diff --git a/crates/larp-shader/src/emit/mesh_compute.rs b/crates/larp-shader/src/emit/mesh_compute.rs
+index 07d8387..95938f5 100644
+--- a/crates/larp-shader/src/emit/mesh_compute.rs
++++ b/crates/larp-shader/src/emit/mesh_compute.rs
+@@ -484,7 +484,7 @@ mod tests {
+         // target for packed records. Its original group number can reset
+         // between records while local scratch slices stay disjoint.
+         let (mapped, mapped_layout) = super::super::emit_mesh_emulated_target(
+-            &c, &native, &p, &st, &io, &res, true).expect("mapped NoMesh compute");
++            &c, &native, &p, &st, &io, &res, true, false).expect("mapped NoMesh compute");
+         let mut expected_layout = layout();
+         expected_layout.mapped_group_id = true;
+         assert_eq!(mapped_layout, expected_layout);
+@@ -492,6 +492,14 @@ mod tests {
+         assert!(mapped.store_provenance.is_read_only());
+         assert_ne!(mapped.dxil, shader.dxil);
+         assert!(super::super::mesh_unpack_vertex_shader(&mapped_layout, None).is_ok());
++        let (compact_mapped, compact_layout)=super::super::emit_mesh_emulated_target(
++            &c,&native,&p,&st,&io,&res,true,true).expect("mapped mesh-only compact");
++        assert_eq!(compact_layout.prim_dwords,0);
++        assert_eq!(compact_layout.group_bytes(),52);
++        assert!(compact_layout.mapped_group_id);
++        assert!(compact_layout.omits_depth_generics());
++        assert!(compact_mapped.store_provenance.is_read_only());
++        assert!(super::super::mesh_unpack_vertex_shader(&compact_layout,None).is_ok());
+         let mapped_c = Container::parse(&mapped.dxil).unwrap();
+         let psv = mapped_c.part(FourCC::PSV0).unwrap().data;
+         let word = |at| crate::dxbc::u32_at(psv, at).unwrap();
+@@ -543,6 +551,12 @@ mod tests {
+                     let group_map = [42u32,0,7];
+                     let expected: Vec<_> = group_map.iter().flat_map(|g| expected_words(*g*32)).collect();
+                     warp_scratch(&signed_map, &expected, Some(&group_map));
++                    let mut compact_cs=compact_mapped.dxil;
++                    v.validate(&mut compact_cs).expect("mapped compact mesh-only DXIL");
++                    let compact_expected:Vec<_>=group_map.iter().flat_map(|g|{
++                        let mut words=expected_words(*g*32);words.pop();words
++                    }).collect();
++                    warp_scratch(&compact_cs,&compact_expected,Some(&group_map));
+                 },
+                 Err(error) if std::env::var_os("LMB_REQUIRE_DXIL_VALIDATOR").is_some() => panic!("{error}"),
+                 Err(_) => {}
+@@ -594,6 +608,20 @@ mod tests {
+         let pixel=super::super::lower::with_emulated_mesh_barycentrics(||
+             super::super::lower::emulated_mesh_barycentric_tests::fixture(true));
+         let unpack=super::super::mesh_unpack_vertex_shader_with_barycentrics(&emu,&pixel).unwrap();
++        // The same real console code with no pixel stage may omit every
++        // generic packed/full export. The source signature IDs remain
++        // intact and the normal raster-pair ABI is not reused.
++        let (compact, small)=super::super::emit_mesh_emulated_target(
++            &c,&native,&p,&st,&io,&res,false,true).expect("mesh-only compact exports");
++        assert_eq!(small.vertex_dwords,4);
++        assert_eq!(small.group_bytes(),52);
++        assert_eq!(small.vertex_outputs.len(),emu.vertex_outputs.len());
++        assert!(small.vertex_outputs[1..].iter().all(|o|
++            o.dword_offset==super::super::mesh_layout::OMITTED_DEPTH_GENERIC));
++        assert!(compact.store_provenance.is_read_only());
++        assert!(super::super::mesh_unpack_vertex_shader_with_barycentrics(&small,&pixel).is_err());
++        let compact_vs=super::super::mesh_unpack_vertex_shader(&small,None).unwrap();
++        assert!(!compact_vs.is_empty());
+         // A one-half export into the first of two packed logical components
+         // must never erase the other half. Exercise the actual decoder path.
+         let mut incomplete=native.clone();
+@@ -627,6 +655,11 @@ mod tests {
+                         for _ in 0..15 {expected.extend(pos);}
+                     }
+                     warp_scratch(&cs,&expected,None);
++                    let mut compact_cs=compact.dxil;let mut compact_vs=compact_vs;
++                    v.validate(&mut compact_cs).unwrap();v.validate(&mut compact_vs).unwrap();
++                    let mut compact_expected=vec![(1<<10)|(2<<20)];
++                    for _ in 0..3 {compact_expected.extend(pos);}
++                    warp_scratch(&compact_cs,&compact_expected,None);
+                 }
+                 Err(error) if std::env::var_os("LMB_REQUIRE_DXIL_VALIDATOR").is_some()=>panic!("{error}"),
+                 Err(_)=>{}
+diff --git a/crates/larp-shader/src/emit/mesh_layout.rs b/crates/larp-shader/src/emit/mesh_layout.rs
+index 76ee27c..b13cd20 100644
+--- a/crates/larp-shader/src/emit/mesh_layout.rs
++++ b/crates/larp-shader/src/emit/mesh_layout.rs
+@@ -19,6 +19,9 @@ pub const MESH_EMU_SPACE: u32 = 52;
+ /// compute shader that reads `SV_GroupID` to look up its per-record group ID
+ /// in the `slot_map` raw SRV (`t0, space 52`).
+ pub const INDIRECT_SLOT_MAP_FLAG: u32 = u32::MAX;
++/// A generic export deliberately omitted only for an exact mesh-only PSO.
++/// Preserve the title signature ID; do not allocate an actual dword.
++pub(super) const OMITTED_DEPTH_GENERIC: u32 = u32::MAX;
+ 
+ /// One vertex or per-primitive attribute stored in the emulated mesh buffer.
+ #[derive(Debug, Clone, PartialEq, Eq)]
+@@ -89,6 +92,34 @@ impl MeshEmu {
+             .then(|| (self.vertex_stride_bytes(), self.vertex_offset_bytes() + pos.dword_offset * 4))
+     }
+ 
++    /// Only actual system outputs and triangle indices are raster inputs
++    /// for an exact mesh-only graphics pipeline. Preserve the original
++    /// signature vector and export IDs; compact only the private storage.
++    pub(super) fn compact_depth_only(&mut self) -> Option<()> {
++        self.checked_group_bytes()?;
++        fn compact(outputs: &mut [MeshOutput]) -> Option<u32> {
++            let mut next = 0u32;
++            for out in outputs {
++                if out.kind == 0 {
++                    out.dword_offset = OMITTED_DEPTH_GENERIC;
++                } else {
++                    out.dword_offset = next;
++                    next = next.checked_add(u32::from(out.cols))?;
++                }
++            }
++            Some(next)
++        }
++        self.vertex_dwords = compact(&mut self.vertex_outputs)?;
++        self.prim_dwords = compact(&mut self.prim_outputs)?;
++        self.checked_group_bytes()?;
++        Some(())
++    }
++
++    pub(super) fn omits_depth_generics(&self) -> bool {
++        self.vertex_outputs.iter().chain(&self.prim_outputs)
++            .any(|out| out.dword_offset == OMITTED_DEPTH_GENERIC)
++    }
++
+     pub fn fast_group_bytes(&self) -> u32 {
+         compact_mesh_group_bytes(self.max_primitives, self.prim_dwords)
+     }
+@@ -112,7 +143,8 @@ impl MeshEmu {
+         let fits = |out: &MeshOutput, words: u32| {
+             (1..=4).contains(&out.cols)
+                 && out.col.checked_add(out.cols).is_some_and(|n| n <= 4)
+-                && out.dword_offset.checked_add(u32::from(out.cols)).is_some_and(|n| n <= words)
++                && if out.dword_offset == OMITTED_DEPTH_GENERIC { out.kind == 0 }
++                    else { out.dword_offset.checked_add(u32::from(out.cols)).is_some_and(|n| n <= words) }
+         };
+         if self.vertex_outputs.iter().any(|out| !fits(out, self.vertex_dwords))
+             || self.prim_outputs.iter().any(|out| !fits(out, self.prim_dwords))
+@@ -204,6 +236,39 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn nomesh_compact_depth_layout_preserves_system_rows_and_full_packet_envelope() {
++        use super::super::MeshDirectChunks;
++        let mut full=sample();
++        full.threads=128;full.max_vertices=128;full.max_primitives=128;
++        full.vertex_dwords=62;
++        for i in 0..14 {
++            full.vertex_outputs.push(MeshOutput{name:format!("ATTR{i}"),index:i,kind:0,
++                comp:9,interp:2,row:Some(i+1),col:0,cols:4,dword_offset:4+i*4});
++        }
++        full.vertex_outputs.push(MeshOutput{name:"SV_ClipDistance".into(),index:0,kind:6,
++            comp:9,interp:2,row:Some(15),col:0,cols:2,dword_offset:60});
++        full.prim_dwords=1;
++        full.prim_outputs.push(MeshOutput{name:"MAT".into(),index:0,kind:0,comp:5,
++            interp:1,row:Some(0),col:0,cols:1,dword_offset:0});
++        let mut small=full.clone();small.compact_depth_only().unwrap();
++        assert_eq!((small.vertex_dwords,small.prim_dwords),(6,0));
++        assert_eq!(small.vertex_outputs[0].dword_offset,0);
++        assert_eq!(small.vertex_outputs.last().unwrap().dword_offset,4);
++        assert!(small.vertex_outputs[1..15].iter().all(|o|o.dword_offset==OMITTED_DEPTH_GENERIC));
++        assert_eq!(small.prim_outputs[0].dword_offset,OMITTED_DEPTH_GENERIC);
++        assert_eq!(small.vertex_outputs.len(),full.vertex_outputs.len());
++        assert!(full.checked_group_bytes().unwrap()>small.checked_group_bytes().unwrap());
++        let old:Vec<_>=MeshDirectChunks::new(&full,0,65535,256<<20).unwrap().collect();
++        let new:Vec<_>=MeshDirectChunks::new(&small,0,65535,256<<20).unwrap().collect();
++        assert_eq!(old.len(),8);assert_eq!(new.len(),1);
++        assert_eq!(old.iter().map(|c|c.groups).sum::<u32>(),65535);
++        assert_eq!(new[0].groups,65535);
++        assert_eq!(new[0].draw_vertices,65535*128*3);
++        small.vertex_outputs[0].dword_offset=OMITTED_DEPTH_GENERIC;
++        assert!(small.checked_group_bytes().is_none(),"system output cannot be omitted");
++    }
++
+     #[test]
+     fn scratch_register_space_does_not_alias_lmb_native_bindings() {
+         use super::super::{shader, sites};
+diff --git a/crates/larp-shader/src/emit/mesh_unpack.rs b/crates/larp-shader/src/emit/mesh_unpack.rs
+index 9e742c0..c788590 100644
+--- a/crates/larp-shader/src/emit/mesh_unpack.rs
++++ b/crates/larp-shader/src/emit/mesh_unpack.rs
+@@ -450,6 +450,11 @@ pub fn mesh_unpack_vertex_shader_with_barycentrics(emu:&MeshEmu,pixel_dxil:&[u8]
+ }
+ 
+ fn linked_vertex_shader(emu:&MeshEmu,pixel_dxil:Option<&[u8]>,synthesize_barycentrics:bool)->Result<Vec<u8>,ShaderError> {
++    // This proof is about the presence of the pixel stage, not whether
++    // reflection happens to report zero pixel inputs.
++    if emu.omits_depth_generics() && pixel_dxil.is_some() {
++        return Err(unsupported("mesh-only compact layout cannot link a pixel stage"));
++    }
+     let (inputs, interps) = if let Some(bytes) = pixel_dxil {
+         let container = Container::parse(bytes)?;
+         let inputs = container.part(FourCC::ISG1).map(|part| super::host_signature(part.data)).transpose()?.unwrap_or_default();
+diff --git a/crates/larp-shader/src/emit/mod.rs b/crates/larp-shader/src/emit/mod.rs
+index 483f9ec..818d741 100644
+--- a/crates/larp-shader/src/emit/mod.rs
++++ b/crates/larp-shader/src/emit/mod.rs
+@@ -1019,17 +1019,22 @@ fn raster_fp16_io(mesh_emulated: bool, pixel: bool) -> bool {
+ /// Keep the layout beside it; never insert either into the native MS cache.
+ /// A first direct recorder will own space 52, dispatch limits and barriers.
+ pub fn translate_mesh_emulated(container: &[u8]) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    translate_mesh_emulated_target(container, false)
++    translate_mesh_emulated_target(container, false, false)
+ }
+ 
+ /// Independent uncached variant for future packed multi-record commands.
+ /// The recorder must bind an actual per-group map SRV when the layout
+ /// reports mapped_group_id; no native result/cache or direct PSO changes.
+ pub fn translate_mesh_emulated_mapped(container: &[u8]) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    translate_mesh_emulated_target(container, true)
++    translate_mesh_emulated_target(container, true, false)
+ }
+ 
+-fn translate_mesh_emulated_target(container: &[u8], mapped: bool) -> Result<(HostShader, MeshEmu), ShaderError> {
++/// Separate, explicitly mesh-only target; no pixel-stage ABI can use it.
++pub fn translate_mesh_emulated_depth_only(container: &[u8], mapped: bool) -> Result<(HostShader, MeshEmu), ShaderError> {
++    translate_mesh_emulated_target(container, mapped, true)
++}
++
++fn translate_mesh_emulated_target(container: &[u8], mapped: bool, depth_only: bool) -> Result<(HostShader, MeshEmu), ShaderError> {
+     let c = Container::parse(container)?;
+     let native = translated_program(&c)?;
+     if native.stage != HwStage::Ms {
+@@ -1040,7 +1045,7 @@ fn translate_mesh_emulated_target(container: &[u8], mapped: bool) -> Result<(Hos
+         let st = structure::structure(&p)?;
+         let res = resource::track(&p, &native.layout, native.stage, Some(&st))?;
+         let io = io::raise(&p, &native)?;
+-        emit_mesh_emulated_target(&c, &native, &p, &st, &io, &res, mapped)
++        emit_mesh_emulated_target(&c, &native, &p, &st, &io, &res, mapped, depth_only)
+     })
+ }
+ 
+@@ -1050,12 +1055,12 @@ pub fn emit_mesh_emulated(
+     c: &Container, native: &NativeProgram, p: &ir::Program, st: &structure::Structured,
+     io: &io::Io, res: &resource::Resources,
+ ) -> Result<(HostShader, MeshEmu), ShaderError> {
+-    emit_mesh_emulated_target(c, native, p, st, io, res, false)
++    emit_mesh_emulated_target(c, native, p, st, io, res, false, false)
+ }
+ 
+ fn emit_mesh_emulated_target(
+     c: &Container, native: &NativeProgram, p: &ir::Program, st: &structure::Structured,
+-    io: &io::Io, res: &resource::Resources, mapped: bool,
++    io: &io::Io, res: &resource::Resources, mapped: bool, depth_only: bool,
+ ) -> Result<(HostShader, MeshEmu), ShaderError> {
+     lower::take_needs();
+     lower::take_live_quads();
+@@ -1064,7 +1069,7 @@ fn emit_mesh_emulated_target(
+     let _lowering = by_hash::enter_lowering(by_hash::lowering(c));
+     ir::with_gone(by_hash::stripped_gone(c), || {
+         ir::with_loops_open(by_hash::loops_open(c), || {
+-            let work = || emit_program_target(c, native, p, st, io, res, true, mapped);
++            let work = || emit_program_target(c, native, p, st, io, res, true, mapped, depth_only);
+             let (form, _, layout) = match work() {
+                 Err(ShaderError::Unsupported { what, .. }) if what == lower::ONLY_DATA =>
+                     lower::with_measured_descriptors(work)?,
+@@ -2540,13 +2545,13 @@ fn emit_program(
+     io: &io::Io,
+     res: &resource::Resources,
+ ) -> Result<(Form, Option<u32>), ShaderError> {
+-    let (form, wave, _) = emit_program_target(c, native, p, st, io, res, false, false)?;
++    let (form, wave, _) = emit_program_target(c, native, p, st, io, res, false, false, false)?;
+     Ok((form, wave))
+ }
+ 
+ fn emit_program_target(
+     c: &Container, native: &NativeProgram, p: &ir::Program, st: &structure::Structured,
+-    io: &io::Io, res: &resource::Resources, mesh_emulated: bool, mapped_mesh: bool,
++    io: &io::Io, res: &resource::Resources, mesh_emulated: bool, mapped_mesh: bool, depth_only: bool,
+ ) -> Result<(Form, Option<u32>, Option<MeshEmu>), ShaderError> {
+     let sig = |fourcc, native_16bit| -> Result<Vec<container::SigElement>, ShaderError> {
+         match c.part(fourcc) {
+@@ -2641,6 +2646,11 @@ fn emit_program_target(
+         let scratch_outputs = mesh_layout::packed_vertex_signature(&outputs);
+         let mut layout = mesh_layout::from_native(&mesh, native.wave64, &scratch_outputs, &prims, group)?;
+         layout.mapped_group_id = mapped_mesh && group;
++        if depth_only {
++            layout.compact_depth_only().ok_or(ShaderError::Unsupported {
++                offset: 0, what: "invalid compact mesh-only scratch layout",
++            })?;
++        }
+         if layout.threads != mesh.threads {
+             return Err(ShaderError::Unsupported { offset: 0, what: "NoMesh would add executable lanes" });
+         }

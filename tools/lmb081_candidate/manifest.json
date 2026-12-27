@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "422bdb1107413aab657ecb427dc0f47d5b24f4be",
+  "source_tree": "6c322fa2987191f8ae7dc5dfeb9eece55f3739ea",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -439,6 +439,11 @@
       "name": "nomesh-reuse-finite-position.patch",
       "sha256": "0859791c18764d36352c71321079c50e749b181d1f86324e20758b099b236bd9",
       "source_tree": "422bdb1107413aab657ecb427dc0f47d5b24f4be"
+    },
+    {
+      "name": "nomesh-compact-depth-only.patch",
+      "sha256": "cc36dd2428bfc85efd35ca3ad5f3e3fac501fe2411002892483297e8181a55f8",
+      "source_tree": "6c322fa2987191f8ae7dc5dfeb9eece55f3739ea"
     }
   ]
 }

@@ -64,7 +64,7 @@ jobs:
         run: |
           cargo test --locked -p larp-shader --lib 2>&1 | Tee-Object -FilePath shader-tests.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($exportTest in @('mesh_export_word_fragments_never_include_gaps_or_wrap','emits_real_compute_scratch_writer_with_bounds_and_initialized_geometry','nomesh_saturated_flat_title_row_sharing_is_exact_and_scoped','nomesh_position_guard_reuse_culls_every_nonfinite_corner')) {
+          foreach ($exportTest in @('mesh_export_word_fragments_never_include_gaps_or_wrap','emits_real_compute_scratch_writer_with_bounds_and_initialized_geometry','nomesh_saturated_flat_title_row_sharing_is_exact_and_scoped','nomesh_position_guard_reuse_culls_every_nonfinite_corner','nomesh_compact_depth_layout_preserves_system_rows_and_full_packet_envelope','title_packed_half_exports_reach_real_private_scratch_and_barycentric_pair','native_mesh_exports_translate_to_compute_and_keep_native_route')) {
             if (-not (Select-String -LiteralPath shader-tests.log -Pattern "$exportTest.*ok" -Quiet)) { throw "Missing exact coalesced export regression: $exportTest" }
           }
           if (-not (Select-String -LiteralPath shader-tests.log -Pattern 'saturated_private_corner_ps_and_mesh_producer_validate.*ok' -Quiet)) {
@@ -98,6 +98,7 @@ jobs:
             'nomesh_direct_large_read_only_uses_adaptive_envelope_without_group_loss',
             'nomesh_compute_pso_slots_share_live_exact_variant_and_retry',
             'nomesh_compute_pso_slots_warp_native_identity',
+            'nomesh_compact_depth_cache_is_independent_of_full_and_pixel_modes',
             'nomesh_private_variant_cells_separate_modes_and_build_once',
             'nomesh_scratch_growth_respects_budget_and_reduces_exact_packet_count',
             'nomesh_mixed_list_scratch_growth_is_attempted_once_when_read_only',
