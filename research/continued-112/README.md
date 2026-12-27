@@ -31,3 +31,18 @@ new ledger and actual code/Windows/WARP/package validation are required.
 The ongoing validated 0.9.2 NoMesh, BVH, SSGI and legacy vendor paths must
 not be replaced by a hardware mesh/RT check bypass. Review the native
 renderer separately; it is not the old-GPU route.
+
+## Stage 02: pipeline, streaming and build integration
+Resolved nine additional conflict paths (31/80 total, 49 outstanding), with
+one necessary semantic edit to prebind. Continued process-affinity-aware
+worker counts and requested-pipeline publication are combined with Legacy
+fault guards and reserved requested workers. Retain the newer shared
+shader first-bind locking and Legacy distinct native PSO completion set,
+carrying one immutable shader identity for deferred emulation. Draw
+recorder and remaining root-binding integration are still unresolved.
+Retain Continue paging/hole credit and release-outside-lock design while
+preserving Legacy burst cap and receipts; title heap residency priority
+uses the single existing split paging implementation. Both build icon/PGO
+and DXC helpers remain. New first-person vehicle view selection retains
+the exact current live camera restore guard. The stage is still a partial
+source migration, not a successful compile or ready release.

@@ -90,12 +90,16 @@ def prepare(out,base,source,ledger):
     require(merge.returncode==1,"expected audited conflict state, not a buildable tree")
     require(digest(output(out,"ls-files","-u"))==PINS["initial_unmerged_stage_sha256"],"initial conflict fingerprints changed")
     subprocess.run([sys.executable,str(HERE/"apply_resolutions_01.py"),str(out)],check=True)
+    require(output(out,"diff","--name-only","--diff-filter=U").decode()==(HERE/"remaining-01.txt").read_text(),"stage01 conflict list changed")
+    require(digest(output(out,"ls-files","-s"))==PINS["stage01_index_sha256"],"stage01 source index changed")
+    require(digest(output(out,"ls-files","-u"))==PINS["stage01_remaining_sha256"],"stage01 conflict stage changed")
+    subprocess.run([sys.executable,str(HERE/"apply_resolutions_02.py"),str(out)],check=True)
     remaining=output(out,"diff","--name-only","--diff-filter=U").decode()
-    require(remaining==(HERE/"remaining-01.txt").read_text(),"remaining conflicts changed")
+    require(remaining==(HERE/"remaining-02.txt").read_text(),"remaining conflicts changed")
     require(digest(output(out,"ls-files","-u"))==PINS["remaining_stage_sha256"],"remaining stage identity changed")
     require(digest(output(out,"ls-files","-s"))==PINS["partial_index_sha256"],"partial source index changed")
     info=dict(PINS,remaining_paths=remaining.splitlines(),source_index_sha256=PINS["partial_index_sha256"],
-              production_ready=False,build_attempted=False,stage="continued112-three-way-01")
+              production_ready=False,build_attempted=False,stage="continued112-three-way-02")
     ledger.write_text(json.dumps(info,indent=2)+"\n")
     print(json.dumps({k:info[k] for k in ("stage","upstream_commit","legacy_source_tree","initial_conflict_paths","resolved_conflict_paths","remaining_conflict_paths","source_index_sha256","production_ready")}))
 if __name__=="__main__":

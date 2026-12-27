@@ -12,10 +12,12 @@
   "synthetic_continued_commit": "ac14db6b6f9fb8af142e8f86c0825e60dcc11333",
   "synthetic_legacy_commit": "13fa75c4ce758dba89eb3ddd9414afef2eae895e",
   "initial_unmerged_stage_sha256": "01e803ba416d5a3f5ad6eebfaad6b1ed7de6be36edd99ef0d9e1ef81e12d0321",
-  "partial_index_sha256": "1784cf8706fe74d81d2de7e066e5e4df8066c96030143d55cba01b262b70ab91",
-  "remaining_stage_sha256": "01047ed2320985c4471811bced294c22fd533205345731e8d0245db56b9bbbb5",
+  "partial_index_sha256": "9497ff13b09ba5a00074801d67d525cadc7d40ea02ae8c9101e7c7523ac69868",
+  "remaining_stage_sha256": "a26071ae557754b62d5acca44fee492c683404aeef50f3f7456c19c809e763f1",
   "initial_conflict_paths": 80,
-  "resolved_conflict_paths": 22,
-  "remaining_conflict_paths": 58,
-  "production_ready": false
+  "resolved_conflict_paths": 31,
+  "remaining_conflict_paths": 49,
+  "production_ready": false,
+  "stage01_index_sha256": "1784cf8706fe74d81d2de7e066e5e4df8066c96030143d55cba01b262b70ab91",
+  "stage01_remaining_sha256": "01047ed2320985c4471811bced294c22fd533205345731e8d0245db56b9bbbb5"
 }

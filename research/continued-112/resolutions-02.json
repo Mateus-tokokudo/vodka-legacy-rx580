@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "resolutions": {
+    "apps/larp/build.rs": {
+      "stage_entries": [
+        "100644 bf8c9d18ff2a2d7b7700425df87ed698cb6865ac 1\tapps/larp/build.rs",
+        "100644 2399a5e9176a202e23393f8d94e75a039d072ccb 2\tapps/larp/build.rs",
+        "100644 8330c8a99e272c46e96a504866b97552cebecfcd 3\tapps/larp/build.rs"
+      ],
+      "reason": "Both Continued executable icon/PGO and Legacy shared DXC selection must remain; package naming reviewed separately.",
+      "sha256": "de8f512862d4bb78162555f42f93d25d693178573ab860c5ff32464a3817b0c6"
+    },
+    "crates/larp-gpu/src/pipeline/make.rs": {
+      "stage_entries": [
+        "100644 c0ed7fe67ab7535e4505fad36ac693f002bae8ed 1\tcrates/larp-gpu/src/pipeline/make.rs",
+        "100644 7182618c4f4b295fdd14974c250b7435dbfb6bc6 2\tcrates/larp-gpu/src/pipeline/make.rs",
+        "100644 4708fb6f85a24f2b1faa63aad15b4679dc3de217 3\tcrates/larp-gpu/src/pipeline/make.rs"
+      ],
+      "reason": "Retain process-affinity-aware Continued CPU count, Legacy reserved requested worker and fault guard, and requested flag for cache publication.",
+      "sha256": "2bf5abe54b3a8fa54df93d187fc7f5c1268f1722d3a43cdc7b0783c77996a5fa"
+    },
+    "crates/larp-gpu/src/pipeline/manifest.rs": {
+      "stage_entries": [
+        "100644 a70543dd96e4879bd979ce11d721d6b4060026b3 1\tcrates/larp-gpu/src/pipeline/manifest.rs",
+        "100644 735c69e6bcf6ecd65ba55812dd08ccd7af93d3ee 2\tcrates/larp-gpu/src/pipeline/manifest.rs",
+        "100644 9381b89d5c0108160e5fca68ae2e55c5b4d45baf 3\tcrates/larp-gpu/src/pipeline/manifest.rs"
+      ],
+      "reason": "Preserve both runtime-only setting test sets and upstream digest-based manifest identity.",
+      "sha256": "b3ef051292385d2d116e9661289ba355980ba754d203ec4ddc4b388cbae2b052"
+    },
+    "crates/larp-gpu/tests/v072_cache_compat.rs": {
+      "stage_entries": [
+        "100644 7dcbd61e888d891384e8ffad1556847b0970d92e 1\tcrates/larp-gpu/tests/v072_cache_compat.rs",
+        "100644 5cef3a9d96a3d7ed3ff5b4163ac8a8439156141b 2\tcrates/larp-gpu/tests/v072_cache_compat.rs",
+        "100644 97aad2629ddef4ad3b528e77fe3e6095d6e8f872 3\tcrates/larp-gpu/tests/v072_cache_compat.rs"
+      ],
+      "reason": "Keep exact old disk-format guards without asserting obsolete v0.7.2 translator hashes; new runtime manifest digest and package proof remain separate.",
+      "sha256": "e47a6ea8ec8d17a2949f7f3e7a9d161af21d7e8779a30f3c6a030aa9b1c2f4b1"
+    },
+    "crates/larp-gpu/src/mips/maintenance.rs": {
+      "stage_entries": [
+        "100644 ce294ca9931fb4c5a4aa37f9cbaf38c4405dd1c8 1\tcrates/larp-gpu/src/mips/maintenance.rs",
+        "100644 05e067810df9e87901fb856013509e6cd76ff9f4 2\tcrates/larp-gpu/src/mips/maintenance.rs",
+        "100644 6ac1fc328497a6d6bb9ff885f6d23eaf95257734 3\tcrates/larp-gpu/src/mips/maintenance.rs"
+      ],
+      "reason": "Use upstream exact bitset sparse rank and fallback; same lookup semantics with no HashMap allocation per page.",
+      "sha256": "a887418e8c60adcf34b50242f7ef6e4e3b3960bffea604d80892f072f764adee"
+    },
+    "crates/larp-gpu/src/mips.rs": {
+      "stage_entries": [
+        "100644 b81d2f47fef79dd36b4ea7f66a5668d89e1355d1 1\tcrates/larp-gpu/src/mips.rs",
+        "100644 043c5b8cd5af5aeed7ca816b7a2a2eba9e77b48c 2\tcrates/larp-gpu/src/mips.rs",
+        "100644 0bea4c8688647d4c9e3943502ef709859ae18162 3\tcrates/larp-gpu/src/mips.rs"
+      ],
+      "reason": "Keep Legacy release burst cap and streaming receipt while retaining Continued outside-lock retire callback and heap hole credit.",
+      "sha256": "d28c731a694b50c267a794ff8b9d64a186c7a9e45fe313b0b6a54222f1ffcf35"
+    },
+    "crates/larp-gpu/src/residency.rs": {
+      "stage_entries": [
+        "100644 3887a903f9ada1f598c427ce45d3d69b77b68d46 1\tcrates/larp-gpu/src/residency.rs",
+        "100644 27ffdc48e54850987bfbb59b224a5f02251b3b9d 2\tcrates/larp-gpu/src/residency.rs",
+        "100644 704381f24ef386694607a64c2a433e45f714c013 3\tcrates/larp-gpu/src/residency.rs"
+      ],
+      "reason": "Legacy moved paging into residency/async_paging.rs; retain one implementation and add Continued priority policy and exact override test.",
+      "sha256": "4cad2d212934a3ef3dfe43f0975b037b2b0cf3fc36775673a7a9f2b17aa23c98"
+    },
+    "crates/larp-hle/src/firstperson.rs": {
+      "stage_entries": [
+        "100644 38eb47a2c363f0f7bb3b7ea162538e54ad3d2265 1\tcrates/larp-hle/src/firstperson.rs",
+        "100644 615199915d81c29211952bc11717216631a2628f 2\tcrates/larp-hle/src/firstperson.rs",
+        "100644 b14e16c9b6d3317d7ac91229e5d06f50b196428a 3\tcrates/larp-hle/src/firstperson.rs"
+      ],
+      "reason": "Use Continued vehicle-specific view decision and Legacy live-address-bound restore receipt.",
+      "sha256": "0158ae871628f391ae7d9a7cd7f05aa8357320bf8898502c90c4567662fa840c"
+    },
+    "crates/larp-gpu/src/pipeline/host.rs": {
+      "stage_entries": [
+        "100644 3be1a9c890f5603079e025e67ecd7b3cca29bcbf 1\tcrates/larp-gpu/src/pipeline/host.rs",
+        "100644 4764f71aec5ef96ff55b9f905b9f1c96ee43803e 2\tcrates/larp-gpu/src/pipeline/host.rs",
+        "100644 27eeed8bcf2b0392d95e71da611f047977671c23 3\tcrates/larp-gpu/src/pipeline/host.rs"
+      ],
+      "reason": "Integrate Continued immutable binding plans and shared-shader first bind locking with Legacy per-native-PSO Arc set and alternate PSO lifetime; raw sibling keeps own guard.",
+      "sha256": "fc40d16f98a92df906cd0a7608db12f86c0b24ce69cd6f9d27fd913b3b9e484f"
+    },
+    "crates/larp-gpu/src/pipeline/make/prebind.rs": {
+      "before_sha256": "5ce4752b7366f11b17c706e4200e592bbc68194f65ee1fa0137fc3b01ffe3046",
+      "reason": "Prebind uses the shared named FirstBindSet, which now owns the pipeline shader identity.",
+      "sha256": "9f5c15bd9f3c65f95406bc9847a273e447264262f2e5d88f1de9e48624172f40"
+    }
+  }
+}

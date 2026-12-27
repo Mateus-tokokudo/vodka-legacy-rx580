@@ -23,9 +23,9 @@ jobs:
           python3 - <<'PY'
           import json
           x=json.load(open('continued-migration-ledger.json'))
-          assert x['remaining_conflict_paths']==len(x['remaining_paths'])==58
+          assert x['remaining_conflict_paths']==len(x['remaining_paths'])==49
           assert not x['production_ready'] and not x['build_attempted']
-          print('Exact partial merge audit, 22/80 conflicts resolved, 58 outstanding; no executable built.')
+          print('Exact partial merge audit, 31/80 conflicts resolved, 49 outstanding; no executable built.')
           PY
       - uses: actions/upload-artifact@v4
         with:
