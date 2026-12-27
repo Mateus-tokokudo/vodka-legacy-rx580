@@ -1,0 +1,29 @@
+{
+  "resolutions": {
+    "crates/larp-gpu/src/rt.rs": {
+      "before_sha256": "f78f7f5f66dcbc45d3220a67513a290be8c0d7b68edcebb26c8d5ea2d5d13c8f",
+      "sha256": "0fdbf82243bfe5d85f4b6814fffc0cb9cde5cc10161115665e2d91018d9de7e2",
+      "reason": "Carry exact latest vodka-dev 71b95e0 aligned index admission and real CPU/GPU input debit; no boundary bypass."
+    },
+    "crates/larp-gpu/src/rt/private_gpu_inputs.rs": {
+      "before_sha256": "c6ffc58d868a2fd34381f232c198ecb6b7ffd44350bcc4b8e848d99cd545f85b",
+      "sha256": "94af52083d5b2b249d849955873c9d46a8fbeb908e345a81a145fe3d5f38e494",
+      "reason": "Carry exact latest vodka-dev 71b95e0 aligned index admission and real CPU/GPU input debit; no boundary bypass."
+    },
+    "crates/larp-gpu/src/shadow.rs": {
+      "before_sha256": "a8bacebed50e0d63fe660d08728ead5d6fd8ab5bca5a1b20c0ba4a72abaf0a8f",
+      "sha256": "96e65505019ff6c46a447eb55dbde109aefb0a468b54d15d1f00af9ba9daecb4",
+      "reason": "Use upstream caller-owned relay scan scratch buffer, keeping failed-write snapshot and range semantics unchanged."
+    },
+    "launcher/src-tauri/src/config.rs": {
+      "before_sha256": "5bd6dcf4a4321e3176716ac333ab084b37de9e7a6f037c11a756476f965192ca",
+      "sha256": "e5d1114e1dd990e816af3edae180c9fa5162fd602883dafbf436f7a8fee33419",
+      "reason": "Fix actual MSVC launcher failure: fixture uses Continued executable name; explicitly reject auto-discovery of old-name runtime even with a matching stamp."
+    },
+    "launcher/src-tauri/src/main.rs": {
+      "before_sha256": "6f50e5fcc1d3801a4b0d5b5667050d227f6a0fd4f752d8bdba771820f7d9fee6",
+      "sha256": "3e7b4929a935e0ce1882a4f4361d22c4e4dcbee9e3bd2196f2b237e2d09b216d",
+      "reason": "Retain exact package provenance markers in release builds even with foreign updater disabled."
+    }
+  }
+}

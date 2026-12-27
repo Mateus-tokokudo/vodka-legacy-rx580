@@ -139,3 +139,30 @@ ray tracing into NoRT code. The embedded standard-layout smooth lamp shader
 is never selected on the wider descriptor heap. The full source tree
 now is `775d52917a3263b60ea802890d7f214db6400ce3`. Native Windows
 MSVC compile and shader builds are still mandatory; no gameplay claim.
+
+## Stage 11: latest Legacy BVH, actual shader and launcher gates
+On the Stage 10 source the verified Linux DXC compiled all 258 replacement
+shader variants (including retired build inputs) and the four SDK car/edge
+interpolation passes; each replacement container had DXIL and PSV0 chunks.
+All 556 launcher frontend tests and the production UI build passed.
+Native MSVC launcher testing found exactly one failing test out of 716
+executed: the stale `vodka.exe` discovery fixture, corrected to exercise
+the actual Continued runtime name and reject old-name auto-discovery.
+Carry the exact pinned 71b95e0 Legacy aligned BVH input/byte-budget patch,
+including its actual WARP admission fixture. Reuse the relay scratch
+buffer; stamp the package's build and shader identity even with disabled
+foreign updates. Source tree is now
+`d159935860debf0e3e180ee51047ea3112096473`.
+CI fetches the checked SDK dependency once and transports its exact
+archive to Windows, then runs real WARP source-admission tests. Only
+after all native gates pass, create a **source-only developer test ZIP**
+with the pinned bundled VIrage fixture, no installer and no publication.
+That developer cache mode is not a stable release or FPS comparison.
+
+Stage 11 local Windows GNU-target `cargo check --locked -p larp-gpu -p
+larp-game -p larp --all-targets --features larp-gpu/diagnostics --target
+x86_64-pc-windows-gnu` completed successfully with the pinned SDK and
+all replacement shaders present. A local cross-compiler wrapper needed
+compiler-specific date-macro/EVEX settings for mimalloc/libdeflate;
+no such flags are applied to the native Windows MSVC release. This is
+actual typecheck and HLSL compilation, not physical gameplay.

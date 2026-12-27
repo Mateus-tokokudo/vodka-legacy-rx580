@@ -8,6 +8,7 @@ on:
       - '.github/workflows/continued-112-migration-audit.yml'
 permissions:
   contents: read
+  actions: read
 jobs:
   source-audit:
     runs-on: ubuntu-latest
@@ -25,15 +26,21 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='775d52917a3263b60ea802890d7f214db6400ce3'
+          assert x['merged_source_tree']=='d159935860debf0e3e180ee51047ea3112096473'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
+      - name: Fetch hash-pinned SDK once on the verified source
+        working-directory: continued-migration-source
+        run: |
+          bash linux/fetch-ffx.sh
+          tar -czf ../continued-ffx-stock.tar.gz -C target/ffx-fg-v2.4.0 stock
       - uses: actions/upload-artifact@v4
         with:
           name: continued-112-source-${{ github.sha }}
           path: |
             continued-migration-ledger.json
             continued-source.bundle
+            continued-ffx-stock.tar.gz
   windows-runtime:
     needs: source-audit
     runs-on: windows-2025
@@ -51,13 +58,23 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '775d52917a3263b60ea802890d7f214db6400ce3') { throw 'Source tree mismatch' }
-      - name: Fetch pinned FidelityFX dependency
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'd159935860debf0e3e180ee51047ea3112096473') { throw 'Source tree mismatch' }
+      - name: Restore checked FidelityFX stock
         working-directory: source
-        run: .\scripts\fetch-ffx.ps1
+        run: |
+          New-Item -ItemType Directory -Force target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf ../continued-ffx-stock.tar.gz -C target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Windows GPU runtime and typecheck all tests
         working-directory: source
         run: cargo check --locked --target x86_64-pc-windows-msvc -p larp-gpu -p larp-game --all-targets --features larp-gpu/diagnostics
+      - name: Actual WARP aligned BVH input and verified byte debit
+        working-directory: source
+        run: |
+          cargo test --locked -p larp-gpu --lib --features diagnostics warp_private_gpu_owned_tlas_exact_input_lands -- --nocapture 2>&1 | Tee-Object private-gpu-owned.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path private-gpu-owned.log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw 'actual GPU source fixture not run' }
+          if (-not (Select-String -Path private-gpu-owned.log -SimpleMatch 'actual unregistered resident input refused before byte charge, valid GPU and CPU inputs charged exactly')) { throw 'missing actual native admission receipt' }
       - name: Windows core and shader compilation
         if: always()
         working-directory: source
@@ -79,7 +96,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '775d52917a3263b60ea802890d7f214db6400ce3') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'd159935860debf0e3e180ee51047ea3112096473') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -92,3 +109,46 @@ jobs:
         if: always()
         working-directory: source
         run: python -B -m unittest discover -s linux/tests -p test_package.py
+
+  candidate-package:
+    needs: [windows-runtime, launcher]
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: continued-112-source-${{ github.sha }}
+      - name: Reconstruct verified source and pinned SDK
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          git clone --branch continued-ci-source continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'd159935860debf0e3e180ee51047ea3112096473') { throw 'Source tree mismatch' }
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@11.21.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: virage-073-pinned-preflight-research-879c52ffcac9f9ea43d384add0fa6d7235020c6b
+          run-id: 51838008063
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: virage-bundle
+      - name: Build only an unpublished developer source-key test package
+        working-directory: source
+        run: .\scripts\build-release.ps1 -SkipInstaller -DeveloperSourceKeysOnly -VirageBundleDir (Resolve-Path ../virage-bundle).ProviderPath
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vodka-legacy-continued-112-source-key-test-${{ github.sha }}
+          path: |
+            source/dist/vodka-continued-win64.zip
+            source/dist/SHA256SUMS.txt
+          if-no-files-found: error
