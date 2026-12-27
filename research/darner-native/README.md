@@ -188,3 +188,22 @@ mixed-buffer and spilled-root results now must equal 150/164. Also
 reject dynamic/unwritten/overflow runs and require actual Submission
 fence retention of the sampler heap. CI pending; no game/no-Mesh launch
 or performance claim, no release.
+
+## Stage 14: exact native HDR half-float texture views (experimental)
+
+Stage13 passed full Windows and Linux CI including actual WARP readback.
+Expand the already copied-only ordinary float Texture2D subset to the
+native R16_FLOAT, R16G16_FLOAT and R16G16B16A16_FLOAT formats alongside
+R32_FLOAT and R8G8B8A8_UNORM. Use one exact capability-bit table for both
+format admission and device capability checks. No typeless/integer/depth,
+cast, array, multisample, target alias, plane or changed mip/generation
+relaxation. Preserve old native descriptors and real fence ownership.
+
+The actual SDK DXC/WARP mixed title/immutable sampler fixture repeats for
+all five resource formats, using a native mip 1 copy with known float or
+UNORM texels and a distinct multi-component payload. Hardware Load and
+clamp sample must both return the first channel (23 for float, 1 for
+UNORM); border remains 1. Exact GPU results are 150/164 and 106/120,
+respectively, with independent format-specific receipts required by CI.
+CPU tests reject unsupported formats and prove independent cached bits.
+This is not complete old-GPU game integration or game performance.
