@@ -245,3 +245,9 @@ readback is 424/438 for float, 145/159 for UNORM; CI requires receipts for
 all five tested formats and retains previous 2D/array tests. Reject wrong
 cube size, face count, mip, view kind and missing independent cube
 capability. No claim of game progress or GPU speed from this fixture.
+
+### Stage 17: explicit copied native volume SRV
+
+Stage 17 retains the already-validated exact 2D, array and cube paths, and adds float Texture3D only for an explicit native volume descriptor with proven current copied backing, exact dimensions/depth/mip interval and independent per-device 3D load/sample support. A volume mip is one subresource, not an array of independent depth planes; the retained Home-state proof covers all named volume mips. Writable targets, typeless/cast aliases, unordered views and missing current records remain refused. The native WARP fixture creates a real 2×2×4 volume, uploads distinct z texels to mip1, reads both relative depth coordinates plus existing clamp/border samples for five exact formats, and checks ownership, invalid extent and descriptor refusals. CI must pass before claiming native verification. No retail launch or FPS claim.
+
+Source tree: `a81edefe2ddd7f74b73d016400ee90361d59b03d`. Reconstruct with `python research/darner-native/prepare_stage17.py --out darner-source`.
