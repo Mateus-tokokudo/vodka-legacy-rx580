@@ -166,3 +166,18 @@ all replacement shaders present. A local cross-compiler wrapper needed
 compiler-specific date-macro/EVEX settings for mimalloc/libdeflate;
 no such flags are applied to the native Windows MSVC release. This is
 actual typecheck and HLSL compilation, not physical gameplay.
+
+## Stage 12: independent branding, privacy, portable regression and DXIL gate
+The independent Legacy launcher explicitly disables the foreign report
+relay even if its build environment specifies a URL; local issue and
+diagnostic workflow remains available. The visible title and executable
+description identify Legacy. Fix the actual Linux compile failure in the
+portable game prompt diagnostics by declaring tracing on all targets.
+The portable test suite passed **665 tests** (33 core, 108 formats, 95
+game, 7 pipeline, 422 shader; 10 ignored, no failures). Launcher frontend
+tests 556/556 and the production UI build passed again. Keep the single
+finite paper-white value parser. The new repeatable binary verifier
+passed for 258 actual DXIL containers, 129 layout pairs, and 54 NoRT
+shader disassemblies with no RT instructions. Final source tree
+`08127b7de674c3c0c5d15289f75b720b865045ec`. Native WARP and the
+unpublished developer package remain actual CI gates.

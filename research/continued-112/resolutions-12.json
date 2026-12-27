@@ -1,0 +1,49 @@
+{
+  "resolutions": {
+    "launcher/index.html": {
+      "before_sha256": "0c3e401a3c96cb07a76632ae00c4bfc13cacd560b12b9fa04cce80167a412810",
+      "sha256": "53ae13b1c46c773ec1a98c69453659487e99e2d59d1f82641e67dfa0db0a23f8",
+      "reason": "Label new fork accurately on title and boot splash."
+    },
+    "launcher/src/shell.ts": {
+      "before_sha256": "fe49518720300d1849050b6851c05f2d7cf57b5984b27ae3fac85608a4458ef7",
+      "sha256": "f8e9a4805a8c54483832aa3764e21fa227a6c36c28fddbc234952e73213987f2",
+      "reason": "Use Legacy brand in visible launcher shell."
+    },
+    "launcher/src/updates.ts": {
+      "before_sha256": "53d5fad97474559c8f74d28892d1648e07b39114b7f1f284bc0be2898be5917d",
+      "sha256": "3237b060bb9bf43ac02134df35537f16be4be549847f08b245fe07722c2aafcf",
+      "reason": "Use Legacy name for manual version rail; preserve disabled updater behavior."
+    },
+    "launcher/src-tauri/src/reports.rs": {
+      "before_sha256": "7e48831e479803dd929f27edd3852863fe1dc7846bc95891b206ea7503119580",
+      "sha256": "a6eac6507d0d884af0574cad9f0712b63d4339ff95c1413b5f606e01feb8100c",
+      "reason": "Disable foreign telemetry unconditionally; preserve local diagnostic and issue workflow."
+    },
+    "apps/larp/build.rs": {
+      "before_sha256": "de8f512862d4bb78162555f42f93d25d693178573ab860c5ff32464a3817b0c6",
+      "sha256": "2fc0a6a3368c1351773a786f637388b31c324d7bf1c03267480ef1483873064a",
+      "reason": "Mark independent Windows executable without changing internal filename/provenance."
+    },
+    "crates/larp-game/Cargo.toml": {
+      "before_sha256": "d0327f8de2eceb47a541414edefbc3f5e3a3110730574dc6639712391032b277",
+      "sha256": "80d617b7d5ecc68f9db00eb1a34c19a3698d13ebdb757b9d19c0e99112bc45a9",
+      "reason": "Fix actual portable larp-game compile: unconditional prompt diagnostics need tracing on all targets."
+    },
+    "crates/larp-hle/src/settings.rs": {
+      "before_sha256": "3c45db8398ea136de5b45763361e196c05edd869eb396f84cc62d6fee6ce3a0a",
+      "sha256": "d0abc9a52fdb4a2b7106d5e2d2836ea9ac40520a6e26ec0153f54bd672ec1302",
+      "reason": "Use one actual finite paper-white parser and retain the independent peak-nits setting, avoiding unreachable duplicate branch."
+    },
+    "crates/larp-gpu/src/hdr.rs": {
+      "before_sha256": "0704542f3e2c5726149ca30049ba787be66eab4670006a58c6960b90ad94ab25",
+      "sha256": "6069b2475ac476a70daf4780399ff4fc80d9056b5023352b97aa3e14afad6bdf",
+      "reason": "Use the single exact declared paper-white range."
+    },
+    "tools/verify-continued-shaders.py": {
+      "before_sha256": null,
+      "sha256": "70ca94062d3f3d1dd808c6ad68e7f985dacb9f116bbbfdea578cb22abc4d18ee",
+      "reason": "Add independently repeatable actual DXIL/PSV parity and no-hardware-RT disassembly validation for all compiled variants."
+    }
+  }
+}

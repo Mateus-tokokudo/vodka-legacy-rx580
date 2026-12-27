@@ -12,7 +12,7 @@
   "synthetic_continued_commit": "ac14db6b6f9fb8af142e8f86c0825e60dcc11333",
   "synthetic_legacy_commit": "13fa75c4ce758dba89eb3ddd9414afef2eae895e",
   "initial_unmerged_stage_sha256": "01e803ba416d5a3f5ad6eebfaad6b1ed7de6be36edd99ef0d9e1ef81e12d0321",
-  "partial_index_sha256": "156edfa699a73ef2e2010b9c89f9919ce5e27e368ab4bccdd5d8f59b9471b99a",
+  "partial_index_sha256": "9411f15b54abe8af3aa7340309f3fed05b8b0d3ab171efdf991af65258700dcd",
   "remaining_stage_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "initial_conflict_paths": 80,
   "resolved_conflict_paths": 80,
@@ -34,9 +34,11 @@
   "stage07_remaining_sha256": "5280b049a364e1e48ad2ac4580151b39a0344eb5f8471207e544d3d3c5e1e780",
   "stage08_index_sha256": "574ac508c940e90466dd27920346483e258b40ebdc37d07e89ad47ef740b65b8",
   "stage08_remaining_sha256": "34675a51751fdc7591193e324d097889283e395d53963c5bc35806082e1fbe91",
-  "merged_source_tree": "d159935860debf0e3e180ee51047ea3112096473",
+  "merged_source_tree": "08127b7de674c3c0c5d15289f75b720b865045ec",
   "stage09_index_sha256": "90edff2743751c3a83d392caca44f25f18e0fb6a777fe11b06af331e698d3a87",
   "stage09_remaining_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "stage10_index_sha256": "f5927b147976fd7f3150d920d7317154d3b8efbcbbb6a277bebfb9da00267f9a",
-  "stage10_remaining_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  "stage10_remaining_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stage11_index_sha256": "156edfa699a73ef2e2010b9c89f9919ce5e27e368ab4bccdd5d8f59b9471b99a",
+  "stage11_remaining_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 }

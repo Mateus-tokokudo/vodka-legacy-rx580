@@ -26,7 +26,7 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='d159935860debf0e3e180ee51047ea3112096473'
+          assert x['merged_source_tree']=='08127b7de674c3c0c5d15289f75b720b865045ec'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - name: Fetch hash-pinned SDK once on the verified source
@@ -58,7 +58,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'd159935860debf0e3e180ee51047ea3112096473') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '08127b7de674c3c0c5d15289f75b720b865045ec') { throw 'Source tree mismatch' }
       - name: Restore checked FidelityFX stock
         working-directory: source
         run: |
@@ -79,6 +79,9 @@ jobs:
         if: always()
         working-directory: source
         run: cargo check --locked --target x86_64-pc-windows-msvc -p larp
+      - name: Verify actual compiled layout pairs and NoRT disassembly
+        working-directory: source
+        run: python -B tools/verify-continued-shaders.py
   launcher:
     needs: source-audit
     runs-on: windows-2025
@@ -96,7 +99,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'd159935860debf0e3e180ee51047ea3112096473') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '08127b7de674c3c0c5d15289f75b720b865045ec') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -110,8 +113,26 @@ jobs:
         working-directory: source
         run: python -B -m unittest discover -s linux/tests -p test_package.py
 
+  portable:
+    needs: source-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: continued-112-source-${{ github.sha }}
+      - name: Exact standalone source checkout
+        run: |
+          git clone --branch continued-ci-source continued-source.bundle source
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = '08127b7de674c3c0c5d15289f75b720b865045ec'
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.98.1 --profile minimal
+      - name: Portable core, formats, game, pipeline and shader tests
+        working-directory: source
+        run: cargo +1.98.1 test --locked -p larp-shader -p larp-pipeline -p larp-core -p larp-formats -p larp-game --lib --no-fail-fast --target x86_64-unknown-linux-gnu
+
   candidate-package:
-    needs: [windows-runtime, launcher]
+    needs: [windows-runtime, launcher, portable]
     runs-on: windows-2025
     timeout-minutes: 120
     defaults:
@@ -127,7 +148,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'd159935860debf0e3e180ee51047ea3112096473') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '08127b7de674c3c0c5d15289f75b720b865045ec') { throw 'Source tree mismatch' }
           New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
           tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
