@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lmb-v100-20261227-stage71",
   "kind": "lmb_v100_benchmark",
-  "state": "ready",
+  "state": "superseded",
   "prerequisites": {
     "no_other_gpu_test": true,
     "previous_task_id": "vodka-v100-20261227-fb70c43",
@@ -48,5 +48,7 @@
       "Disclose concurrent GPU workloads without altering them. No other local game test, no Codex, no release/tag/main changes, no unrelated local access."
     ]
   },
-  "report_path": "workbuddy/results/lmb-v100-20261227-stage71/REPORT.md"
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage71/REPORT.md",
+  "superseded_by": "lmb-v100-20261227-stage74",
+  "superseded_reason": "Unclaimed; cumulative Stage74 full CI validated Stage71 compaction, Stage72 inactive PSO state and Stage73 relocated corners. No duplicate full local test."
 }

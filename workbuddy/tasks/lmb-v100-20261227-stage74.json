@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage74",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "vodka-v100-20261227-fb70c43",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "0e1f15df21557a80934c2fe26ef6c6845da574ef",
+    "source_tree": "9f44f67bf598f0b76e143f1d674c14d37fa5449d",
+    "artifact_id": 17954980067,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52054116211/artifacts/17954980067",
+    "artifact_sha256": "f12fbf7b3bccb6600f466a7c5016358a45b07d13491a95ab07aced68eba90f78",
+    "status": "Full native Windows CI, actual GPU-independent WARP raster/packet fixtures, saturated corner DXIL validation and coherent package passed. Actual V100 FPS/geometry and pipeline refusal rates unverified."
+  },
+  "baseline": "Reuse Stage63 0.657 FPS / 1521.6 ms and Stage64 0.646 FPS / 1548.35 ms (342 identical corner refusals); Stage65 diagnostic 147,102 admitted vs 3,171,894 recorded packets. No baseline rerun.",
+  "test": {
+    "goal": "Cumulative Stage66–74, exact live compact packet reduction, inactive raster state normalization and conditional private relocated corners. Earlier unclaimed Stage71 superseded, not completed.",
+    "resolution": "1920x1080",
+    "upscaler": "same existing tested LMB profile, FG off",
+    "route": "same Stage64 world scene, separate install, cache and save copy",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "LMB74 cumulative exact compact and corner compatibility, timing metrics off"
+    ],
+    "env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1"
+    },
+    "metrics": [
+      "FPS, median/P99 frame interval, GPU ms/CPU prep, draws, VRAM, actual scratch bytes, world entry duration",
+      "exact raster link and corner refusal counts, distinct hashes and message histogram, PSO E_INVALIDARG counts, screenshots",
+      "one optional 15 s metrics-on diagnostic after successful timing: recorder single/compute/raster packets, compact_single_commands/compact_full_reference_packets/compact_recorded_packets, linked_single_commands/linked_full_reference_packets/linked_recorded_packets, GPU-admitted group/packet intervals",
+      "Compare actual no input row left for emulated mesh corner, other raster link refusal distinct hashes and native E_INVALIDARG rates vs Stage64 and 65; no claim retail fix unless actual reduction."
+    ],
+    "rules": [
+      "Use exact candidate and matching launcher/shaders. Timing run with LMB_NOMESH_METRICS disabled; after playable timing, one short separate diagnostic with LMB_NOMESH_METRICS=1, no timing claim for this run.",
+      "If failure to enter world, preserve logs and screenshot and stop; no blind repeated attempts. If timing and diagnostic cannot both run, prioritize actual timing, note missing counters.",
+      "Compare actual counts and frame intervals, not synthetic 8→1 as game proof. Any replacement error message counts as refusal. Do not claim GPU completion from admitted counters.",
+      "Disclose concurrent GPU workloads without altering them. No other local game test, no Codex, no release/tag/main changes, no unrelated local access."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage74/REPORT.md"
+}
