@@ -46,3 +46,20 @@ uses the single existing split paging implementation. Both build icon/PGO
 and DXC helpers remain. New first-person vehicle view selection retains
 the exact current live camera restore guard. The stage is still a partial
 source migration, not a successful compile or ready release.
+
+## Stages 03–04: core NoMesh recording and host submission
+Three more previously conflicted source files are now explicitly resolved
+(34 of 80, 46 remain): draw, list, host. Preserve the new stock binding plan
+fast path and derive exact alternate plans for lowered Mesh roots, using
+separate native PSO first-bind guards including raw reflections. The Deferred
+Mesh list retains the new scoped thin-list external borrow guard, and changes
+of title heaps preserve per-resource buffer readiness rather than one global
+list bit. Fed promoted buffers use the exact live upload block as the padded
+copy bound. Native three-dimensional hardware mesh keeps its original
+semantics; the existing emulation still refuses non-1 Y/Z with an explicit
+diagnostic instead of claiming partial geometry as a valid draw. The host
+retains real shader capability selection, actual legacy barriers, per-flight
+retirement/destination proof, and Continued buffer re-use and line-wait lock
+release. Strict native submission can reacquire the submission lock only
+after a back-pressure wait, then settle before returning. No compiled
+candidate yet: FSR, DLSS, geometry streaming and packaging conflicts remain.

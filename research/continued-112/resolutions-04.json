@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "resolutions": {
+    "crates/larp-gpu/src/host.rs": {
+      "stage_entries": [
+        "100644 72c6fe80b18cb12b9d37f976ec562fd407ad64c4 1\tcrates/larp-gpu/src/host.rs",
+        "100644 db8269c717bf1f79fe23657ccaac68ac32ec3015 2\tcrates/larp-gpu/src/host.rs",
+        "100644 4cd4d9c69b5424a268ea6ac8814bbe229003cd47 3\tcrates/larp-gpu/src/host.rs"
+      ],
+      "reason": "Preserve device capability selection, legacy barriers, exact invalidation and retirement receipts with Continued flight buffer reuse, early read scans, release-before-LineWait, and hold-freed tests. Strict native submit reacquires after back-pressure before settling. No ordinary hardware capability bypass.",
+      "sha256": "6c43b2200ac6549974d27d3c27f0cc8722565ca53ad001b3638ca31d47fae168"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "resolutions": {
+    "crates/larp-gpu/src/draw.rs": {
+      "stage_entries": [
+        "100644 7237e2eba20b6836de1ea5a1b6a7153fc9949208 1\tcrates/larp-gpu/src/draw.rs",
+        "100644 da667c84e8eee8030458fa21dc7939128d7afe74 2\tcrates/larp-gpu/src/draw.rs",
+        "100644 cfa9ca6fa905f540bdb60ad25f1689e376d9a474 3\tcrates/larp-gpu/src/draw.rs"
+      ],
+      "reason": "Retain stock and alternate exact binding plans, first-bind guard and root replays; per-heap readiness sweep, bounded real fed source, upstream native 3D plus explicit unsupported emulated Y/Z rather than claiming complete geometry.",
+      "sha256": "11028f02d6d6d99767d51b1b5e530d9de81a48f33d837bc16e88970f70778324"
+    },
+    "crates/larp-gpu/src/list.rs": {
+      "stage_entries": [
+        "100644 97364fe4aebe95444de2166a11d21fe178179fda 1\tcrates/larp-gpu/src/list.rs",
+        "100644 c393f6b1f2ffc92db10031b75d699a2eb431fb61 2\tcrates/larp-gpu/src/list.rs",
+        "100644 77b05962bf327c64a3baebbc3bf7e279eb5fa4ad 3\tcrates/larp-gpu/src/list.rs"
+      ],
+      "reason": "Maintain Continued external thin-list scoped guard and direct-only borrowed access, while retaining Legacy deferred Mesh batches, native 3D dimensions and linear recycle membership.",
+      "sha256": "84df14421789624a317e7fa989993c312d2a52c342274a5e0454f99ba1dbcacc"
+    },
+    "crates/larp-gpu/src/pipeline/host.rs": {
+      "before_sha256": "fc40d16f98a92df906cd0a7608db12f86c0b24ce69cd6f9d27fd913b3b9e484f",
+      "reason": "Alternate emulated draw plans derive exact binding shape at the actual stage list.",
+      "sha256": "bc28ed9322b927d1d60228903c543f85aed803c40242a4ddbba5da7ddd7991f6"
+    }
+  }
+}
