@@ -1,0 +1,30 @@
+{
+  "1080p-r1": {
+    "参数错误。 (0x80070057)": 1256,
+    "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+    "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+    "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+    "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+    "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+    "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+    "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+    "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+    "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+    "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+    "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+  },
+  "diag-d1": {
+    "参数错误。 (0x80070057)": 1284,
+    "GFX10 code at 0xe5c: no input row left for emulated mesh corner is not supported": 68,
+    "GFX10 code at 0xc2c: no input row left for emulated mesh corner is not supported": 30,
+    "GFX10 code at 0x2b64: no input row left for emulated mesh corner is not supported": 28,
+    "GFX10 code at 0x68d4: no input row left for emulated mesh corner is not supported": 24,
+    "GFX10 code at 0x6848: no input row left for emulated mesh corner is not supported": 18,
+    "GFX10 code at 0xec0: no input row left for emulated mesh corner is not supported": 18,
+    "GFX10 code at 0x65fc: no input row left for emulated mesh corner is not supported": 18,
+    "GFX10 code at 0x2b3c: no input row left for emulated mesh corner is not supported": 16,
+    "GFX10 code at 0x6900: no input row left for emulated mesh corner is not supported": 12,
+    "GFX10 code at 0x6840: no input row left for emulated mesh corner is not supported": 12,
+    "GFX10 code at 0x6b7c: no input row left for emulated mesh corner is not supported": 12
+  }
+}

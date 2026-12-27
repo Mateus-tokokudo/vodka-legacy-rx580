@@ -1,0 +1,27 @@
+[s64-d1] launched pid=41676 at 2026-12-27T00:26:19Z
+[s64-d1] window 0x1c0f22 title='Americas' 1621x912 visible=True
+[s64-d1] +8s title frames=0 no-frames enters=0 lag=
+[s64-d1] first frame stats at +10.2s fps=10.3 draws=1
+[s64-d1] +19s title frames=2 fps=30.9 ms=32.3 draws=1 making=61865 enters=0 lag=3.4
+[s64-d1] +29s title frames=4 fps=30.3 ms=33.0 draws=8 making=60577 enters=2 lag=3.2
+[s64-d1] +39s title frames=6 fps=34.0 ms=29.4 draws=8 making=59242 enters=5 lag=3.3
+[s64-d1] +49s title frames=8 fps=36.4 ms=27.4 draws=8 making=57027 enters=7 lag=3.2
+[s64-d1] +59s title frames=10 fps=60.5 ms=16.5 draws=8 making=52874 enters=10 lag=3.2
+[s64-d1] +69s title frames=12 fps=58.9 ms=17.0 draws=8 making=44021 enters=12 lag=3.2
+[s64-d1] +79s title frames=14 fps=60.0 ms=16.7 draws=4 making=0 enters=15 lag=3.4
+[run] desktop shot title-ready 2560x1440
+[s64-d1] +90s title frames=16 fps=60.0 ms=16.7 draws=4 making=0 enters=17 lag=3.3
+[s64-d1] +100s title frames=18 fps=60.1 ms=16.6 draws=9 making=0 enters=20 lag=3.3
+[s64-d1] IN WORLD at +101.8s fps=0.8 ms=1186.9 draws=8989
+[run] desktop shot world-entry 2560x1440
+[s64-d1] +110s world frames=20 fps=0.7 ms=1383.9 draws=9335 making=0 enters=20 lag=2.5
+[run] desktop shot world-plus10 2560x1440
+[s64-d1] +120s world frames=22 fps=0.7 ms=1419.3 draws=9609 making=0 enters=20 lag=1.0
+[s64-d1] +130s world frames=23 fps=0.7 ms=1533.4 draws=9481 making=0 enters=20 lag=5.0
+[run] desktop shot warm 2560x1440
+[run] desktop shot measure-mid 2560x1440
+[s64-d1] +140s world frames=25 fps=0.7 ms=1515.3 draws=9423 making=0 enters=20 lag=3.3
+[run] desktop shot measure-end 2560x1440
+[s64-d1] WM_CLOSE sent
+[s64-d1] still running after WM_CLOSE, terminating own child
+[s64-d1] done rc=1 total=178.7s frames=29 reason=None
