@@ -64,6 +64,9 @@ jobs:
         run: |
           cargo test --locked -p larp-shader --lib 2>&1 | Tee-Object -FilePath shader-tests.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($exportTest in @('mesh_export_word_fragments_never_include_gaps_or_wrap','emits_real_compute_scratch_writer_with_bounds_and_initialized_geometry')) {
+            if (-not (Select-String -LiteralPath shader-tests.log -Pattern "$exportTest.*ok" -Quiet)) { throw "Missing exact coalesced export regression: $exportTest" }
+          }
           if (-not (Select-String -LiteralPath shader-tests.log -Pattern 'saturated_private_corner_ps_and_mesh_producer_validate.*ok' -Quiet)) {
             throw 'Required saturated private corner producer validation missing'
           }

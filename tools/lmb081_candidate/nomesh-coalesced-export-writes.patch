@@ -1,0 +1,146 @@
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index f20eb14..c59d4a9 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -21678,6 +21678,11 @@ impl<'a> Lower<'a> {
+         };
+         let pq_dither = if e.target == Target::Color(0) { self.pq_dither() } else { None };
+         let mut stores = stores.into_iter().peekable();
++        // One title export has one predicate and one lane owner. Build
++        // its physical scratch word list (after f16 packing), keeping
++        // native export order; the private raw writer coalesces only
++        // genuinely adjacent words. Other stages still emit unchanged.
++        let mut scratch_words = Vec::new();
+         while let Some((id, mut col, value, half)) = stores.next() {
+             let packed = !self.s.pixel && !primitive && self.packed_f16_pairs.contains(&id);
+             let mut x = self.i32_of(value)?;
+@@ -21730,9 +21735,7 @@ impl<'a> Lower<'a> {
+                 let outputs = if primitive { &layout.prim_outputs } else { &layout.vertex_outputs };
+                 let word = outputs.get(id).filter(|o| col < o.cols)
+                     .ok_or("mesh output missing scratch component")?.dword_offset + u32::from(col);
+-                self.cur = self.mesh_scratch.as_ref().ok_or("missing mesh scratch writer")?
+-                    .write_bits(&mut self.s, self.cur, primitive, word, &[x], guard)
+-                    .map_err(|_| "mesh export outside scratch record")?;
++                scratch_words.push((word, x));
+                 continue;
+             }
+             let (suffix, x) = match comp {
+@@ -21779,6 +21782,11 @@ impl<'a> Lower<'a> {
+                 self.mesh_wrote(u8::from(primitive));
+             }
+         }
++        if !scratch_words.is_empty() {
++            self.cur = self.mesh_scratch.as_ref().ok_or("missing mesh scratch writer")?
++                .write_fragments(&mut self.s, self.cur, primitive, &scratch_words, guard)
++                .map_err(|_| "mesh export outside scratch record")?;
++        }
+         self.end_guarded(at, &[]);
+         Ok(())
+     }
+diff --git a/crates/larp-shader/src/emit/mesh_compute.rs b/crates/larp-shader/src/emit/mesh_compute.rs
+index 7f669c5..07d8387 100644
+--- a/crates/larp-shader/src/emit/mesh_compute.rs
++++ b/crates/larp-shader/src/emit/mesh_compute.rs
+@@ -26,6 +26,14 @@ fn packed_indices(packed: u32, capacity: u32, corner_mask: u32) -> u32 {
+     }
+ }
+ 
++/// Maximal contiguous prefix of at most four words. Preserve original
++/// export order, including overlaps; never fill a hole or cross a dword wrap.
++fn contiguous_fragment_len<T>(words: &[(u32, T)]) -> usize {
++    let Some((first, _)) = words.first() else { return 0; };
++    (1..words.len().min(4)).find(|&i| first.checked_add(i as u32) != Some(words[i].0))
++        .unwrap_or(words.len().min(4))
++}
++
+ pub(super) struct MeshScratch {
+     layout: MeshEmu,
+     uav: V,
+@@ -179,6 +187,7 @@ impl MeshScratch {
+     /// Write a contiguous attribute fragment of this lane's record. The
+     /// caller supplies already-lowered i32 bit values, with its own title
+     /// execution predicate. Never allow a store to reach another record.
++    #[cfg(test)]
+     pub(super) fn write_bits(&self, s: &mut Shader, current: usize, primitive: bool, word: u32,
+         values: &[V], predicate: Option<V>) -> Result<usize, ShaderError> {
+         let stride = if primitive { self.layout.prim_dwords } else { self.layout.vertex_dwords };
+@@ -194,6 +203,33 @@ impl MeshScratch {
+         Ok(join)
+     }
+ 
++    /// Emit all word fragments of one native export under one identical
++    /// lane/predicate bound. Consecutive physical words share a masked
++    /// raw store; gaps and repeated destinations retain their order. Values
++    /// are already lowered and cannot read the private scratch.
++    pub(super) fn write_fragments(&self, s: &mut Shader, current: usize, primitive: bool,
++        words: &[(u32, V)], predicate: Option<V>) -> Result<usize, ShaderError> {
++        let stride = if primitive { self.layout.prim_dwords } else { self.layout.vertex_dwords };
++        if words.iter().any(|&(word, _)| word >= stride) {
++            return Err(unsupported("mesh scratch export outside its lane record"));
++        }
++        if words.is_empty() { return Ok(current); }
++        let max = if primitive { self.layout.max_primitives } else { self.layout.max_vertices };
++        let predicate = self.bounded(s, current, max, predicate);
++        let (body, join) = Self::guard(s, current, predicate);
++        let mut tail = words;
++        while !tail.is_empty() {
++            let n = contiguous_fragment_len(tail);
++            let mut values = [tail[0].1; 4];
++            for (dst, &(_, value)) in values.iter_mut().zip(&tail[..n]) { *dst = value; }
++            let address = self.record_address(s, body, primitive, tail[0].0);
++            self.raw_store(s, body, address, &values[..n]);
++            tail = &tail[n..];
++        }
++        s.m.terminate(body, Term::Br(join));
++        Ok(join)
++    }
++
+     /// Pack the title primitive without treating edge bits as extra
+     /// vertex bits when LMB's edge-flag mode is enabled. Invalid indices
+     /// are always culled, never used for raw-buffer addressing.
+@@ -598,6 +634,26 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn mesh_export_word_fragments_never_include_gaps_or_wrap() {
++        fn lengths(words: &[u32]) -> Vec<usize> {
++            let words: Vec<_> = words.iter().map(|&w| (w, ())).collect();
++            let mut tail = words.as_slice();
++            let mut out = Vec::new();
++            while !tail.is_empty() {
++                let len = contiguous_fragment_len(tail);
++                out.push(len);
++                tail = &tail[len..];
++            }
++            out
++        }
++        assert_eq!(lengths(&[]), Vec::<usize>::new());
++        assert_eq!(lengths(&[0, 1, 2, 3, 4, 5]), [4, 2]);
++        assert_eq!(lengths(&[0, 2, 3, 2, 3, 7]), [1, 2, 2, 1]);
++        assert_eq!(lengths(&[u32::MAX, 0, 1]), [1, 2]);
++        assert_eq!(lengths(&[2, 2, 2]), [1, 1, 1]);
++    }
++
+     #[test]
+     fn console_corner_policy_preserves_indices_and_culls_unwritten_lanes() {
+         let triangle = (1 << 10) | (2 << 20);
+@@ -620,8 +676,16 @@ mod tests {
+         let z = s.m.i32(0.0f32.to_bits());
+         let w = s.m.i32(1.0f32.to_bits());
+         assert!(scratch.write_bits(&mut s,block,false,3,&[x,y],None).is_err());
+-        let block = scratch.write_bits(&mut s, block, false, 0, &[x,y,z,w], None).unwrap();
+-        let block = scratch.write_bits(&mut s, block, true, 0, &[group], None).unwrap();
++        assert!(scratch.write_fragments(&mut s,block,false,&[(0,x),(4,w)],None).is_err());
++        // WARP checks the exact same geometry bytes. Include a hole and
++        // overwrite, then a disabled contiguous export; no lane can
++        // observe an invented or erased component.
++        let block = scratch.write_fragments(&mut s, block, false,
++            &[(0,x),(1,y),(3,z),(2,z),(3,w)], None).unwrap();
++        let disabled = s.m.cmp(block, pred::EQ, x, w);
++        let block = scratch.write_fragments(&mut s, block, false,
++            &[(0,w),(1,w),(2,w),(3,z)], Some(disabled)).unwrap();
++        let block = scratch.write_fragments(&mut s, block, true, &[(0,group)], None).unwrap();
+         let tri = s.m.i32((1<<10)|(2<<20));
+         let block = scratch.write_indices(&mut s, block, tri, None, 0x3ff).unwrap();
+         s.m.terminate(block, Term::Ret);
