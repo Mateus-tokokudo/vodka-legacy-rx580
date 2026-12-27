@@ -246,3 +246,10 @@ keys and cannot be published: regenerate the checked translation manifest
 from the owner's authorized local corpus, then build and verify the ordinary
 release ZIP and finally repeat the physical bed and native FPS acceptance
 checks on that exact package. Do not publish or download foreign updates.
+
+The package preflight initially caught the retained upstream 1.1.2
+changelog as a version mismatch. Preserve the historical entries below a
+clearly marked, unpublished 0.10.0 candidate section. The source replay
+now checks both runtime/launcher package and lock versions, Tauri and
+package.json metadata, and the first numeric changelog heading **before**
+any expensive CI build; it does not weaken the original PowerShell gate.

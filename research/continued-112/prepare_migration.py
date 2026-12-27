@@ -109,6 +109,7 @@ def prepare(out,base,source,ledger):
     require(digest(output(out,"ls-files","-s"))==PINS["partial_index_sha256"],"stage14 source index changed")
     merged=output(out,"write-tree").decode().strip()
     require(merged==PINS["merged_source_tree"],"merged source tree changed")
+    subprocess.run([sys.executable,str(HERE/"verify_candidate_version.py"),str(out),PINS["candidate_version"]],check=True)
     # A standalone reproducible root exposes just the verified source tree
     # to the build runners, not the wrapper, user data, credentials or caches.
     build_root=git(out,"commit-tree",merged,data=b"Verified Continued merge source for compile checks\n").stdout.decode().strip()

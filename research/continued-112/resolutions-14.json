@@ -18,7 +18,13 @@
       "raw_sha256": "d850e8bc785dadd2af62a107cf1ee5a7e9416dd0919347a504f9e8efd80f80ec",
       "gzip_sha256": "ce563429891cf728c8e31a0e78f8a57b9dd202d466ef473b6ade6ee9fd7cc073",
       "result_tree": "42153c70be6934d334a695835b010791e854f4bf"
+    },
+    {
+      "file": "stage14-changelog-0100.patch.gz",
+      "raw_sha256": "fb29070aea1122b669ac914e86fc56f1438a0b47a857b141d50ec807e7a27e03",
+      "gzip_sha256": "fdb3199945ef1cec46f9294580aa01d7bc10809d17c815b93e9cdc74992d39da",
+      "result_tree": "05c24459fdbfb03025b80429006bd8fd20ef3b55"
     }
   ],
-  "tree": "42153c70be6934d334a695835b010791e854f4bf"
+  "tree": "05c24459fdbfb03025b80429006bd8fd20ef3b55"
 }
