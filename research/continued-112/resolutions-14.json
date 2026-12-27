@@ -42,7 +42,19 @@
       "raw_sha256": "859c5c748a1dc4c52f6bd752814086efc283298f24d4b16d86c1ad2d72cc6a98",
       "gzip_sha256": "0c2e2710dfe1c9b4a4fc47a119d516eebc29fd62f67dc7d71c35ee213e789d55",
       "result_tree": "cf38dcf36c9e63d88714d8f61194ea227fb2927d"
+    },
+    {
+      "file": "stage14-upstream-113.patch.gz",
+      "raw_sha256": "8f53e4873e2218843e6915e15bcb47523292c11263c8035736f93a9b9ef4879c",
+      "gzip_sha256": "cb8881736f559e8e488246b40aa896120c63e993f39098668d2d5be15dc5c49b",
+      "result_tree": "57c5a0467e45fea5fa3bbee1101d75838128a8a3"
+    },
+    {
+      "file": "stage14-reflection-precise-record.patch.gz",
+      "raw_sha256": "172feb9e694961a5934e83903bf2b20edc720d486ab1df76f0a926490a1b7c21",
+      "gzip_sha256": "cbcabce4a749b8214fbc68f99f05de1ccefc1d78fbda39b6ed26bad013ade7c5",
+      "result_tree": "ac487f3a6de0f2a7410b8bd2dcd23a973d437123"
     }
   ],
-  "tree": "cf38dcf36c9e63d88714d8f61194ea227fb2927d"
+  "tree": "ac487f3a6de0f2a7410b8bd2dcd23a973d437123"
 }
