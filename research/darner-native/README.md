@@ -207,3 +207,24 @@ UNORM); border remains 1. Exact GPU results are 150/164 and 106/120,
 respectively, with independent format-specific receipts required by CI.
 CPU tests reject unsupported formats and prove independent cached bits.
 This is not complete old-GPU game integration or game performance.
+
+## Stage 15: exact native copied Texture2DArray SRV (experimental)
+
+Stage14 passed all Linux and Windows CI, five typed texture formats with
+actual WARP readback. Admit shader-declared ordinary float Texture2DArray
+(shape 7) only with an explicit current native descriptor of array view
+kind 5. Require exact native mip and slice ranges, actual current backing
+array extent, non-MSAA sampled-only exact format, plane 0, default
+component mapping and zero LOD clamp; ordinary Texture2D still requires
+one slice and view kind 4. Existing generation, copied-only object,
+Home/alias check for every named subresource and actual fence retention
+are unchanged. No synthetic resource, texture contents or native hardware
+route changes.
+
+A separate SDK DXC/WARP fixture copies real data into physical mip 1 of
+slice 1 of a three-slice texture, with a zero sentinel in slice 0 mip 1.
+The private SRV starts at slice 1, mip 1, and shader loads and samples its
+relative slice 0/mip 0 for all five existing formats. Require actual
+150/164 (float) or 106/120 (UNORM) readbacks, plus mismatch and invalid
+array-range tests. All prior 2D and sampler tests retained. Game/old-GPU
+compatibility and performance remain unverified. No release.
