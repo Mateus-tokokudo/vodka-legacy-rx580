@@ -1,0 +1,37 @@
+{
+  "group": "F",
+  "label": "candidate 395b1d2 C live-input GPU BVH (BUILD-ID e8dfb251cb6c-20261227044655)",
+  "build_id": "e8dfb251cb6c-20261227044655",
+  "argv": [
+    "<work>\\grp-f\\play\\vodka.exe",
+    "run",
+    "--execute",
+    "--console",
+    "series-s",
+    "--card-budget",
+    "14848",
+    "<game>\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe"
+  ],
+  "extras": {
+    "LARP_CAPTURE": "<work>\\grp-f\\runs\\cap\\frames",
+    "LARP_CAPTURE_SCENE": "1",
+    "LARP_CAPTURE_FRAMES": "4"
+  },
+  "warmup": 5,
+  "measure": 140,
+  "launch_time": "2026-12-27T13:26:53Z",
+  "hwnd": 5312236,
+  "title_seconds": 3.5,
+  "title_elapsed_us": 1013139,
+  "enters": 11,
+  "world_seconds": 45.0,
+  "world_elapsed_us": 42596875,
+  "world_first_row": [
+    42596875,
+    547924,
+    6635761664
+  ],
+  "close_seconds": 2.1,
+  "returncode": 0,
+  "total_seconds": 192.2
+}

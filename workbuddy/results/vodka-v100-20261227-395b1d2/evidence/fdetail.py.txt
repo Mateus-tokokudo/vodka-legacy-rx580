@@ -1,0 +1,26 @@
+import re
+import collections
+
+for tag in ['w0', 'r1', 'q1']:
+    s = open(f'<work>/grp-f/runs/{tag}/err.txt', encoding='utf-8', errors='replace').read()
+    s = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', s)
+    print('=====', tag)
+    rec = re.findall(r'GPU input receipt e=(\w+) count=(\d+)', s)
+    print('receipts total', len(rec), 'UP', sum(1 for e, c in rec if e == 'UnprovedPiece'), 'PR', sum(1 for e, c in rec if e == 'PlanRefused'), 'other', collections.Counter(e for e, c in rec))
+    print('receipt counts seq', [(e[:2], c) for e, c in rec])
+    ir = re.findall(r'input refused: unsupported or unproved source top=(\w+) count=(\d+)', s)
+    print('input refused', len(ir), 'top=true', sum(1 for t, c in ir if t == 'true'), 'top=false', sum(1 for t, c in ir if t == 'false'), 'counts', [c for t, c in ir])
+    print('selection', dict(collections.Counter(re.findall(r'selection receipt event="(\w+)"', s))))
+    print('preferred', len(re.findall(r'PreferredDiffuseCapture', s)))
+    ous = re.findall(r'reason="OutsideUsedSpan" requested_bytes=(\d+) remaining_bytes=(\d+) count=(\d+)', s)
+    print('OutsideUsedSpan', len(ous), 'req/rem/count', ous)
+    plan = re.findall(r'resident BLAS input plan empty or stale selected=(\d+) proved=(\d+) remaining_bytes=(\d+) count=(\d+)', s)
+    print('plan stale', len(plan), plan)
+    pref = re.findall(r'(fixed-width index prefix bounded|indexed live vertex prefix bounded|oversized indexed metadata eligible)[^\n]*', s)
+    print('prefix hints', len(pref), pref[:5])
+    print('stall/freeze lines:')
+    for l in s.splitlines():
+        if 'no frame begun for' in l or 'freeze: frame' in l:
+            print('  ', l[:220])
+    dt = [float(x) for x in re.findall(r'hitch: frame interval exceeded threshold dt_ms=([\d.]+)', s)]
+    print('hitch n', len(dt), 'hitch dt_ms max', max(dt or [0]), 'n>200', sum(1 for x in dt if x > 200))

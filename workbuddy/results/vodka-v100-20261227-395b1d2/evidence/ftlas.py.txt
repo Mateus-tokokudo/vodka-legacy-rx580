@@ -1,0 +1,10 @@
+import re
+
+for tag in ['w0', 'r1', 'q1', 'cap']:
+    s = open(f'<work>/grp-f/runs/{tag}/err.txt', encoding='utf-8', errors='replace').read()
+    s = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', s)
+    print('=====', tag)
+    for l in s.splitlines():
+        if ('TLAS snapshot landed' in l or 'TLAS copy recorded' in l or 'BLAS build landed' in l
+                or 'exact input GPU build recorded' in l or 'opaque geometry snapshot landed' in l):
+            print('  ', l.split('  INFO ')[-1][:220])

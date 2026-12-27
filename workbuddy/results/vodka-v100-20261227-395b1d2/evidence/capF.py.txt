@@ -1,0 +1,61 @@
+#!/usr/bin/env python
+"""Capture same-route screenshots for group F (candidate 395b1d2 C).
+
+Launches run7.py --group F with LARP_CAPTURE extras and drives the SAME scripted
+route as cap6.py: base -> look up -> look down -> turn right x4 -> walk -> walk
+-> look back, taking desktop screenshots at each trigger.
+"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cap6  # noqa: E402
+
+BASE = r'<work>'
+RUNNER = os.path.join(HERE, 'run7.py')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--group', default='F', choices=['F'])
+    ap.add_argument('--tag', default='cap')
+    args = ap.parse_args()
+    root = os.path.join(BASE, 'grp-f')
+    rund = os.path.join(root, 'runs', args.tag)
+    frames = os.path.join(rund, 'frames')
+    outdir = os.path.join(rund, 'desktop')
+    logdir = os.path.join(root, 'logs')
+    os.makedirs(logdir, exist_ok=True)
+    extra = f'LARP_CAPTURE={frames};LARP_CAPTURE_SCENE=1;LARP_CAPTURE_FRAMES=4'
+    cmd = [sys.executable, '-u', RUNNER, '--group', args.group, '--tag', args.tag,
+           '--warmup', '5', '--measure', '140', '--start-timeout', '900', '--focus',
+           '--extras', extra]
+    log = os.path.join(logdir, f'{args.group}-{args.tag}-run.log')
+    lf = open(log, 'w', encoding='utf-8', errors='replace')
+    print(f'[{args.group}/{args.tag}] launch', flush=True)
+    proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+    for _ in range(150):
+        if os.path.isdir(rund):
+            break
+        time.sleep(0.1)
+    os.makedirs(frames, exist_ok=True)
+    os.makedirs(outdir, exist_ok=True)
+    rc, hwnd = cap6.drive(os.path.join(rund, 'bench.csv'), frames, outdir)
+    try:
+        proc.wait(timeout=420)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    lf.close()
+    print(f'[{args.group}/{args.tag}] runner exited rc={proc.returncode} drive={rc} hwnd={hwnd}', flush=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,129 @@
+#!/usr/bin/env python
+"""Detailed counters for the F group (395b1d2) logs, matching task metric list."""
+import collections
+import json
+import os
+import re
+import sys
+
+ANSI_RE = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+
+
+def load(rundir):
+    p = os.path.join(rundir, 'err.txt')
+    s = open(p, encoding='utf-8', errors='replace').read()
+    return ANSI_RE.sub('', s)
+
+
+def count(s, pat):
+    return len(re.findall(pat, s))
+
+
+def main():
+    rundirs = sys.argv[1:]
+    for rd in rundirs:
+        s = load(rd)
+        print('=' * 10, rd, '=' * 10)
+        simple = {
+            'exact input GPU build recorded': r'private BVH exact input GPU build recorded[^\n]*',
+            'GPU-resident BLAS build landed': r'private BVH GPU-resident BLAS build landed[^\n]*',
+            'TLAS snapshot landed': r'private BVH GPU-resident TLAS snapshot landed[^\n]*',
+            'TLAS copy recorded': r'private BVH GPU-resident TLAS copy recorded[^\n]*',
+            'join query dispatched': r'GPU-resident TLAS join and partial BVH query dispatched[^\n]*',
+            'query GPU readback': r'native BVH SSGI query GPU readback[^\n]*',
+            'known_opaque_hits': r'known_opaque_hits=\d+[^\n]*',
+            'packed readback': r'private BVH packed exact GPU source readback[^\n]*',
+            'readback decoded': r'private BVH exact GPU input readback decoded[^\n]*',
+            'fixed-width index prefix bounded': r'private BVH fixed-width index prefix bounded[^\n]*',
+            'indexed live vertex prefix bounded': r'private BVH indexed live vertex prefix bounded[^\n]*',
+            'oversized indexed metadata eligible': r'private BVH oversized indexed metadata eligible[^\n]*',
+            'fixed-width index prefix admitted': r'fixed-width index prefix admitted[^\n]*',
+            'resident BLAS input plan empty or stale': r'private BVH resident BLAS input plan empty or stale[^\n]*',
+            'exact piece rejected': r'private BVH exact piece source rejected[^\n]*',
+            'GPU input receipt': r'private BVH GPU input receipt[^\n]*',
+            'input refused': r'private BVH input refused[^\n]*',
+            'exact capture selection receipt': r'private BVH exact capture selection receipt[^\n]*',
+            'opaque geometry snapshot landed': r'private BVH opaque geometry snapshot landed[^\n]*',
+            'diffuse trace receipts': r'native BVH SSGI exact diffuse trace receipts[^\n]*',
+            'scene admission': r'GPU-resident scene admission[^\n]*',
+            'PreferredDiffuseCapture': r'PreferredDiffuseCapture[^\n]*',
+            'ERROR': r'\bERROR\b[^\n]*',
+            'WARN': r'\bWARN\b[^\n]*',
+            'panicked': r'panicked[^\n]*',
+            'device removed': r'device removed[^\n]*',
+            'DRED': r'DRED[^\n]*',
+            'GPU_TIMING': r'GPU_TIMING[^\n]*',
+            'LARP_CARD_TIMES': r'LARP_CARD_TIMES[^\n]*',
+            'stall no frame begun': r'no frame begun for[^\n]*',
+            'freeze: frame': r'freeze: frame[^\n]*',
+            'hitch: frame interval': r'hitch: frame interval[^\n]*',
+            'mesh mixed PREP_FAST': r'mesh mixed PREP_FAST[^\n]*',
+            'proved=': r'proved=\d+[^\n]*',
+        }
+        for k, pat in simple.items():
+            print(f'{k}: {count(s, pat)}')
+        print('--- exact lines: exact input GPU build recorded ---')
+        for m in re.findall(simple['exact input GPU build recorded'], s)[:20]:
+            print('  ', m[:260])
+        print('--- BLAS landed lines ---')
+        for m in re.findall(simple['GPU-resident BLAS build landed'], s)[:20]:
+            print('  ', m[:260])
+        print('--- TLAS snapshot lines ---')
+        for m in re.findall(simple['TLAS snapshot landed'], s)[:40]:
+            print('  ', m[:260])
+        print('--- TLAS copy lines ---')
+        for m in re.findall(simple['TLAS copy recorded'], s)[:40]:
+            print('  ', m[:260])
+        print('--- opaque snapshot lines ---')
+        for m in re.findall(simple['opaque geometry snapshot landed'], s)[:20]:
+            print('  ', m[:260])
+        print('--- resident BLAS input plan empty or stale lines ---')
+        for m in re.findall(simple['resident BLAS input plan empty or stale'], s)[:60]:
+            print('  ', m[:260])
+        print('--- exact piece rejected: reasons ---')
+        print(dict(collections.Counter(re.findall(r'exact piece source rejected reason="(\w+)"', s))))
+        print('--- exact piece rejected lines ---')
+        for m in re.findall(simple['exact piece rejected'], s)[:30]:
+            print('  ', m[:200])
+        print('--- receipt breakdown ---')
+        rec = collections.Counter(re.findall(r'GPU input receipt e=(\w+) count=(\d+)', s))
+        print(dict(rec))
+        print('--- input refused lines ---')
+        for m in re.findall(simple['input refused'], s)[:30]:
+            print('  ', m[:200])
+        print('--- selection breakdown ---')
+        print(dict(collections.Counter(re.findall(r'selection receipt event="(\w+)"', s))))
+        print('--- diffuse receipts lines ---')
+        for m in re.findall(simple['diffuse trace receipts'], s)[:40]:
+            print('  ', m[:260])
+        print('--- scene admission lines ---')
+        for m in re.findall(simple['scene admission'], s)[:20]:
+            print('  ', m[:300])
+        print('--- prefix bounded lines ---')
+        for m in re.findall(simple['fixed-width index prefix bounded'], s)[:20]:
+            print('  ', m[:300])
+        for m in re.findall(simple['indexed live vertex prefix bounded'], s)[:20]:
+            print('  ', m[:300])
+        for m in re.findall(simple['oversized indexed metadata eligible'], s)[:20]:
+            print('  ', m[:300])
+        print('--- query readback / stats ---')
+        for m in re.findall(simple['query GPU readback'], s)[:10]:
+            print('  ', m[:200])
+        for m in re.findall(simple['known_opaque_hits'], s)[:10]:
+            print('  ', m[:200])
+        print('--- WARN templates (top 15) ---')
+        c = collections.Counter()
+        for l in s.splitlines():
+            if 'WARN' in l:
+                m = re.sub(r'^.*?WARN\s+', '', l)
+                m = re.sub(r'\d+', 'N', m)
+                c[m[:110]] += 1
+        for k, v in c.most_common(15):
+            print(v, k)
+        print('--- ERROR lines (first 5) ---')
+        for l in [x for x in s.splitlines() if 'ERROR' in x][:5]:
+            print('  ', l[:240])
+
+
+if __name__ == '__main__':
+    main()

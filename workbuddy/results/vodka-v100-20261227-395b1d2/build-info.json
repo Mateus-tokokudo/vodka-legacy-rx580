@@ -1,0 +1,50 @@
+{
+  "candidate": {
+    "branch": "vodka-dev",
+    "wrapper_commit": "395b1d28319245944be343e776ce873b27b17581",
+    "source_tree": "1c68d25c8a00c17a66b68c01b5f1c4fa93cd0e9d",
+    "artifact_id": 17955299219,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52057420220/artifacts/17955299219",
+    "run_id": 52057420220,
+    "artifact_sha256_task": "eb4026d8013bf28aa00c80524299c073d32e45d3ddd201161fdb7a94fc2769ce",
+    "artifact_archive_retained": false,
+    "zip_name": "vodka-win64.zip",
+    "zip_bytes": 59993931,
+    "zip_sha256": "fc1335d6a1b866d897302ca80137dfc2f32d4d9d69c48d9f92e021486bb139f3",
+    "shader_replace_files": 342,
+    "source_commit": "e8dfb251cb6ccf02bbfdae739cad57f542b59c7c",
+    "upstream_commit": "330ec3044bb28214297d22537148ecd81efd78fd",
+    "base_source_tree": "af3624ddb9559623e741c2d1e8fb37b852901709",
+    "composite_tree": "c2771b415c2caa37f93eb91fd61f1e9cae3211e6",
+    "hardware_test_base": "137ec8b4817d889f55e8ad861678bf54e6a563c1",
+    "hardware_test_wrapper": "d31dcb84ce1cc5e8213d9c4d16a714a9694e1faf",
+    "maintenance_stage": "isolated-feng-shui-337",
+    "production_ready": false,
+    "candidate": true,
+    "compact_experiment": false,
+    "shader_cache_identity": "source-only",
+    "post_patches_count": 159,
+    "build_id": "e8dfb251cb6c-20261227044655",
+    "vodka_exe_bytes": 40280064,
+    "vodka_exe_sha256": "03f5d55dd8e30603f4c386a3530024158a1dce5a96302bf6b838bcc4eb28902e",
+    "launcher_bytes": 21387776,
+    "launcher_sha256": "bcb30dcb6ef3196a1b9bbae94f831dc3b28a96e71c028d141f05ecd8c7780d30"
+  },
+  "install": {
+    "root": "<work>/grp-f",
+    "cache_junction": "grp-f/cache -> <cache>/gpubvh-f (new empty dir; warm after w0)",
+    "runs": "<work>/grp-f/runs/<tag>/data (copy of test-1225/shared/data-master)",
+    "runtimes": "package scripts/get-runtimes.ps1 (Agility 1.620.2, DLSS 310.9.16, Streamline 2.14.16, MFG-Unlocker 1.7.3, FSR 2.4.0, XeSS 3.0.2, SDL3 3.4.20)"
+  },
+  "baseline": {
+    "task": "vodka-v100-20261227-e4cf4fa",
+    "results_path": "workbuddy/results/vodka-v100-20261227-e4cf4fa/",
+    "E_r1_fps": 20.09,
+    "E_r1_1pct_low": 19.02,
+    "E_r1_p50_ms": 49.77,
+    "E_r1_p99_ms": 52.01,
+    "E_r1_max_ms": 53.78,
+    "E_blas_join_readback_hits": "0/0/0/0",
+    "note": "A/B not rerun; e4cf4fa C reused as baseline; concurrent third-party GPU compute present in both E and F runs, exact intensity not controlled."
+  }
+}
