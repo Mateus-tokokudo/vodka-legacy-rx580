@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "7b4a32f059b364dc57d2a776e0483d3cc21d82de",
+  "source_tree": "9f44f67bf598f0b76e143f1d674c14d37fa5449d",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -464,6 +464,11 @@
       "name": "nomesh-relocated-corner-columns.patch",
       "sha256": "91a33618785aee052576569d1d1bf06009d6ded997d5b8a3a492531f863f5944",
       "source_tree": "7b4a32f059b364dc57d2a776e0483d3cc21d82de"
+    },
+    {
+      "name": "nomesh-relocated-corner-fixture.patch",
+      "sha256": "542ee2084fef60694693dcf6dec0bc38a1527e76c45629e434a36f038dd58900",
+      "source_tree": "9f44f67bf598f0b76e143f1d674c14d37fa5449d"
     }
   ]
 }

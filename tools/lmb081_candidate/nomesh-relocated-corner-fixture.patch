@@ -1,0 +1,44 @@
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index 6864c57..e60e582 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -25604,7 +25604,7 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             SigElement{name:"SV_Position".into(),index:0,kind:3,comp:9,interp:4,
+                 row:Some(0),col:0,cols:4,usage:0,half:false}];
+         for r in 3..29{inputs.push(SigElement{index:100+r,row:Some(r),
+-            col:if r==4{2}else{0},cols:if matches!(r,4|5){2}else{1},..input(false)});}
++            col:if r==4{2}else{0},cols:if matches!(r,4|5|6){2}else{1},..input(false)});}
+         let mut vertex_outputs=Vec::new();let mut dwords=0;
+         for e in &inputs{
+             vertex_outputs.push(MeshOutput{name:e.name.clone(),index:e.index,kind:e.kind,comp:e.comp,
+@@ -25622,14 +25622,17 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             let mut vals=[l.vertex_input(0,0,1).unwrap(),l.vertex_input(0,1,2).unwrap(),
+                 l.vertex_input(1,0,1).unwrap(),l.vertex_input(1,1,2).unwrap()];
+             let extra=l.vertex_input(4,0,1).unwrap();
+-            // Row 2 still has columns 0..1. Fill them, then this second
+-            // corner from original row 5 must be physically relocated.
++            // Both title rows 2 and 4 still have columns 0..1. Fill
++            // both before requesting a second corner from source row 5.
++            // Row 3 (one live column) now requires physical relocation.
+             let exact=l.vertex_input(5,0,1).unwrap();
++            let fill=l.vertex_input(6,0,1).unwrap();
+             let shifted=l.vertex_input(5,1,2).unwrap();
+             let entry=l.s.entry;let zero=l.s.m.i32(0);
+             vals[0]=l.s.m.bin(entry,Bin::Add,vals[0],extra);
+             vals[1]=l.s.m.bin(entry,Bin::Add,vals[1],exact);
+             vals[2]=l.s.m.bin(entry,Bin::Add,vals[2],shifted);
++            vals[3]=l.s.m.bin(entry,Bin::Add,vals[3],fill);
+             for (c,v) in vals.into_iter().enumerate(){
+                 let col=l.s.m.i8(c as u8);
+                 l.s.op(entry,"storeOutput.f32",Attr::NoUnwind,l.s.t.void,5,&[zero,zero,col,v]);
+@@ -25648,7 +25651,9 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             assert!(corners.iter().any(|e|e.col==2&&e.cols==2));
+         }
+         assert!(sig.iter().any(|e|e.row==Some(1)&&e.col==2&&e.index==104&&e.name.starts_with("LARPV")));
+-        assert!(sig.iter().any(|e|e.col==1&&e.index==105&&e.name=="LARPV2C0_TEXCOORD"));
++        assert!(sig.iter().any(|e|e.row==Some(2)&&e.col==0&&e.index==105&&e.name=="LARPV1_TEXCOORD"));
++        assert!(sig.iter().any(|e|e.row==Some(4)&&e.col==0&&e.index==106&&e.name=="LARPV1_TEXCOORD"));
++        assert!(sig.iter().any(|e|e.row==Some(3)&&e.col==1&&e.index==105&&e.name=="LARPV2C0_TEXCOORD"),"actual saturated signature: {sig:?}");
+         let emu=MeshEmu{threads:32,max_vertices:3,max_primitives:1,vertex_dwords:dwords,prim_dwords:0,
+             reads_group_id:false,mapped_group_id:false,vertex_outputs,prim_outputs:vec![]};
+         let vs=mesh_unpack_vertex_shader_with_barycentrics(&emu,&ps).unwrap();
