@@ -164,3 +164,27 @@ Exact stage11 base 4d21e373c5db40abcc204544368ed9551b560918; new source 3b769384
 The actual legacy direct recorder admits the current resource generation of a native copied-only title texture, confirmed by the copied-address book and current texture Arc with matching shape and mip extent. It uses the actual Tex::view description and checks actual D3D12 resource format/flags/size, exact native plane-0 mip range, and the existing Tracker's Common/Home state with no target alias. The conservative set is non-array single-sample Texture2D R32_FLOAT/R8G8B8A8_UNORM only, ordinary scalar/float binding, no casts, depth, UAV, streaming or synthesized texture. Unsupported or changed generation/state refuses before dispatch. Actual format support is queried once per renderer/device on demand, not every draw. Existing native hardware route and requirements unchanged; existing GPU state and copy ordering are preserved with no extra runtime GPU copies/readbacks/waits. The native texture Arc and backing resource are both held through the actual Submission fence.
 
 Real SDK DXC/WARP fixture creates a two-mip texture, performs an actual copy to mip 1, then uses the actual native view and mixed raw/typed/texture table with the existing two immutable base slices. Reads must equal 126 and 140 (base 3/17, prior inputs, plus actual mip 1 value 23); wrong generation and invalid mip/format/plane refused. Actual Submission fence test additionally requires weak native texture Arc to remain live before its queue fence and release thereafter. Pure CPU mip range and all previous native gates retained. This does not yet support arbitrary textures/streaming/target writes, UAVs, root-address/system/indirect mesh or actual no-Mesh game launch. No release.
+
+## Stage 13: immutable exact native sampler runs (experimental)
+
+The native direct recorder now admits only explicit sampler runs that
+name the engine's real sampler heap by number (slot 0xff), with every
+entry inside the 128 title slots actually written by a successful current
+native sampler record. Startup default samplers, invalidated/unwritten
+slots, dynamic sampler tables and out-of-range or incomplete runs refuse.
+Take an immutable snapshot of the same native descriptor words that the
+ordinary title callback created, including its native filter, address,
+comparison and LOD policy. A private per-flight shader-visible sampler
+heap allocates at most 256 nonoverlapping descriptors. Heap switch
+requires existing exact no-direct-heap-indexing proof; restore both native
+heaps and invalidate bound roots immediately afterwards. Original native
+route, descriptor state and hardware gates unchanged.
+
+A real SDK DXC/WARP fixture uses the same previously copied mip-1 float
+texture plus point clamp and border sampler descriptors with distinct
+out-of-range sample results (23 and 1). Replacing their source records
+after preflight cannot change the immutable GPU bindings; existing
+mixed-buffer and spilled-root results now must equal 150/164. Also
+reject dynamic/unwritten/overflow runs and require actual Submission
+fence retention of the sampler heap. CI pending; no game/no-Mesh launch
+or performance claim, no release.
