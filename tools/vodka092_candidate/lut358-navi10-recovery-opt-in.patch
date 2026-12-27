@@ -1,0 +1,456 @@
+diff --git a/crates/larp-gpu/src/shader_replace.rs b/crates/larp-gpu/src/shader_replace.rs
+index 7c49ddce604db21295d46a9ffdcac1c85c9d63ef..5c4e26b55acfdcc2ff5f10ee26cff38862841a63 100644
+--- a/crates/larp-gpu/src/shader_replace.rs
++++ b/crates/larp-gpu/src/shader_replace.rs
+@@ -624,6 +624,25 @@ fn select_wave64_gi<'a>(
+     }
+ }
+ 
++// #339: 1196933394 isolated the flat LUT in ordinary gameplay on Navi 10.
++const LUT358: ReplacementKey = (ReplacementHash(0x358a_f4aa_959a_170b), "compute");
++
++fn lut358_enabled() -> bool {
++    static ASKED: OnceLock<bool> = OnceLock::new();
++    *ASKED.get_or_init(|| distant_shadow_requested(std::env::var("LARP_NORT_LUT358_RECOVERY").ok().as_deref()))
++}
++
++// The reported guest zero is real but its cause is not yet established.
++// Do not change other GPU families, camera effects or external packs.
++fn lut358_allowed(key: ReplacementKey, bundled: bool, enabled: bool, amd: bool,
++    device: u32, wine: bool, rt_on: bool, miss: bool, compact: bool,
++    null: u32, heap: u32) -> bool
++{
++    if key != LUT358 || !bundled { return true; }
++    enabled && amd && device == 0x731f && !wine && !rt_on && miss && !compact
++        && matches!((null, heap), (999_999, 606_783) | (2_097_151, 1_703_935))
++}
++
+ fn file(hash: &str, stage: &str) -> Option<&'static File> {
+     let stage = STAGES.iter().find(|s| s.0 == stage)?.0;
+     let key=(ReplacementHash::parse(hash)?,stage);
+@@ -926,6 +945,22 @@ impl Replacements {
+     /// must agree. A missing or refused sidecar never falls back to -O3.
+     fn active(&self, key: ReplacementKey, use_od: bool) -> Option<&File> {
+         let base = self.files.get(&key)?;
++        // Shared selection for has/apply/untranslated and the warm manifest.
++        // No host initialization, and a disabled bundled shader is not hashed.
++        if key == LUT358 && self.bundled {
++            let host = crate::vendor::policy();
++            if !lut358_allowed(key, self.bundled, lut358_enabled(),
++                host.vendor == crate::vendor::Vendor::Amd, host.device_id,
++                host.translator.wine, crate::rt::on(), larp_shader::emit::sites::missed(),
++                compact_views(), larp_shader::emit::view_heap_limit(),
++                larp_shader::emit::heap_view_slot())
++            {
++                return None;
++            }
++            static SAID: std::sync::Once = std::sync::Once::new();
++            SAID.call_once(|| tracing::info!(
++                "experimental #339 Navi 10 LUT-weight recovery selected; visual result not verified"));
++        }
+         if !distant_shadow_allowed(key,self.bundled,larp_shader::emit::sites::missed(),distant_shadow_miss_enabled()) ||
+             !vbuffer_miss_allowed(key,self.bundled,larp_shader::emit::sites::missed(),vbuffer_miss_enabled()) {
+             return None;
+@@ -2436,6 +2471,53 @@ mod tests {
+     use super::{File, ReplacementHash, Replacements, SHADOW, key, retired};
+     use std::sync::OnceLock;
+ 
++    #[test]
++    fn lut358_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts() {
++        use super::{LUT358, lut358_allowed};
++        let allowed = |enabled, amd, device, wine, rt, miss, compact, null, heap|
++            lut358_allowed(LUT358, true, enabled, amd, device, wine, rt, miss, compact, null, heap);
++        assert!(allowed(true, true, 0x731f, false, false, true, false, 999_999, 606_783));
++        assert!(allowed(true, true, 0x731f, false, false, true, false, 2_097_151, 1_703_935));
++        for args in [
++            (false, true, 0x731f, false, false, true, false, 999_999, 606_783),
++            (true, false, 0x731f, false, false, true, false, 999_999, 606_783),
++            (true, true, 0x687f, false, false, true, false, 999_999, 606_783),
++            (true, true, 0x731f, true, false, true, false, 999_999, 606_783),
++            (true, true, 0x731f, false, true, true, false, 999_999, 606_783),
++            (true, true, 0x731f, false, false, false, false, 999_999, 606_783),
++            (true, true, 0x731f, false, false, true, true, 999_999, 901_695),
++            (true, true, 0x731f, false, false, true, false, 0, 1),
++            (true, true, 0x731f, false, false, true, false, 2_097_151, 606_783),
++        ] {
++            let (a,b,c,d,e,f,g,h,i) = args;
++            assert!(!allowed(a,b,c,d,e,f,g,h,i), "{args:?}");
++        }
++        assert!(lut358_allowed(LUT358, false, false, false, 0, true, true, false, true, 0, 1));
++        assert!(lut358_allowed(SHADOW, true, false, false, 0, true, true, false, true, 0, 1));
++    }
++
++    #[test]
++    fn lut358_disabled_bundled_replacement_does_not_change_warm_identity() {
++        const CHILD: &str = "LARP_TEST_LUT358_IDENTITY";
++        if std::env::var_os(CHILD).is_none() {
++            let output = std::process::Command::new(std::env::current_exe().unwrap())
++                .args(["--exact", std::thread::current().name().unwrap(), "--nocapture"])
++                .env(CHILD, "1").env_remove("LARP_NORT_LUT358_RECOVERY")
++                .output().unwrap();
++            assert!(output.status.success() && String::from_utf8_lossy(&output.stdout).contains("1 passed;"),
++                "{}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
++            return;
++        }
++        let mut pack = Replacements { bundled: true, files: std::collections::HashMap::new(), shadow_od: OnceLock::new() };
++        let before = pack.identity(false);
++        pack.files.insert(super::LUT358, test_file(0));
++        assert!(pack.active(super::LUT358, false).is_none());
++        assert_eq!(before, pack.identity(false));
++        pack.bundled = false;
++        assert!(pack.active(super::LUT358, false).is_some());
++        assert_ne!(before, pack.identity(false));
++    }
++
+     #[test]
+     fn facial_rig_requires_wave64_on_wine_and_the_portable_heap_layout() {
+         use super::face_rig_supported;
+@@ -2760,6 +2842,24 @@ mod tests {
+         assert!(file.views.is_empty() && !file.heap && file.interface.is_none());
+     }
+ 
++    #[test]
++    #[ignore = "requires the generated Windows shader pack"]
++    fn packaged_lut358_runtime_contract() {
++        let pack = super::read(&packaged_dir(), true).expect("read packaged shader replacements");
++        let base = pack.files.get(&super::LUT358).expect("packaged LUT recovery");
++        let wide = base.wide.as_deref().expect("paired wide LUT recovery");
++        assert_ne!(base.bytes, wide.bytes, "heap constants must differ");
++        assert_eq!(base.bindings, wide.bindings, "wide binding ABI changed");
++        for variant in [base, wide] {
++            assert!(!variant.requires_ray && variant.fixed_wave.is_none());
++            assert!(variant.views.is_empty() && !variant.heap && !variant.uses_promoted_bindings());
++            assert!(variant.interface.is_none());
++            assert!(variant.bindings.iter().any(|b| b.kind == 2 && b.space == super::USER_DATA_SPACE && b.lower == 0 && b.upper == 0));
++            assert!(variant.bindings.iter().any(|b| b.kind == 4 && b.space == super::ROOT_CBV_SPACE
++                && b.lower == u32::from(super::SLOT_TABLES) && b.upper == u32::from(super::SLOT_TABLES)));
++        }
++    }
++
+     // Packaging checks file names and digests. Also run both actual files
+     // through the runtime parser and selector for the system in #894.
+     #[test]
+diff --git a/shaders/nomesh-variants/heap-2097152/358af4aa959a170b.compute.hlsl b/shaders/nomesh-variants/heap-2097152/358af4aa959a170b.compute.hlsl
+new file mode 100644
+index 0000000000000000000000000000000000000000..8327c8287ca2157760b3d12ce04cda39fa115d02
+--- /dev/null
++++ b/shaders/nomesh-variants/heap-2097152/358af4aa959a170b.compute.hlsl
+@@ -0,0 +1,156 @@
++// 358af4aa959a170b, compute: 3D color-grading LUT bake (5-source log-domain blend of 4 input LUTs and the procedural RGB domain ramp).
++//
++// Interface (matches translation):
++// - b0, space0: UserData (ud[1].y = table B root table address)
++// - t252, space1: descriptor table slot lists
++// - t253, space1: per-slot raw buffer view byte shifts
++// - s0, space0: immediate static sampler
++// - Table B descriptors: 0 (input LUT 2), 96 (input LUT 1), 224 (input LUT 3), 320 (input LUT 4), 512 (UAV 33^3 output), 544 (CBV, 2704 bytes)
++//
++// #339, 1196933394: experimental, selected only for opt-in Navi 10 no-RT.
++// row16.x (CBV view byte offset 256) is the weight of the procedural identity
++// domain-ramp term (R uses grid x, G uses grid y, B uses grid z). In ordinary
++// gameplay on RDNA1 the title writes 0.0f there, collapsing the baked 33^3 LUT
++// to a spatially flat gray color in the reported scene. Only match the observed
++// single-source weight pattern (1,0,0,0; identity=0). Other LUT mixes and all
++// nonzero ramp weights remain unchanged. The source of the zero is unproven.
++cbuffer UserData : register(b0, space0) { uint4 ud[3]; };
++ByteAddressBuffer t_tables : register(t252, space1);
++ByteAddressBuffer t_shifts : register(t253, space1);
++SamplerState samp0 : register(s0, space0);
++static const uint HEAP_VIEW_SLOT = 1703935u;
++static const uint NULL_VIEW_SLOT = 2097151u;
++uint table_word(uint table_base, uint byte_off) { return t_tables.Load(((table_base + byte_off) >> 5u) << 2u); }
++uint view_slot(uint table_base, uint byte_off) { return min(table_word(table_base, byte_off), NULL_VIEW_SLOT); }
++ByteAddressBuffer open_cbv(uint table_base, uint byte_off, out uint base_off) {
++    uint w = table_word(table_base, byte_off);
++    bool hi = (w >> 31u) != 0u;
++    base_off = hi ? (w << 4u) : 0u;
++    uint slot = min(hi ? HEAP_VIEW_SLOT : w, NULL_VIEW_SLOT);
++    return ResourceDescriptorHeap[slot];
++}
++[numthreads(8, 8, 1)]
++void main(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
++{
++    uint tabB = ud[1].y;
++    Texture3D<float4> t96Tex = ResourceDescriptorHeap[view_slot(tabB, 96u)];
++    Texture3D<float4> t0Tex = ResourceDescriptorHeap[view_slot(tabB, 0u)];
++    Texture3D<float4> t224Tex = ResourceDescriptorHeap[view_slot(tabB, 224u)];
++    Texture3D<float4> t320Tex = ResourceDescriptorHeap[view_slot(tabB, 320u)];
++    RWTexture3D<float4> uavTex = ResourceDescriptorHeap[view_slot(tabB, 512u)];
++    uint cbBase;
++    ByteAddressBuffer cb = open_cbv(tabB, 544u, cbBase);
++    float baseW = asfloat(cb.Load4(min(cbBase + 256u, 2147483584u))[0]);
++    const float w0 = asfloat(cb.Load4(min(cbBase + 0u, 2147483584u))[0]);
++    const float w1 = asfloat(cb.Load4(min(cbBase + 16u, 2147483584u))[0]);
++    const float w2 = asfloat(cb.Load4(min(cbBase + 32u, 2147483584u))[0]);
++    const float w3 = asfloat(cb.Load4(min(cbBase + 48u, 2147483584u))[0]);
++    if (baseW == 0.0f && w0 == 1.0f && w1 == 0.0f && w2 == 0.0f && w3 == 0.0f)
++        baseW = 1.0f;
++    float4 v73 = t96Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[1]))),
++                    0.0f);
++    float4 v86 = t0Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[1]))),
++                    0.0f);
++    float4 v92 = t224Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[1]))),
++                    0.0f);
++    float4 v103 = t320Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[1]))),
++                    0.0f);
++    uavTex[uint3(((gid.x << 3u) + tid.x),
++                    ((gid.y << 3u) + tid.y),
++                    gid.z)] = float4(mad(7.142857462e-02f,
++                    log2(mad(asfloat((asuint(cb.Load4(min(cbBase + 48, 2147483584u))))[0]),
++                    mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v103).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v103).x)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 32, 2147483584u))))[0]),
++                    mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v92).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v92).x)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 16, 2147483584u))))[0]), mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v86).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v86).x)))),
++                    -3.104952164e-03f), mad(asfloat((asuint(cb.Load4(min(cbBase + 0, 2147483584u))))[0]), mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v73).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v73).x)))),
++                    -3.104952164e-03f), mad(baseW, mad(1.800000072e-01f, exp2(((mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.x << 3u) + tid.x)), -4.183773100e-01f) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.x << 3u) + tid.x)), -4.183773100e-01f)))), -3.104952164e-03f),
++                    3.105052048e-03f)))))),
++                    5.950866938e-01f),
++                    mad(7.142857462e-02f,
++                    log2(mad(asfloat((asuint(cb.Load4(min(cbBase + 48, 2147483584u))))[0]),
++                    mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v103).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v103).y)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 32, 2147483584u))))[0]),
++                    mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v92).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v92).y)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 16, 2147483584u))))[0]), mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v86).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v86).y)))),
++                    -3.104952164e-03f), mad(asfloat((asuint(cb.Load4(min(cbBase + 0, 2147483584u))))[0]), mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v73).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v73).y)))),
++                    -3.104952164e-03f), mad(baseW, mad(1.800000072e-01f, exp2(((mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.y << 3u) + tid.y)), -4.183773100e-01f) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.y << 3u) + tid.y)), -4.183773100e-01f)))), -3.104952164e-03f),
++                    3.105052048e-03f)))))),
++                    5.950866938e-01f),
++                    mad(7.142857462e-02f,
++                    log2(mad(asfloat((asuint(cb.Load4(min(cbBase + 48, 2147483584u))))[0]),
++                    mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v103).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v103).z)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 32, 2147483584u))))[0]),
++                    mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v92).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v92).z)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 16, 2147483584u))))[0]), mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v86).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v86).z)))),
++                    -3.104952164e-03f), mad(asfloat((asuint(cb.Load4(min(cbBase + 0, 2147483584u))))[0]), mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v73).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v73).z)))),
++                    -3.104952164e-03f), mad(mad(1.800000072e-01f, exp2(((mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(gid.z), -4.183773100e-01f) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(gid.z), -4.183773100e-01f)))), -3.104952164e-03f), baseW, 3.105052048e-03f)))))),
++                    5.950866938e-01f),
++                    1.0f);
++}
+diff --git a/shaders/replace/358af4aa959a170b.compute.hlsl b/shaders/replace/358af4aa959a170b.compute.hlsl
+new file mode 100644
+index 0000000000000000000000000000000000000000..18cc4ba5c3ba5ea3283538abd6a369647a377d3c
+--- /dev/null
++++ b/shaders/replace/358af4aa959a170b.compute.hlsl
+@@ -0,0 +1,156 @@
++// 358af4aa959a170b, compute: 3D color-grading LUT bake (5-source log-domain blend of 4 input LUTs and the procedural RGB domain ramp).
++//
++// Interface (matches translation):
++// - b0, space0: UserData (ud[1].y = table B root table address)
++// - t252, space1: descriptor table slot lists
++// - t253, space1: per-slot raw buffer view byte shifts
++// - s0, space0: immediate static sampler
++// - Table B descriptors: 0 (input LUT 2), 96 (input LUT 1), 224 (input LUT 3), 320 (input LUT 4), 512 (UAV 33^3 output), 544 (CBV, 2704 bytes)
++//
++// #339, 1196933394: experimental, selected only for opt-in Navi 10 no-RT.
++// row16.x (CBV view byte offset 256) is the weight of the procedural identity
++// domain-ramp term (R uses grid x, G uses grid y, B uses grid z). In ordinary
++// gameplay on RDNA1 the title writes 0.0f there, collapsing the baked 33^3 LUT
++// to a spatially flat gray color in the reported scene. Only match the observed
++// single-source weight pattern (1,0,0,0; identity=0). Other LUT mixes and all
++// nonzero ramp weights remain unchanged. The source of the zero is unproven.
++cbuffer UserData : register(b0, space0) { uint4 ud[3]; };
++ByteAddressBuffer t_tables : register(t252, space1);
++ByteAddressBuffer t_shifts : register(t253, space1);
++SamplerState samp0 : register(s0, space0);
++static const uint HEAP_VIEW_SLOT = 606783u;
++static const uint NULL_VIEW_SLOT = 999999u;
++uint table_word(uint table_base, uint byte_off) { return t_tables.Load(((table_base + byte_off) >> 5u) << 2u); }
++uint view_slot(uint table_base, uint byte_off) { return min(table_word(table_base, byte_off), NULL_VIEW_SLOT); }
++ByteAddressBuffer open_cbv(uint table_base, uint byte_off, out uint base_off) {
++    uint w = table_word(table_base, byte_off);
++    bool hi = (w >> 31u) != 0u;
++    base_off = hi ? (w << 4u) : 0u;
++    uint slot = min(hi ? HEAP_VIEW_SLOT : w, NULL_VIEW_SLOT);
++    return ResourceDescriptorHeap[slot];
++}
++[numthreads(8, 8, 1)]
++void main(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
++{
++    uint tabB = ud[1].y;
++    Texture3D<float4> t96Tex = ResourceDescriptorHeap[view_slot(tabB, 96u)];
++    Texture3D<float4> t0Tex = ResourceDescriptorHeap[view_slot(tabB, 0u)];
++    Texture3D<float4> t224Tex = ResourceDescriptorHeap[view_slot(tabB, 224u)];
++    Texture3D<float4> t320Tex = ResourceDescriptorHeap[view_slot(tabB, 320u)];
++    RWTexture3D<float4> uavTex = ResourceDescriptorHeap[view_slot(tabB, 512u)];
++    uint cbBase;
++    ByteAddressBuffer cb = open_cbv(tabB, 544u, cbBase);
++    float baseW = asfloat(cb.Load4(min(cbBase + 256u, 2147483584u))[0]);
++    const float w0 = asfloat(cb.Load4(min(cbBase + 0u, 2147483584u))[0]);
++    const float w1 = asfloat(cb.Load4(min(cbBase + 16u, 2147483584u))[0]);
++    const float w2 = asfloat(cb.Load4(min(cbBase + 32u, 2147483584u))[0]);
++    const float w3 = asfloat(cb.Load4(min(cbBase + 48u, 2147483584u))[0]);
++    if (baseW == 0.0f && w0 == 1.0f && w1 == 0.0f && w2 == 0.0f && w3 == 0.0f)
++        baseW = 1.0f;
++    float4 v73 = t96Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2448, 2147483584u))))[1]))),
++                    0.0f);
++    float4 v86 = t0Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2464, 2147483584u))))[1]))),
++                    0.0f);
++    float4 v92 = t224Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2480, 2147483584u))))[1]))),
++                    0.0f);
++    float4 v103 = t320Tex.SampleLevel(samp0,
++                    float3(mad(asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.x << 3u) + tid.x)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.x << 3u) + tid.x)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(((gid.y << 3u) + tid.y)) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(((gid.y << 3u) + tid.y)))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[1])),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[0]),
++                    (((asfloat((asuint(cb.Load4(min(cbBase + 1824, 2147483584u))))[0]) == 0.000000e+00f) || (float(gid.z) == 0.000000e+00f)) ? 0.000000e+00f : (asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]) * float(gid.z))),
++                    asfloat((asuint(cb.Load4(min(cbBase + 2496, 2147483584u))))[1]))),
++                    0.0f);
++    uavTex[uint3(((gid.x << 3u) + tid.x),
++                    ((gid.y << 3u) + tid.y),
++                    gid.z)] = float4(mad(7.142857462e-02f,
++                    log2(mad(asfloat((asuint(cb.Load4(min(cbBase + 48, 2147483584u))))[0]),
++                    mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v103).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v103).x)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 32, 2147483584u))))[0]),
++                    mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v92).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v92).x)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 16, 2147483584u))))[0]), mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v86).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v86).x)))),
++                    -3.104952164e-03f), mad(asfloat((asuint(cb.Load4(min(cbBase + 0, 2147483584u))))[0]), mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v73).x) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v73).x)))),
++                    -3.104952164e-03f), mad(baseW, mad(1.800000072e-01f, exp2(((mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.x << 3u) + tid.x)), -4.183773100e-01f) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.x << 3u) + tid.x)), -4.183773100e-01f)))), -3.104952164e-03f),
++                    3.105052048e-03f)))))),
++                    5.950866938e-01f),
++                    mad(7.142857462e-02f,
++                    log2(mad(asfloat((asuint(cb.Load4(min(cbBase + 48, 2147483584u))))[0]),
++                    mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v103).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v103).y)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 32, 2147483584u))))[0]),
++                    mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v92).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v92).y)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 16, 2147483584u))))[0]), mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v86).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v86).y)))),
++                    -3.104952164e-03f), mad(asfloat((asuint(cb.Load4(min(cbBase + 0, 2147483584u))))[0]), mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v73).y) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v73).y)))),
++                    -3.104952164e-03f), mad(baseW, mad(1.800000072e-01f, exp2(((mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.y << 3u) + tid.y)), -4.183773100e-01f) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(((gid.y << 3u) + tid.y)), -4.183773100e-01f)))), -3.104952164e-03f),
++                    3.105052048e-03f)))))),
++                    5.950866938e-01f),
++                    mad(7.142857462e-02f,
++                    log2(mad(asfloat((asuint(cb.Load4(min(cbBase + 48, 2147483584u))))[0]),
++                    mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v103).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v103).z)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 32, 2147483584u))))[0]),
++                    mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v92).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v92).z)))),
++                    -3.104952164e-03f),
++                    mad(asfloat((asuint(cb.Load4(min(cbBase + 16, 2147483584u))))[0]), mad(1.800000072e-01f, exp2((((-4.183773100e-01f + (v86).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v86).z)))),
++                    -3.104952164e-03f), mad(asfloat((asuint(cb.Load4(min(cbBase + 0, 2147483584u))))[0]), mad(1.800000072e-01f,
++                    exp2((((-4.183773100e-01f + (v73).z) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * (-4.183773100e-01f + (v73).z)))),
++                    -3.104952164e-03f), mad(mad(1.800000072e-01f, exp2(((mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(gid.z), -4.183773100e-01f) == 0.000000e+00f) ? 0.000000e+00f : (1.400000e+01f * mad(asfloat((asuint(cb.Load4(min(cbBase + 1824,
++                    2147483584u))))[0]), float(gid.z), -4.183773100e-01f)))), -3.104952164e-03f), baseW, 3.105052048e-03f)))))),
++                    5.950866938e-01f),
++                    1.0f);
++}

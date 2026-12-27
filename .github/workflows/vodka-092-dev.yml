@@ -111,6 +111,18 @@ jobs:
             Tee-Object -FilePath distant-shadow-miss-loader.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Select-String -Path distant-shadow-miss-loader.log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw 'Distant-shadow replacement contract fixture was not executed.' }
+      - name: Test #339 optional LUT recovery, default identity and paired shader ABI
+        working-directory: vodka-candidate
+        env:
+          RUST_TEST_THREADS: '1'
+        run: |
+          cargo test --locked -p larp-gpu --lib shader_replace::tests::lut358_ -- --nocapture 2>&1 | Tee-Object lut358-policy.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path lut358-policy.log -SimpleMatch '2 passed; 0 failed;')) { throw 'LUT policy tests did not execute.' }
+          $env:LARP_SHADER_REPLACE = (Resolve-Path 'dist/vodka-win64/shader-replace').Path
+          cargo test --locked -p larp-gpu --lib shader_replace::tests::packaged_lut358_runtime_contract -- --ignored --exact --nocapture 2>&1 | Tee-Object lut358-package.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path lut358-package.log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw 'LUT package test did not execute.' }
       - name: Verify packaged identities and shader bytes
         run: |
           $stage = 'vodka-candidate/dist/vodka-win64'
