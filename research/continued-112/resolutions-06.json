@@ -1,0 +1,130 @@
+{
+  "resolutions": {
+    "launcher/src-tauri/src/benchmark.rs": {
+      "stage_entries": [
+        "100644 9dad8ec0533c79f2ff26d00af106c69721528fcc 1\tlauncher/src-tauri/src/benchmark.rs",
+        "100644 91a4b7693f59cc68f8823e72723ab840b721863e 2\tlauncher/src-tauri/src/benchmark.rs",
+        "100644 b591a708538ae5c2ab09ad3eca6635a8f8406a29 3\tlauncher/src-tauri/src/benchmark.rs"
+      ],
+      "sha256": "2521ec81033dfaf8d769a12522ae189c14a94111cdb8e56fd30fe26dfe52386b",
+      "reason": "Keep verified bundled offline VIrage, no automatic runtime download."
+    },
+    "launcher/src-tauri/src/config.rs": {
+      "stage_entries": [
+        "100644 dfa59b5b655eed9837631b804a5c0baf16b8986b 1\tlauncher/src-tauri/src/config.rs",
+        "100644 deaaaadfad9b2946aef2e070f7b4074e029b45a3 2\tlauncher/src-tauri/src/config.rs",
+        "100644 78cab767771a230c4c36e07e38be7cae18b7cd5c 3\tlauncher/src-tauri/src/config.rs"
+      ],
+      "sha256": "5bd6dcf4a4321e3176716ac333ab084b37de9e7a6f037c11a756476f965192ca",
+      "reason": "Preserve local machine renderer, BAR, custom environment and DirectStorage reserve, validate both."
+    },
+    "launcher/src-tauri/src/diagnostics.rs": {
+      "stage_entries": [
+        "100644 93e4afb31e1c46dfb97d766b52523abc3d083f6a 1\tlauncher/src-tauri/src/diagnostics.rs",
+        "100644 79b4d2dd0cde710761fc1939c8867c8b853e2be8 2\tlauncher/src-tauri/src/diagnostics.rs",
+        "100644 6ee4bfc0a7d2f28013149ec3beb9dee0d68aa104 3\tlauncher/src-tauri/src/diagnostics.rs"
+      ],
+      "sha256": "0d34ca7acf33251a052f98f86505c284722a16b223c802cff1544905eeedb08a",
+      "reason": "Route crash form to Legacy; combine runtime identity and Continued frame evidence without transmitting logs."
+    },
+    "launcher/src-tauri/src/diagnostics/tests.rs": {
+      "stage_entries": [
+        "100644 d7defc1f78d1f75dd9749bdd071c3df55fc00728 1\tlauncher/src-tauri/src/diagnostics/tests.rs",
+        "100644 e87402235492bffbe2b469cfacd1f8e26900dc53 2\tlauncher/src-tauri/src/diagnostics/tests.rs",
+        "100644 ee14869ee4209711bbd72f479054de1af008da22 3\tlauncher/src-tauri/src/diagnostics/tests.rs"
+      ],
+      "sha256": "f8ff17240353a053ed53e173d6dde4dbc6d9d7ea3338cb8bc75b7b8feef163fc",
+      "reason": "Verify Legacy issue form URL and field contract."
+    },
+    "launcher/src-tauri/src/main.rs": {
+      "stage_entries": [
+        "100644 67d8e3abec20c895e22fcb1321d6c1685f5b83e3 1\tlauncher/src-tauri/src/main.rs",
+        "100644 35f484f79811d53680eeec0af9af1a9feaa921a4 2\tlauncher/src-tauri/src/main.rs",
+        "100644 ec05767bbe9129bbb221a2baae64210395c3a65e 3\tlauncher/src-tauri/src/main.rs"
+      ],
+      "sha256": "6f50e5fcc1d3801a4b0d5b5667050d227f6a0fd4f752d8bdba771820f7d9fee6",
+      "reason": "Route project and release page to Legacy; retain disabled upstream update commands."
+    },
+    "launcher/src-tauri/src/pcsetup.rs": {
+      "stage_entries": [
+        "100644 50b68ebde98c483a66723a06ce6a31fb4cc2e6b1 1\tlauncher/src-tauri/src/pcsetup.rs",
+        "100644 d82ac9fcc358e10c1c8ce34a6256cb49e7f7be05 2\tlauncher/src-tauri/src/pcsetup.rs",
+        "100644 fae0cfbcb824be9c6bc0a15eb4750b26aac4b9f0 3\tlauncher/src-tauri/src/pcsetup.rs"
+      ],
+      "sha256": "0b56372fdf9a81adb0dfb567cfe1f325b15a670fc111228e2febbb09d1c63b83",
+      "reason": "Bind packaged launcher to exact resulting shader pack hash rather than stale upstream manifest."
+    },
+    "launcher/src-tauri/src/platform/linux/mod.rs": {
+      "stage_entries": [
+        "100644 8abdaf19f031f8d34043cd2ac958310bb6477c31 1\tlauncher/src-tauri/src/platform/linux/mod.rs",
+        "100644 69d17a968199aaa6098300394edaa8ce94deb212 2\tlauncher/src-tauri/src/platform/linux/mod.rs",
+        "100644 4f50d748a1182f945e1c4ab41e96a0ce758a5593 3\tlauncher/src-tauri/src/platform/linux/mod.rs"
+      ],
+      "sha256": "dcdb5ad5dc8d0657ba64cdf4c346bda165a8d5150c614afa19596d118e1cd7ea",
+      "reason": "Preserve Windows-only diagnostics stubs and actual Legacy profile-call signature."
+    },
+    "launcher/src-tauri/src/process/tests_contract.rs": {
+      "stage_entries": [
+        "100644 f77d7b73e5c842661fe4d1d9ae5a1d149d8a4897 1\tlauncher/src-tauri/src/process/tests_contract.rs",
+        "100644 bd85e5829d721997cd8144335a3b97d621145335 2\tlauncher/src-tauri/src/process/tests_contract.rs",
+        "100644 da74d892a525d651af0e929908b5fa50a015b502 3\tlauncher/src-tauri/src/process/tests_contract.rs"
+      ],
+      "sha256": "d9f956f405b9e9a7ebcad8ee1aefb0c21ef7aa2574d682cbcb506d8039aa9714",
+      "reason": "Check combined managed environment contract for stale flags."
+    },
+    "launcher/src-tauri/src/profiles.rs": {
+      "stage_entries": [
+        "100644 080780523b7cbf77b834f5f7c274353a315574b6 1\tlauncher/src-tauri/src/profiles.rs",
+        "100644 244f7a4588afe5263835e3dfbd8cebd56158cd2b 2\tlauncher/src-tauri/src/profiles.rs",
+        "100644 a345b0a03e7e32ea51ac07de7525663d371387d0 3\tlauncher/src-tauri/src/profiles.rs"
+      ],
+      "sha256": "f9e9b9f79c9fce91ec95b97da0ed2cbc533353db9b1f9b1fe3156213af1a5563",
+      "reason": "Do not exchange machine-specific launch options or custom environment through shared profiles."
+    },
+    "launcher/src-tauri/src/tests_contract.rs": {
+      "stage_entries": [
+        "100644 196e76c228105432962e4b68d293ad21401e366e 1\tlauncher/src-tauri/src/tests_contract.rs",
+        "100644 9a99235890f80758ca74883b5e3774a767fdce65 2\tlauncher/src-tauri/src/tests_contract.rs",
+        "100644 029a1fc599c018fd228335f1061267c4b80a6b82 3\tlauncher/src-tauri/src/tests_contract.rs"
+      ],
+      "sha256": "bc07e4961286fb9d0e2da17593619fce826d3aecffd1bc707b14abcb924c8955",
+      "reason": "Check merged launcher defaults including no automatic MFG unlocker."
+    },
+    "launcher/src/pages/benchmark.ts": {
+      "stage_entries": [
+        "100644 e53ba58a5aca863b57bfaf98bac43523ed9ef815 1\tlauncher/src/pages/benchmark.ts",
+        "100644 3ef307de6b3e9e1d1c630f3a258f576a726476ed 2\tlauncher/src/pages/benchmark.ts",
+        "100644 93456a0f3fa0ffc6d72f80f160b9ee7296f5361f 3\tlauncher/src/pages/benchmark.ts"
+      ],
+      "sha256": "988db2e1c6cc874ab9a041f4f7fd14d7a2f23b97c48d18d671732883d8366dc5",
+      "reason": "Explain bundled benchmark extraction."
+    },
+    "launcher/src/pages/benchmark/report.ts": {
+      "stage_entries": [
+        "100644 75d2c4d10c1e30fd9ece05bfab9830cf3d7ecce0 1\tlauncher/src/pages/benchmark/report.ts",
+        "100644 fd9164de0ccf94d65b65aa7a4bf94c5f4ec51763 2\tlauncher/src/pages/benchmark/report.ts",
+        "100644 d8cf18cab8b1ff783cc83f466958f6bd35227e19 3\tlauncher/src/pages/benchmark/report.ts"
+      ],
+      "sha256": "976b98fefd667798da305c89b56bbb34e482a7637526d708e195bdb0ae34015f",
+      "reason": "Preserve new VRAM presentation, invalid percentile handling and Legacy attribution."
+    },
+    "launcher/src/pages/settings/sections.ts": {
+      "stage_entries": [
+        "100644 dddfcb527e341fd609159fbb4ec0964bf94b76c0 1\tlauncher/src/pages/settings/sections.ts",
+        "100644 d985471870204a03319fc0c98e69500019925109 2\tlauncher/src/pages/settings/sections.ts",
+        "100644 80f26dbcaa276832677caf62fd3f28f3de6122f4 3\tlauncher/src/pages/settings/sections.ts"
+      ],
+      "sha256": "17074d0d64395cea597ac848f25426634501851907609a992439eea7d289eef1",
+      "reason": "Expose all current HDR, reserve, BAR, and shader settings."
+    },
+    "launcher/tests/settings-sections.test.mjs": {
+      "stage_entries": [
+        "100644 5f586f01d1fbc37ba045b72b1e31266788b8a5c9 1\tlauncher/tests/settings-sections.test.mjs",
+        "100644 666cd9f335bc5e68cbc101a2bade62b9baf86d55 2\tlauncher/tests/settings-sections.test.mjs",
+        "100644 82a098c78c2bac4869563fcd5f18780a218c2f98 3\tlauncher/tests/settings-sections.test.mjs"
+      ],
+      "sha256": "d10c73b067faeaec7650bbaecf0bd218c6d69d00a746637f2c200df6f8f632de",
+      "reason": "Retain tests for both firmware BAR and DirectStorage reserve."
+    }
+  }
+}

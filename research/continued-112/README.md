@@ -76,3 +76,13 @@ actual retired-copy lifetime. Upload pressure preserves current-arena
 idle grace, finished fences, and explicit GPU-pressure spare reclamation.
 The independently replayed indices match exactly. Runtime typecheck
 and gameplay remain pending complete integration.
+
+## Stage 06: launcher contracts
+Fourteen additional conflict paths resolved (52 of 80, 28 outstanding).
+Keep bundled hash-verified VIrage, Legacy issue/release routing, exact
+shader-pack identity, and machine-local DirectStorage, renderer, BAR and
+environment settings. Preserve newer frame/crash diagnostics, optional
+VRAM reporting, legacy percentile validation and both settings tests.
+Native renderer capabilities remain separately checked, and the existing
+foreign updater continues to be disabled. The release/package naming and
+FG engine conflicts are still outstanding; no executable built.
