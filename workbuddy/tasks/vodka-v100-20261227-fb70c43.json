@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "vodka-v100-20261227-fb70c43",
   "kind": "vodka_v100_benchmark",
-  "state": "ready",
+  "state": "superseded",
   "prerequisites": {
     "no_other_gpu_test": true,
     "previous_task_id": "lmb-v100-20261227-stage65-admitted",
@@ -80,5 +80,7 @@
       "Do not mark a GPU prefix or scene ready from CPU receipt alone; record exact GPU build landing and query outcome. Do not stop unrelated compute."
     ]
   },
-  "report_path": "workbuddy/results/vodka-v100-20261227-fb70c43/REPORT.md"
+  "report_path": "workbuddy/results/vodka-v100-20261227-fb70c43/REPORT.md",
+  "superseded_by": "vodka-v100-20261227-d31dcb8",
+  "superseded_reason": "Unclaimed; cumulative d31dcb8 fully validated on Windows CI with additional fixed-width index-prefix admission. No duplicate hardware test."
 }

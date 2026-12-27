@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-d31dcb8",
+  "kind": "vodka_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "lmb-v100-20261227-stage65-admitted",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "vodka-dev",
+    "wrapper_commit": "d31dcb84ce1cc5e8213d9c4d16a714a9694e1faf",
+    "source_tree": "137ec8b4817d889f55e8ad861678bf54e6a563c1",
+    "artifact_id": 17953458247,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52051875855/artifacts/17953458247",
+    "artifact_sha256": "2f15cdbf54dcf1a91ccc135a9bb85e028c010ec89c66defc6382efb875df550f",
+    "status": "Full Windows CI and WARP BLAS/TLAS/SSGI fixtures plus coherent development package passed. Exact live vertex and complete fixed-width index prefix admission. Real V100 GPU BVH/SSGI proof and FPS unverified."
+  },
+  "baseline": "Reuse e4cf4fa C 20.09 FPS, 1% low 19.02, P99 52.01ms, all actual BLAS/join/query/readback/hits zero. No A/B rerun. Earlier unclaimed fb70c43 superseded.",
+  "test": {
+    "resolution": "1920x1080",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "route": "identical copy of existing save and route, independent warmed caches",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "C cumulative live fixed-width index and vertex prefix"
+    ],
+    "C_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_PRIVATE_BVH_SSGI": "1",
+      "LARP_PRIVATE_BVH_GPU_INPUT": "1",
+      "LARP_PRIVATE_BVH_GPU_RESIDENT": "1",
+      "LARP_PRIVATE_BVH_GPU_BLAS": "1",
+      "LARP_TITLE_BVH_SSGI": "0",
+      "LARP_TITLE_BVH_BUILD_PROBE": "0",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0",
+      "LARP_PRIVATE_BVH_GPU_LOCALITY": "1"
+    },
+    "metrics": [
+      "native FPS, 1% low, P99 and stalls",
+      "private BVH exact input GPU build recorded: cpu_spans, gpu_spans, geometry",
+      "private BVH GPU-resident BLAS build landed, exact TLAS receipt totals, native SSGI dispatch and actual GPU readback hit count",
+      "private BVH exact piece source rejected reason/count and GPU input receipt negatives",
+      "disclose concurrent compute workload; do not touch it",
+      "OutsideUsedSpan exact requested/remaining bytes, indexed prefix admitted/refused, PlanRefused and UnprovedPiece counts compared with e4cf4fa",
+      "Count oversized indexed metadata eligible by exact live prefix, resident BLAS input plan empty or stale, proved input plan but capture refused, exact current source receipt, all positive builder/trace/readback evidence.",
+      "Count private BVH fixed-width index prefix bounded to complete live triangles (declared, proved, format, available_bytes); compare exact prior rejection counts; require landed BLAS/TLAS and positive actual GPU query readback."
+    ],
+    "proof": [
+      "actual GPU BLAS landed",
+      "GPU-resident TLAS landed",
+      "SSGI exact diffuse trace/query dispatched",
+      "positive known opaque hit count, separate optional short LARP_TITLE_BVH_QUERY_STATS=1 run not part of timing"
+    ],
+    "visual_targets": [
+      "bed glow",
+      "window sill bright spots",
+      "building brightness while turning",
+      "wet reflection",
+      "black ground"
+    ],
+    "rules": [
+      "preserve existing NoMesh configuration across groups",
+      "do not use DRED, GPU_TIMING or force original title BVH builder",
+      "stop a crashing or hanging group and retain logs",
+      "if no actual positive BVH proof, report unproved, not success",
+      "do not interrupt an existing test or user activity",
+      "Use one independent C warm-cache route (60s) and separate short diagnostic pass if playable; compare to existing baseline, note differing compute load.",
+      "If no positive landed BLAS, do not spend time repeating C, preserve reason counters/logs.",
+      "If a concurrent owner workload is present, disclose and do not stop or alter it.",
+      "Do not mark a GPU prefix or scene ready from CPU receipt alone; record exact GPU build landing and query outcome. Do not stop unrelated compute."
+    ]
+  },
+  "report_path": "workbuddy/results/vodka-v100-20261227-d31dcb8/REPORT.md"
+}

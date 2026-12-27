@@ -5,7 +5,7 @@
   "state": "ready",
   "prerequisites": {
     "no_other_gpu_test": true,
-    "previous_task_id": "vodka-v100-20261227-fb70c43",
+    "previous_task_id": "vodka-v100-20261227-d31dcb8",
     "previous_task_terminal": [
       "complete",
       "failed",
