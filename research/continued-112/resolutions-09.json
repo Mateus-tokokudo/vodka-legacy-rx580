@@ -1,0 +1,86 @@
+{
+  "resolutions": {
+    "AGENTS.md": {
+      "stage_entries": [
+        "100644 5b80ef08f8123080fe3b60398f28b0f30006e742 1\tAGENTS.md",
+        "100644 aa0dd6614cd6a61ecf2b01704773dbae0b482904 2\tAGENTS.md",
+        "100644 5035772ec04e013b23faa41e487c1646d29e8768 3\tAGENTS.md"
+      ],
+      "sha256": "46b27fa10f6ce9adb483fa1f3f91ebfdab9571c7dffc572ff1defa445bb7d7bc",
+      "reason": "Retain relevant project documentation on both source histories without executing its instructions."
+    },
+    "CHANGELOG.md": {
+      "stage_entries": [
+        "100644 66501120b1f0f5ff2976dcabc80de4046447e885 1\tCHANGELOG.md",
+        "100644 c0ba929c22de61d9b7b89844ebd6f36c8fca9712 2\tCHANGELOG.md",
+        "100644 dd1a82f293da9048e73183d12d0509a7a412e5bf 3\tCHANGELOG.md"
+      ],
+      "sha256": "eafe733bbeb093b9e8336cb00add338f4dfffe686d5b5a5d3472234fa071346c",
+      "reason": "Retain both upstream and Legacy changelogs, with an explicit non-release marker."
+    },
+    "README.md": {
+      "stage_entries": [
+        "100644 218cf4ef3e46489058a0a21c120331d3b1ccb57a 1\tREADME.md",
+        "100644 2ac1de3c4cb20f4e31c74cd0b159f4f222369499 2\tREADME.md",
+        "100644 f0e4fa10e3f11b198765f6ddd269f34991f854ad 3\tREADME.md"
+      ],
+      "sha256": "81bb7e0495970d3a96a13b529a1f7b98874b0157c827ab8b8ec925b11ad1b227",
+      "reason": "Clearly label independent unverified candidate; keep provenance, source attribution and the exact Legacy support/release paths."
+    },
+    "crates/larp-gpu/build.rs": {
+      "stage_entries": [
+        "100644 c9c89f07fa7d163bb4302b5e7ae79b99aed66662 1\tcrates/larp-gpu/build.rs",
+        "100644 1f16663adb77413ebaa9c1664dc4e69264ad4f06 2\tcrates/larp-gpu/build.rs",
+        "100644 7f8a7c9826986f4028e3fd030dd46fccfc682b0e 3\tcrates/larp-gpu/build.rs"
+      ],
+      "sha256": "0f116af1be2fadc16a1b10ccafaf8634de8cf7d59c3315db1420093784294c8a",
+      "reason": "Use coherent upstream checked SDK/patched passes and cache digest with all Legacy lowering/BVH/ambient sources; no network in build script."
+    },
+    "scripts/build-release.ps1": {
+      "stage_entries": [
+        "100644 f5bcf4255fffebf2cf20c9accbaa9cdba78b3051 1\tscripts/build-release.ps1",
+        "100644 0e62821da7cc635dee5c6afe8409484d2f2fe04e 2\tscripts/build-release.ps1",
+        "100644 a646f3a043157cc359ed020b71f092073b18ea88 3\tscripts/build-release.ps1"
+      ],
+      "sha256": "5966285ff6d345ccab0164f438fea68b669dfd75f84766d37ca3e388643601e3",
+      "reason": "Keep x86-64 CPU baseline, exact shader pack/BUILD-ID/release marker and safe packaging; build launcher after pack fingerprint, preserve optional benchmark, native only explicitly supplied."
+    },
+    "scripts/check.ps1": {
+      "stage_entries": [
+        "100644 dc208bab750e2c6a2994256929f875b320277530 1\tscripts/check.ps1",
+        "100644 d3e85cd3b2ba8b92ab774c133a31d64fd0b2588f 2\tscripts/check.ps1",
+        "100644 4f42b0c44526adadfa86af396e89d46821c895e6 3\tscripts/check.ps1"
+      ],
+      "sha256": "4303f2252d9d796876bd07c42f306b80c0d45a56e38bd9de3b90d82be2e8bc84",
+      "reason": "Retain isolated GPU batches, report all runtime failures, hosted WARP limitations and both stable cache and Legacy contract suites."
+    },
+    "scripts/lib/Proof.psm1": {
+      "stage_entries": [
+        "100644 9f808b0cdd1d0493c886455bcfbde80f65e888ce 1\tscripts/lib/Proof.psm1",
+        "100644 f4a7c8610342043463527c4e459d2eef104dbe6f 2\tscripts/lib/Proof.psm1",
+        "100644 2a6f266df698dc0546bd54e660abb11f542e212d 3\tscripts/lib/Proof.psm1"
+      ],
+      "sha256": "9992647f6392318113fb1d9d99e2050b01222881151f3b6ea5542d7ef94aeb1d",
+      "reason": "Use exact package guard rather than loose archive membership and preserve new filenames."
+    },
+    "scripts/tests/build-release.ps1": {
+      "stage_entries": [
+        "100644 3ac2a29a16c92e9b9fc390af11e88eceb9161a08 1\tscripts/tests/build-release.ps1",
+        "100644 188a801110bda14521852fb6de6abc0f5702e5df 2\tscripts/tests/build-release.ps1",
+        "100644 5f2066fd71a27e3cc7b4e459643758725b5725aa 3\tscripts/tests/build-release.ps1"
+      ],
+      "sha256": "73337cfa05356aaf45360451451bb0ce22e1053f7f5a678a5a420a8834aee9c1",
+      "reason": "Keep exact shader digest release fixture and prove bad runtime stops before the launcher is compiled; expected old-CPU remap flags."
+    },
+    "scripts/evidence/package_guard.py": {
+      "before_sha256": "f3deca3d7b1bac9d75d65d774b906e4c8eb569ddfef094ba7d477cea30510d47",
+      "sha256": "8e934415e5dbd086e319bf7d42f4fa73e2507ffcb3b674c65d60a0792e98c290",
+      "reason": "Keep exact matching runtime/launcher and allow only complete explicit optional Native/VIrage sets."
+    },
+    "scripts/evidence/test_package_guard.py": {
+      "before_sha256": "3c497ecf01e9039f706c5c3168241970cd767de5a61fad59b82ed396beafc486",
+      "sha256": "85002b667f196a3a6da2890d7b6b1a3ce3280d180f8e6d76d65408e858b4ee4b",
+      "reason": "Keep exact matching runtime/launcher and allow only complete explicit optional Native/VIrage sets."
+    }
+  }
+}

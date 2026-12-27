@@ -1,4 +1,4 @@
-name: Continued 1.1.2 exact migration audit
+name: Continued 1.1.2 exact migration and compile checks
 on:
   workflow_dispatch:
   push:
@@ -18,16 +18,77 @@ jobs:
           persist-credentials: false
       - name: Independently replay pinned source merge and reviewed resolutions
         run: python3 research/continued-112/prepare_migration.py --out continued-migration-source --ledger continued-migration-ledger.json
-      - name: Verify incomplete source is reported honestly
+      - name: Verify exact merged tree and export source-only bundle
         run: |
           python3 - <<'PY'
           import json
           x=json.load(open('continued-migration-ledger.json'))
-          assert x['remaining_conflict_paths']==len(x['remaining_paths'])==8
-          assert not x['production_ready'] and not x['build_attempted']
-          print('Exact partial merge audit, 72/80 conflicts resolved, 8 outstanding; no executable built.')
+          assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
+          assert x['resolved_conflict_paths']==80 and not x['production_ready']
+          assert x['merged_source_tree']=='22b0441b78b3d514a0902e0d1470a51567725d73'
           PY
+          git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - uses: actions/upload-artifact@v4
         with:
-          name: continued-112-source-audit-${{ github.sha }}
-          path: continued-migration-ledger.json
+          name: continued-112-source-${{ github.sha }}
+          path: |
+            continued-migration-ledger.json
+            continued-source.bundle
+  windows-runtime:
+    needs: source-audit
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: continued-112-source-${{ github.sha }}
+      - name: Reconstruct and verify source-only checkout
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          git clone --branch continued-ci-source continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '22b0441b78b3d514a0902e0d1470a51567725d73') { throw 'Source tree mismatch' }
+      - name: Fetch pinned FidelityFX dependency
+        working-directory: source
+        run: .\scripts\fetch-ffx.ps1
+      - name: Windows GPU runtime and typecheck all tests
+        working-directory: source
+        run: cargo check --locked --target x86_64-pc-windows-msvc -p larp-gpu -p larp-game --all-targets --features larp-gpu/diagnostics
+      - name: Windows core and shader compilation
+        if: always()
+        working-directory: source
+        run: cargo check --locked --target x86_64-pc-windows-msvc -p larp
+  launcher:
+    needs: source-audit
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: continued-112-source-${{ github.sha }}
+      - name: Reconstruct and verify source checkout
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          git clone --branch continued-ci-source continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '22b0441b78b3d514a0902e0d1470a51567725d73') { throw 'Source tree mismatch' }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@11.21.0
+      - name: Launcher UI and native checks
+        working-directory: source
+        run: .\scripts\check.ps1 -Scope Launcher
+      - name: Strict portable package fixture checks
+        if: always()
+        working-directory: source
+        run: python -B -m unittest discover -s linux/tests -p test_package.py
