@@ -24,7 +24,13 @@
       "raw_sha256": "fb29070aea1122b669ac914e86fc56f1438a0b47a857b141d50ec807e7a27e03",
       "gzip_sha256": "fdb3199945ef1cec46f9294580aa01d7bc10809d17c815b93e9cdc74992d39da",
       "result_tree": "05c24459fdbfb03025b80429006bd8fd20ef3b55"
+    },
+    {
+      "file": "stage14-vega-single-sanitize.patch.gz",
+      "raw_sha256": "56c19f44e5d10d640acadb9a9fef7fd00b7751f201ed37ad5e47185ad518d5e9",
+      "gzip_sha256": "25aa3d4d40397e58a7a76782809fe6c0f708c1cdfefc76ebe610af4b00a8ee60",
+      "result_tree": "32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a"
     }
   ],
-  "tree": "05c24459fdbfb03025b80429006bd8fd20ef3b55"
+  "tree": "32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a"
 }
