@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage66",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "vodka-v100-20261227-fdcc47a",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "0e8b3dee8b14d9239f297e9aa588a28704cd696d",
+    "source_tree": "0bac26443457e45f77e191ea8a90e15b44a3be72",
+    "artifact_id": 17945547911,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52032058192/artifacts/17945547911",
+    "artifact_sha256": "046a9a5b851decd5bfdf0bf3e9fb4aead95837bce0b0aad7a882180bfdb6a89b",
+    "status": "Full CI and exact signed DXIL native WARP writer passed; actual speed unverified"
+  },
+  "test": {
+    "goal": "Measure actual impact of one-predicate contiguous raw mesh export write coalescing vs Stage64 1548.35ms/frame and GPU1371.3ms; only 1 timed same-route run.",
+    "resolution": "1920x1080",
+    "upscaler": "same existing tested LMB profile, FG off",
+    "route": "same Stage64 world scene, separate copy/cache",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "LMB66 coalesced export"
+    ],
+    "env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1"
+    },
+    "metrics": [
+      "FPS and median/P99 frame interval",
+      "GPU ms/CPU prep",
+      "draws",
+      "VRAM",
+      "world entry",
+      "error and corner refusal counts"
+    ],
+    "rules": [
+      "Use exact candidate and matching launcher/shaders; same route and scratch flag, compare against Stage64 (0.646 FPS), not a new baseline run.",
+      "If Stage65 cannot enter world, preserve report and avoid a blind retry; only test Stage66 if Stage65 world or failure specifically unrelated to LMB runtime.",
+      "No other GPU test; do not stop user compute, no Codex, no release or main/tag changes.",
+      "Do not enable metrics for timing; no repeated 720p or timing matrices; report actual limitations."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage66/REPORT.md"
+}
