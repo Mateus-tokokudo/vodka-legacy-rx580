@@ -99,3 +99,15 @@ settings, benchmark and localization suites passed 135/135 after fixing
 the exact merged description key in Vietnamese. Linux packaging unit
 tests passed 17/17. These are frontend and package-fixture tests, not a
 runtime build or V100 gameplay result.
+
+## Stage 08: frame-generation and temporal history
+Eleven further conflict paths resolved (72 of 80, 8 outstanding).
+The new FSR 3.1 shader-mask and SDK patch protocol is taken as one
+coherent unit. Its distortion marks are only supplied when both required
+passes were actually swapped. Legacy DittoSR/MVFG, HUD-less data, strict
+actual-submission epochs, native TAAU input receipts, deferred lifetimes,
+and explicit resets are preserved. Camera cuts can add resets, never
+discard a valid reset receipt. FSR keeps per-library contexts, validated
+resources, history and failed-dispatch handling. The remaining build
+scripts must compile and test this implementation before any claim of
+working frame generation or gameplay.

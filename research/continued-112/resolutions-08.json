@@ -1,0 +1,95 @@
+{
+  "resolutions": {
+    "crates/larp-gpu/src/fgcar/mask.hlsl": {
+      "stage_entries": [
+        "100644 5af8bdd7478f5ad76881e5cfca46c3fb907dd15c 2\tcrates/larp-gpu/src/fgcar/mask.hlsl",
+        "100644 8260a6e46ce4008ac0e2ae6e7829009e429a622a 3\tcrates/larp-gpu/src/fgcar/mask.hlsl"
+      ],
+      "sha256": "db17ba0d812b1da613ff22686e730847af28c5b058624a5c9a3fa4eca28569ef",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "crates/larp-gpu/src/fgcar/mask.rs": {
+      "stage_entries": [
+        "100644 3d241e7eec36886865361eb393d63f65e5e54858 2\tcrates/larp-gpu/src/fgcar/mask.rs",
+        "100644 4b4390858f9d31bc0d01bcf92bd7647ec4aec834 3\tcrates/larp-gpu/src/fgcar/mask.rs"
+      ],
+      "sha256": "ff7acf72dbb6acd344ba81861dafbb5b55b82443454fc3869724d2a12a47c8f4",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "crates/larp-gpu/src/fgcar/mod.rs": {
+      "stage_entries": [
+        "100644 021f6c4a04995690976ab0bfbc099bc18ee0bf23 2\tcrates/larp-gpu/src/fgcar/mod.rs",
+        "100644 1fb9b27e68fbca2edf1927eca67f0a76f620e457 3\tcrates/larp-gpu/src/fgcar/mod.rs"
+      ],
+      "sha256": "1955bdc511dd6fb0f6bd43e40b0b39c84d9aa86950d995e67cace62f48562583",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "crates/larp-gpu/src/fgcar/swap.rs": {
+      "stage_entries": [
+        "100644 cd76e83047f832cddf38e3c48b372b568d495eb6 2\tcrates/larp-gpu/src/fgcar/swap.rs",
+        "100644 133f8ba3f5038fd193a3f4f09ef9bd4b229c3199 3\tcrates/larp-gpu/src/fgcar/swap.rs"
+      ],
+      "sha256": "909c47e7c5dfd7bec591d6d1df6e8fa522d89c314764f6348b6797c44f17d26f",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "crates/larp-gpu/src/fsr.rs": {
+      "stage_entries": [
+        "100644 5e5ed0d8e328c75c35fe5a6947491607d8c4e455 1\tcrates/larp-gpu/src/fsr.rs",
+        "100644 c7bbacfe0af969a3e6c208b5ca5f92eae4347240 2\tcrates/larp-gpu/src/fsr.rs",
+        "100644 10c60b4b88f2b74df80e753d178943311d0a4ad0 3\tcrates/larp-gpu/src/fsr.rs"
+      ],
+      "sha256": "5410209480f39d7e1b3eca88c3d12c05e2a545d02b3bbbf697eede2ed64c68c4",
+      "reason": "Keep exact per-library FSR runtime/history, dispatch validation and DittoSR; carry explicit reset until successful recording."
+    },
+    "crates/larp-gpu/src/fsrfg.rs": {
+      "stage_entries": [
+        "100644 e281835014ce3a5f9a1e63b0ac1e1c9eadf438a8 1\tcrates/larp-gpu/src/fsrfg.rs",
+        "100644 edc9ef731bf226e560864e5972b44a3483654f4a 2\tcrates/larp-gpu/src/fsrfg.rs",
+        "100644 a83526cf59c9e94240f521fb94d3237439655f0f 3\tcrates/larp-gpu/src/fsrfg.rs"
+      ],
+      "sha256": "080d82ac1596b02af7db37ac1d8a28301b98a635e6d6f3d1649f81a2f7f9d128",
+      "reason": "Use new AMD-only coherent car pass hook with full Legacy backend selection, validated frame extents and HUD-less input. Never substitute AMD passes in DittoSR."
+    },
+    "crates/larp-gpu/src/dlssfg.rs": {
+      "stage_entries": [
+        "100644 541e2f901c484208c2830653a3eabb47cc84a166 1\tcrates/larp-gpu/src/dlssfg.rs",
+        "100644 967f15a626fef55e83a781a65faccf03444386c4 2\tcrates/larp-gpu/src/dlssfg.rs",
+        "100644 8aa980f2b7450812f8e2b896d336f9ba26d02661 3\tcrates/larp-gpu/src/dlssfg.rs"
+      ],
+      "sha256": "7f8c063e82a3a5048c9bbeaa8c0704ef2161347f11084a3d3bdb5fc4a914ab52",
+      "reason": "Keep epoch-stamped actual submitted inputs, reset propagation, native TAAU, MVFG and Ditto dispatch/retirement; retain upstream bounded copies, sanitizers and dual-pass car-mask protocol, do not suppress real history resets."
+    },
+    "patches/README.md": {
+      "stage_entries": [
+        "100644 7809ec0b95c46bff4f00d95df4db9285c2768297 2\tpatches/README.md",
+        "100644 ee004f30041414972e000d97650ff4e648c86c9b 3\tpatches/README.md"
+      ],
+      "sha256": "aafdb0348bc0dbe1262cb66950e547a6b52d2b07aa4899a857641d7f6c7bfe04",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "patches/fsr3-car-disocclusion.patch": {
+      "stage_entries": [
+        "100644 72e53dcc03328cc2262f7a198419270938dd65c7 2\tpatches/fsr3-car-disocclusion.patch",
+        "100644 ea818fe122b608cfb13f37af61d7e07df8c5221c 3\tpatches/fsr3-car-disocclusion.patch"
+      ],
+      "sha256": "ff983f30537765e38efef16ee37be02b3ead490a804bd41fcbbd64a24bf6031f",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "patches/fsr3-car-shadow.patch": {
+      "stage_entries": [
+        "100644 186b4be483afc442c85e726dac4d82364ee08ad8 2\tpatches/fsr3-car-shadow.patch",
+        "100644 b1c59a91c476f45d8312f4282c895f94f19b534b 3\tpatches/fsr3-car-shadow.patch"
+      ],
+      "sha256": "ed056a6b2ea682338b318b330b3ad38724abb016b6dfc74079b7e9b08ea421f6",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    },
+    "patches/fsr3-edge-fade.patch": {
+      "stage_entries": [
+        "100644 6e32bb578c2bd485a635e0a56967236ecf6e0d42 2\tpatches/fsr3-edge-fade.patch",
+        "100644 1edd49adee1aacad3351941372060ec964223263 3\tpatches/fsr3-edge-fade.patch"
+      ],
+      "sha256": "b637bad6e8fc318628d146e3f2fe7ee6ab840cb8190d40649e1c7647024bfd63",
+      "reason": "Use the complete Continued FSR3 car/edge mask and pass patch protocol, which requires both compatible passes before marking a mask."
+    }
+  }
+}

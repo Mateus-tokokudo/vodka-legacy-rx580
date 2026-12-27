@@ -1,0 +1,8 @@
+AGENTS.md
+CHANGELOG.md
+README.md
+crates/larp-gpu/build.rs
+scripts/build-release.ps1
+scripts/check.ps1
+scripts/lib/Proof.psm1
+scripts/tests/build-release.ps1
