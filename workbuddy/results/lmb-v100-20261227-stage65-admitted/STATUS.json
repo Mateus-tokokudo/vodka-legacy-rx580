@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage65-admitted",
+  "task_id": "lmb-v100-20261227-stage65-admitted",
+  "kind": "lmb_v100_benchmark",
+  "status": "running",
+  "timestamp": "2026-12-27T01:19:41Z",
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "2201a06795a56539440742596cdbd91b4156603f",
+    "source_tree": "d4f845a339d53a0607b02f9d5c09f75dfb415b35",
+    "artifact_id": 17940479962,
+    "artifact_sha256": "725fa5892e76a286c14ffbb52056ec7b30b591976d8bbf1b76745045efe8230d",
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52022461532/artifacts/17940479962"
+  },
+  "tester": "WorkBuddy local V100 tester (owner-authorized, DESKTOP-07RSBUG)",
+  "task_path": "workbuddy/tasks/lmb-v100-20261227-stage65-admitted.json"
+}
