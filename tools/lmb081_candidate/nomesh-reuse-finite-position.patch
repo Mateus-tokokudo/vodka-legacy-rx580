@@ -1,0 +1,144 @@
+diff --git a/crates/larp-shader/src/emit/mesh_raster_tests.rs b/crates/larp-shader/src/emit/mesh_raster_tests.rs
+index 8b3c854..5425809 100644
+--- a/crates/larp-shader/src/emit/mesh_raster_tests.rs
++++ b/crates/larp-shader/src/emit/mesh_raster_tests.rs
+@@ -29,6 +29,10 @@ fn shaders(emu: &MeshEmu) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+ }
+ 
+ fn shaders_with_group_tiles(emu: &MeshEmu, tile_groups: bool) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
++    shaders_with_position_poison(emu, tile_groups, None)
++}
++
++fn shaders_with_position_poison(emu: &MeshEmu, tile_groups: bool, poison: Option<(u32,u32)>) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+     let mut cs = Shader::new(false);
+     let mut scratch = MeshScratch::new(&mut cs, emu).unwrap();
+     let group = scratch.title_group(&mut cs);
+@@ -65,6 +69,12 @@ fn shaders_with_group_tiles(emu: &MeshEmu, tile_groups: bool) -> (Vec<u8>, Vec<u
+         let v = cs.m.select(block, l1, hi, mid);
+         cs.m.select(block, l0, lo, v)
+     } else { x };
++    let x = if let Some((corner,bits)) = poison {
++        let corner = cs.m.i32(corner);
++        let bad_lane = cs.m.cmp(block, pred::EQ, lane, corner);
++        let bits = cs.m.i32(bits);
++        cs.m.select(block, bad_lane, bits, x)
++    } else { x };
+     let y = cs.m.select(block, l2, hi, lo);
+     let block = scratch.write_bits(&mut cs, block, false, 0, &[x,y,z,w], None).unwrap();
+     let block=if emu.vertex_dwords==5 {
+@@ -136,6 +146,37 @@ fn direct_mesh_compute_to_raster_two_chunks() {
+     }
+ }
+ 
++/// A poisoned position at ANY corner must cull the entire triangle even
++/// when the current SV_VertexID names a different, finite corner. The
++/// normal two-chunk fixture above also verifies true position selection
++/// with three distinct positions, not an all-corners-identical shortcut.
++#[test]
++fn nomesh_position_guard_reuse_culls_every_nonfinite_corner() {
++    let emu = layout();
++    let chunks: Vec<_> = MeshDirectChunks::new(&emu, 42, 2, u64::from(emu.group_bytes()))
++        .unwrap().collect();
++    assert_eq!(chunks.len(), 2);
++    for (corner,bits) in [(0,0x7fc00000), (1,0x7f800000), (2,0xff800000)] {
++        let (cs,vs,ps) = shaders_with_position_poison(&emu, false, Some((corner,bits)));
++        assert!(!cs.is_empty() && !vs.is_empty() && !ps.is_empty());
++        #[cfg(windows)]
++        {
++            use super::validator::Validator;
++            match Validator::load(Validator::default_path().as_deref()) {
++                Ok(mut v) => {
++                    let (mut cs,mut vs,mut ps)=(cs,vs,ps);
++                    for shader in [&mut cs,&mut vs,&mut ps] {
++                        v.validate(shader).expect("finite guard DXIL validation");
++                    }
++                    warp_render(&cs,&vs,None,&ps,&chunks,false,RasterDraw::DirectCulled);
++                }
++                Err(error) if std::env::var_os("LMB_REQUIRE_DXIL_VALIDATOR").is_some() => panic!("{error}"),
++                Err(_) => {},
++            }
++        }
++    }
++}
++
+ /// Actual native scratch/raster proof for growing direct slice capacity:
+ /// both independent one-group dispatches and one larger two-group
+ /// dispatch must produce the same two independently identifiable triangles.
+@@ -297,7 +338,7 @@ fn ordinary_triangle_geometry_emits_true_packed_corners_and_weights() {
+ 
+ #[cfg(windows)]
+ #[derive(Clone, Copy)]
+-enum RasterDraw { Direct, DirectGrouped, Indirect { indexed: bool } }
++enum RasterDraw { Direct, DirectGrouped, DirectCulled, Indirect { indexed: bool } }
+ 
+ #[cfg(windows)]
+ fn warp_render(cs: &[u8], vs: &[u8], gs:Option<&[u8]>, ps: &[u8], chunks: &[super::MeshDirectChunk], bary:bool, draw:RasterDraw) {
+@@ -495,7 +536,9 @@ fn warp_render(cs: &[u8], vs: &[u8], gs:Option<&[u8]>, ps: &[u8], chunks: &[supe
+         let mut ptr = std::ptr::null_mut();
+         readback.Map(0,None,Some(&mut ptr)).unwrap();
+         let pixels = std::slice::from_raw_parts(ptr.cast::<[u32;4]>(),(W*H) as usize);
+-        if bary {
++        if matches!(draw,RasterDraw::DirectCulled) {
++            assert!(pixels.iter().all(|p| *p == [0;4]), "nonfinite triangle must not rasterize");
++        } else if bary {
+             // At (4.5,8.5) in an 8x16 viewport, NDC is (0.125,-0.0625).
+             // Triangle corners are (-.8,-.8),(.8,-.8),(0,.8), with w=1.
+             // Their one-hot weights must interpolate accordingly, not all
+diff --git a/crates/larp-shader/src/emit/mesh_unpack.rs b/crates/larp-shader/src/emit/mesh_unpack.rs
+index 719b114..9e742c0 100644
+--- a/crates/larp-shader/src/emit/mesh_unpack.rs
++++ b/crates/larp-shader/src/emit/mesh_unpack.rs
+@@ -5,7 +5,7 @@
+ //! or ambiguous linkage are rejected, not guessed.
+ 
+ use std::collections::BTreeMap;
+-use super::bitcode::{Attr, Bin, Term, pred};
++use super::bitcode::{Attr, Bin, Cast, Term, pred};
+ use super::container::SigElement;
+ use super::mesh_layout::{MeshEmu, MeshOutput, packed_invalid_mask};
+ 
+@@ -329,13 +329,22 @@ fn emit(emu: &MeshEmu, outputs: &[Output]) -> Vec<u8> {
+     let all = s.m.i8(15);
+     let exponent = s.m.i32(0x7f80_0000);
+     let mut bad = None;
+-    for &i in &indices {
++    // Reuse the exact bits already loaded by the all-corner finite guard
++    // for SV_Position. Select as each vector is loaded so previous corner
++    // vectors need not remain live across the whole guard.
++    let mut selected_position = [zero; 4];
++    for (k, &i) in indices.iter().enumerate() {
++        let kth = s.m.i32(k as u32);
++        let is_corner = s.m.cmp(guard, pred::EQ, corner, kth);
+         let rel = s.m.bin(guard, Bin::Mul, i, stride);
+         let at = s.m.bin(guard, Bin::Add, base, rel);
+         let at = s.m.bin(guard, Bin::Add, at, displacement);
+         let value = s.op(guard, "rawBufferLoad.i32", Attr::ReadOnly, ret, 139, &[buf, at, undef, all, k4]);
+         for channel in 0..4 {
+             let bits = s.m.extract(guard, value, channel);
++            selected_position[channel as usize] = if k == 0 { bits } else {
++                s.m.select(guard, is_corner, bits, selected_position[channel as usize])
++            };
+             let exp = s.m.bin(guard, Bin::And, bits, exponent);
+             let invalid = s.m.cmp(guard, pred::EQ, exp, exponent);
+             bad = Some(match bad { Some(prev) => s.m.bin(guard, Bin::Or, prev, invalid), None => invalid });
+@@ -379,6 +388,20 @@ fn emit(emu: &MeshEmu, outputs: &[Output]) -> Vec<u8> {
+         }
+     }
+     for (id, output) in outputs.iter().enumerate() {
++        // Only the full, verified vertex position can reuse the guard.
++        // Other attributes, including system outputs, retain exact loads.
++        if output.sig.kind == 3 && output.sig.comp == 9 && output.sig.cols == 4
++            && matches!(output.source, Source::Vertex(word)
++                if emu.vertex_offset_bytes() + word * 4 == pos_offset) {
++            let id = s.m.i32(id as u32);
++            for (col, bits) in selected_position.into_iter().enumerate() {
++                let value = s.m.cast(draw, Cast::Bitcast, bits, s.t.f32);
++                let col = s.m.i8(col as u8);
++                s.op(draw, "storeOutput.f32", Attr::NoUnwind, s.t.void, 5,
++                    &[id, zero, col, value]);
++            }
++            continue;
++        }
+         if matches!(output.source,Source::Weights) {
+             let id=s.m.i32(id as u32);
+             for col in 0..output.sig.cols {

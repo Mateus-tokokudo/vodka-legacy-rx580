@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "abc5b4096fb75f4c2d71d7d9f1cd0c6188a4a06d",
+  "source_tree": "422bdb1107413aab657ecb427dc0f47d5b24f4be",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -434,6 +434,11 @@
       "name": "nomesh-flat-title-corner-sharing.patch",
       "sha256": "c7cac50af313b03a32a4cc32037072b69298aebc608f4816c9913bdeae47fb35",
       "source_tree": "abc5b4096fb75f4c2d71d7d9f1cd0c6188a4a06d"
+    },
+    {
+      "name": "nomesh-reuse-finite-position.patch",
+      "sha256": "0859791c18764d36352c71321079c50e749b181d1f86324e20758b099b236bd9",
+      "source_tree": "422bdb1107413aab657ecb427dc0f47d5b24f4be"
     }
   ]
 }
