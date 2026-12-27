@@ -36,7 +36,13 @@
       "raw_sha256": "38ac1b686441c98b54a664aa88a593e9f19994554fd5c8e72cc78f7598488197",
       "gzip_sha256": "6ea3e20e95fb79e56340ce61cf19830b08d61210676151617e2c40964da50f38",
       "result_tree": "915491f5011dcc2a808cccebc493f9dbe951033c"
+    },
+    {
+      "file": "stage14-reentry.patch.gz",
+      "raw_sha256": "859c5c748a1dc4c52f6bd752814086efc283298f24d4b16d86c1ad2d72cc6a98",
+      "gzip_sha256": "0c2e2710dfe1c9b4a4fc47a119d516eebc29fd62f67dc7d71c35ee213e789d55",
+      "result_tree": "cf38dcf36c9e63d88714d8f61194ea227fb2927d"
     }
   ],
-  "tree": "915491f5011dcc2a808cccebc493f9dbe951033c"
+  "tree": "cf38dcf36c9e63d88714d8f61194ea227fb2927d"
 }
