@@ -26,7 +26,7 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a'
+          assert x['merged_source_tree']=='915491f5011dcc2a808cccebc493f9dbe951033c'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - name: Fetch hash-pinned SDK once on the verified source
@@ -58,7 +58,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '915491f5011dcc2a808cccebc493f9dbe951033c') { throw 'Source tree mismatch' }
       - name: Restore checked FidelityFX stock
         working-directory: source
         run: |
@@ -71,12 +71,30 @@ jobs:
       - name: Validate non-RT lighting, vendor policy and NoMesh regressions
         working-directory: source
         run: |
-          foreach ($test in @('only_vendor_module_selects_host_policy','distant_shadow_miss_policy_and_prunes_only_unbound_walk_roots','vbuffer_miss_is_independent_and_opt_in','community_water_modes_are_independent_strict_and_opt_in','lut358_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','lut358_disabled_bundled_replacement_does_not_change_warm_identity','ambient::tests::the_passes_compile','history_camera_words_reject_bad_views_and_keep_frame_tags','clear_air_cap_bounds_dark_interiors','mesh_flush_reason_is_exclusive_and_preserves_original_trigger','mesh_arena_budget_retries_actual_smaller_ring','lighting_needs_setup_failure_or_unanswered_work','unbuilt_rt_guard_defaults_to_radeon_and_no_inline_rt','verified_ambient_depth_contract_and_odd_half_geometry','output_views_match_native_ambient_shader_types','helper_compute_texture_sanitizer_is_idempotent')) {
+          foreach ($test in @('only_vendor_module_selects_host_policy','distant_shadow_miss_policy_and_prunes_only_unbound_walk_roots','vbuffer_miss_is_independent_and_opt_in','community_water_modes_are_independent_strict_and_opt_in','lut358_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','lut358_disabled_bundled_replacement_does_not_change_warm_identity','ambient::tests::the_passes_compile','history_camera_words_reject_bad_views_and_keep_frame_tags','clear_air_cap_bounds_dark_interiors','mesh_flush_reason_is_exclusive_and_preserves_original_trigger','mesh_arena_budget_retries_actual_smaller_ring','lighting_needs_setup_failure_or_unanswered_work','unbuilt_rt_guard_defaults_to_radeon_and_no_inline_rt','verified_ambient_depth_contract_and_odd_half_geometry','output_views_match_native_ambient_shader_types','helper_compute_texture_sanitizer_is_idempotent','reflection_confidence_requires_exact_layer_and_camera_receipt')) {
             $log = ($test -replace ':','_') + '.log'
             cargo test --locked -p larp-gpu --lib --features diagnostics $test -- --nocapture 2>&1 | Tee-Object $log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path $log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw "missing test: $test" }
           }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: audit-harness
+          sparse-checkout: research/continued-112/reflection-camera-warp.cpp
+          sparse-checkout-cone-mode: false
+      - name: WARP readback of exact verified reflection confidence shader
+        run: |
+          python -c "from pathlib import Path; s=Path('source/crates/larp-gpu/src/ambient.rs').read_text(encoding='utf-8'); Path('reflection-source.hlsl').write_text(s.split('const SOURCE: &str = r#'+chr(34),1)[1].split(chr(34)+'#;',1)[0],encoding='utf-8')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC unavailable' }
+          $command = 'call "{0}\Common7\Tools\VsDevCmd.bat" -arch=x64 && cl /nologo /O2 /std:c++17 /EHsc /W4 audit-harness\research\continued-112\reflection-camera-warp.cpp /Fe:reflection-camera-warp.exe /link d3d12.lib dxgi.lib d3dcompiler.lib' -f $vs
+          cmd /d /c $command
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\reflection-camera-warp.exe reflection-source.hlsl 2>&1 | Tee-Object reflection-camera-warp.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path reflection-camera-warp.log -SimpleMatch '3456 channel reads')) { throw 'Missing real readback receipt' }
       - name: Windows core and shader compilation
         if: always()
         working-directory: source
@@ -110,7 +128,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '915491f5011dcc2a808cccebc493f9dbe951033c') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -135,7 +153,7 @@ jobs:
       - name: Exact standalone source checkout
         run: |
           git clone --branch continued-ci-source continued-source.bundle source
-          test "$(git -C source rev-parse 'HEAD^{tree}')" = '32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = '915491f5011dcc2a808cccebc493f9dbe951033c'
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal
       - name: Portable core, formats, game, pipeline and shader tests
@@ -159,7 +177,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '915491f5011dcc2a808cccebc493f9dbe951033c') { throw 'Source tree mismatch' }
           New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
           tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

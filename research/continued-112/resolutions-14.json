@@ -30,7 +30,13 @@
       "raw_sha256": "56c19f44e5d10d640acadb9a9fef7fd00b7751f201ed37ad5e47185ad518d5e9",
       "gzip_sha256": "25aa3d4d40397e58a7a76782809fe6c0f708c1cdfefc76ebe610af4b00a8ee60",
       "result_tree": "32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a"
+    },
+    {
+      "file": "stage14-reflect-camera.patch.gz",
+      "raw_sha256": "38ac1b686441c98b54a664aa88a593e9f19994554fd5c8e72cc78f7598488197",
+      "gzip_sha256": "6ea3e20e95fb79e56340ce61cf19830b08d61210676151617e2c40964da50f38",
+      "result_tree": "915491f5011dcc2a808cccebc493f9dbe951033c"
     }
   ],
-  "tree": "32eabb7f65118fe0c1bd9e063fca2cd8355c5b2a"
+  "tree": "915491f5011dcc2a808cccebc493f9dbe951033c"
 }
