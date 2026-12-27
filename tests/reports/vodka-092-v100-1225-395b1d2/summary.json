@@ -1,0 +1,1403 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261227-395b1d2",
+  "kind": "vodka_v100_benchmark",
+  "task_queue_commit": "593e0d08b0ece63f4e4077047ad5f090686aa7f9",
+  "claim_commit": "f8f50eff697c538458a80061589e6c7f32f3c3ab",
+  "candidate": {
+    "branch": "vodka-dev",
+    "wrapper_commit": "395b1d28319245944be343e776ce873b27b17581",
+    "source_tree": "1c68d25c8a00c17a66b68c01b5f1c4fa93cd0e9d",
+    "artifact_id": 17955299219,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52057420220/artifacts/17955299219",
+    "run_id": 52057420220,
+    "artifact_sha256_task": "eb4026d8013bf28aa00c80524299c073d32e45d3ddd201161fdb7a94fc2769ce",
+    "artifact_archive_retained": false,
+    "zip_name": "vodka-win64.zip",
+    "zip_bytes": 59993931,
+    "zip_sha256": "fc1335d6a1b866d897302ca80137dfc2f32d4d9d69c48d9f92e021486bb139f3",
+    "shader_replace_files": 342,
+    "source_commit": "e8dfb251cb6ccf02bbfdae739cad57f542b59c7c",
+    "upstream_commit": "330ec3044bb28214297d22537148ecd81efd78fd",
+    "base_source_tree": "af3624ddb9559623e741c2d1e8fb37b852901709",
+    "composite_tree": "c2771b415c2caa37f93eb91fd61f1e9cae3211e6",
+    "hardware_test_base": "137ec8b4817d889f55e8ad861678bf54e6a563c1",
+    "hardware_test_wrapper": "d31dcb84ce1cc5e8213d9c4d16a714a9694e1faf",
+    "maintenance_stage": "isolated-feng-shui-337",
+    "production_ready": false,
+    "candidate": true,
+    "compact_experiment": false,
+    "shader_cache_identity": "source-only",
+    "post_patches_count": 159,
+    "build_id": "e8dfb251cb6c-20261227044655",
+    "vodka_exe_bytes": 40280064,
+    "vodka_exe_sha256": "03f5d55dd8e30603f4c386a3530024158a1dce5a96302bf6b838bcc4eb28902e",
+    "launcher_bytes": 21387776,
+    "launcher_sha256": "bcb30dcb6ef3196a1b9bbae94f831dc3b28a96e71c028d141f05ecd8c7780d30"
+  },
+  "baseline": {
+    "task": "vodka-v100-20261227-e4cf4fa",
+    "results_path": "workbuddy/results/vodka-v100-20261227-e4cf4fa/",
+    "E_r1_fps": 20.09,
+    "E_r1_1pct_low": 19.02,
+    "E_r1_p50_ms": 49.77,
+    "E_r1_p99_ms": 52.01,
+    "E_r1_max_ms": 53.78,
+    "E_blas_join_readback_hits": "0/0/0/0",
+    "note": "A/B not rerun; e4cf4fa C reused as baseline; concurrent third-party GPU compute present in both E and F runs, exact intensity not controlled."
+  },
+  "host": {
+    "gpu": "NVIDIA Tesla V100-SXM2-16GB (LARP_ADAPTER=V100, no native mesh shaders)",
+    "resolution": "1920x1080",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "display_mode": "borderless",
+    "window_grab": "1707x960",
+    "language": "zh-CN",
+    "log": "info",
+    "bench_cpu_columns": true,
+    "dred": false,
+    "gpu_timing": false,
+    "concurrent_third_party_gpu_compute": "present throughout, redacted, untouched"
+  },
+  "runs": {
+    "F-w0": {
+      "group": "F",
+      "tag": "w0",
+      "label": "candidate 395b1d2 C live-input GPU BVH (BUILD-ID e8dfb251cb6c-20261227044655)",
+      "build_id": "e8dfb251cb6c-20261227044655",
+      "role": "cold-cache consistency short run (30+20 s; long cold start 504.8 s with 66.3 s pre-world freeze)",
+      "warmup_s": 30,
+      "measure_s": 20,
+      "extras": null,
+      "enters": 109,
+      "returncode": 0,
+      "launch_time": null,
+      "title_seconds": 4.0,
+      "world_seconds": 504.8,
+      "world_elapsed_us": 501619959,
+      "close_seconds": 4.1,
+      "total_seconds": 559.1,
+      "window_seconds": 19.93,
+      "frames": 368,
+      "fps_inverse_mean": 18.42,
+      "fps_count_over_span": 18.47,
+      "fps_1pct_low": 16.84,
+      "slowest_1pct_n": 3,
+      "slowest_1pct_mean_ms": 59.39,
+      "median_ms": 54.31,
+      "min_ms": 50.0,
+      "p95_ms": 56.79,
+      "p99_ms": 58.61,
+      "max_ms": 59.87,
+      "frames_ge_50ms": 368,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "vram_local_mib": {
+        "min": 6378.7,
+        "median": 6390.1,
+        "max": 6398.1
+      },
+      "presents": {
+        "native_present_ok_total": [
+          24396,
+          24763
+        ],
+        "generated_present_ok_total": [
+          0,
+          0
+        ],
+        "present_nonzero_total": [
+          0,
+          0
+        ],
+        "native_fps": 18.42,
+        "generated_fps": 0.0,
+        "effective_fps": 18.42,
+        "multiplier": 1.0
+      },
+      "bench_columns_median_ms_per_s": {
+        "submission_prepare_us": 2.5,
+        "submission_pre_prepare_us": 0.28,
+        "submission_wait_us": 0.0,
+        "present_call_us": 0.44,
+        "framegen_call_us": 0.0,
+        "thin_wait_us": 6.98,
+        "reflex_wait_us": 42.6,
+        "pacer_wait_us": 0.0,
+        "heapfeed_us": 0.06,
+        "pso_wait_us": 0.0
+      },
+      "mesh_prep_window": {
+        "mesh_lines": 4,
+        "mesh": {
+          "direct": {
+            "n": 4,
+            "median": 5225.0,
+            "mean": 5212.5,
+            "max": 5269.0
+          },
+          "indirect": {
+            "n": 4,
+            "median": 22973.5,
+            "mean": 22935.0,
+            "max": 22998.0
+          },
+          "fast_direct": {
+            "n": 4,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "fast_indirect": {
+            "n": 4,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_skipped": {
+            "n": 4,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_root_elided": {
+            "n": 4,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "direct_groups": {
+            "n": 4,
+            "median": 29314.0,
+            "mean": 29302.0,
+            "max": 29419.0
+          },
+          "flushes": {
+            "n": 4,
+            "median": 1309.5,
+            "mean": 1316.25,
+            "max": 1361.0
+          },
+          "direct_Mverts": {
+            "n": 4,
+            "median": 11.26,
+            "mean": 11.25,
+            "max": 11.3
+          },
+          "hwm_seen": {
+            "n": 4,
+            "median": 363.0,
+            "mean": 361.75,
+            "max": 365.0
+          },
+          "extra_root_elided": {
+            "n": 4,
+            "median": 37958.0,
+            "mean": 37938.0,
+            "max": 38070.0
+          }
+        },
+        "grouped": {
+          "n": 0
+        },
+        "mixed": {
+          "n": 4,
+          "dispatches_per_frame": {
+            "median": 4939.632,
+            "mean": 4944.237,
+            "max": 4973.263
+          },
+          "saved_dispatches_per_frame": {
+            "median": 17544.868,
+            "mean": 17518.461,
+            "max": 17580.526
+          }
+        }
+      },
+      "hitch_window_count": 1,
+      "card_window_lines": 0,
+      "evidence": {
+        "gpu_blas_landed": 0,
+        "tlas_snapshot_landed": 0,
+        "tlas_copy_recorded": 0,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 19,
+        "input_refused": 15,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 0,
+        "diffuse_receipts": 5,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 247,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 3,
+        "freeze": 4,
+        "unhandled": 0,
+        "panic": 0
+      },
+      "extra_counters": {
+        "exact_input_gpu_build_recorded": 0,
+        "exact_input_lines": [],
+        "blas_landed_triangles": [],
+        "tlas_snapshot_lines": 0,
+        "tlas_snapshot_max_total": 0,
+        "tlas_copy_lines": 0,
+        "tlas_copy_max_total": 0,
+        "opaque_snapshot_lines": [],
+        "receipts_total": 19,
+        "receipts_by_exception": {
+          "UnprovedPiece": 10,
+          "PlanRefused": 9
+        },
+        "input_refused_total": 15,
+        "input_refused_top_true": 8,
+        "input_refused_top_false": 7,
+        "input_refused_max_count": 1024,
+        "outside_used_span_lines": 10,
+        "outside_used_span_samples": [
+          {
+            "requested_bytes": 6904,
+            "remaining_bytes": 6688,
+            "count": 1
+          },
+          {
+            "requested_bytes": 6904,
+            "remaining_bytes": 6688,
+            "count": 2
+          },
+          {
+            "requested_bytes": 400,
+            "remaining_bytes": 208,
+            "count": 3
+          },
+          {
+            "requested_bytes": 9172,
+            "remaining_bytes": 9168,
+            "count": 4
+          },
+          {
+            "requested_bytes": 3752,
+            "remaining_bytes": 3568,
+            "count": 5
+          },
+          {
+            "requested_bytes": 2684,
+            "remaining_bytes": 2576,
+            "count": 6
+          },
+          {
+            "requested_bytes": 2684,
+            "remaining_bytes": 2576,
+            "count": 7
+          },
+          {
+            "requested_bytes": 344,
+            "remaining_bytes": 128,
+            "count": 8
+          },
+          {
+            "requested_bytes": 14618,
+            "remaining_bytes": 14384,
+            "count": 16
+          },
+          {
+            "requested_bytes": 4772,
+            "remaining_bytes": 4624,
+            "count": 32
+          }
+        ],
+        "resident_plan_stale_lines": 9,
+        "resident_plan_stale_proved_gt0": 0,
+        "resident_plan_stale_samples": [
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 506256,
+            "count": 1
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 523600,
+            "count": 2
+          },
+          {
+            "selected": 2,
+            "proved": 0,
+            "remaining_bytes": 490980,
+            "count": 3
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 516924,
+            "count": 4
+          }
+        ],
+        "prefix_bounded_lines": 0,
+        "prefix_vertex_bounded_lines": 0,
+        "oversized_metadata_eligible_lines": 0,
+        "prefix_admitted_lines": 0,
+        "selection_events": {
+          "GeometryRefused": 20,
+          "GeometrySelected": 23,
+          "DestinationRegistered": 30,
+          "AttemptBudget": 36,
+          "InspectionBudget": 29,
+          "DestinationRefused": 11
+        },
+        "PreferredDiffuseCapture": 0,
+        "freeze_lines": 4,
+        "stall_no_frame_lines": 2
+      }
+    },
+    "F-r1": {
+      "group": "F",
+      "tag": "r1",
+      "label": "candidate 395b1d2 C live-input GPU BVH (BUILD-ID e8dfb251cb6c-20261227044655)",
+      "build_id": "e8dfb251cb6c-20261227044655",
+      "role": "official 60 s measurement (warm cache, --focus)",
+      "warmup_s": 45,
+      "measure_s": 60,
+      "extras": null,
+      "enters": 10,
+      "returncode": 0,
+      "launch_time": null,
+      "title_seconds": 5.0,
+      "world_seconds": 43.0,
+      "world_elapsed_us": 39319602,
+      "close_seconds": 2.1,
+      "total_seconds": 150.5,
+      "window_seconds": 59.94,
+      "frames": 1097,
+      "fps_inverse_mean": 18.29,
+      "fps_count_over_span": 18.3,
+      "fps_1pct_low": 16.69,
+      "slowest_1pct_n": 10,
+      "slowest_1pct_mean_ms": 59.91,
+      "median_ms": 54.88,
+      "min_ms": 16.66,
+      "p95_ms": 57.52,
+      "p99_ms": 58.88,
+      "max_ms": 61.23,
+      "frames_ge_50ms": 1084,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "vram_local_mib": {
+        "min": 6388.6,
+        "median": 6401.8,
+        "max": 6446.7
+      },
+      "presents": {
+        "native_present_ok_total": [
+          2147,
+          3243
+        ],
+        "generated_present_ok_total": [
+          0,
+          0
+        ],
+        "present_nonzero_total": [
+          0,
+          0
+        ],
+        "native_fps": 18.29,
+        "generated_fps": 0.0,
+        "effective_fps": 18.29,
+        "multiplier": 1.0
+      },
+      "bench_columns_median_ms_per_s": {
+        "submission_prepare_us": 2.55,
+        "submission_pre_prepare_us": 0.31,
+        "submission_wait_us": 0.0,
+        "present_call_us": 0.45,
+        "framegen_call_us": 0.0,
+        "thin_wait_us": 5.98,
+        "reflex_wait_us": 42.98,
+        "pacer_wait_us": 0.0,
+        "heapfeed_us": 0.17,
+        "pso_wait_us": 0.0
+      },
+      "mesh_prep_window": {
+        "mesh_lines": 12,
+        "mesh": {
+          "direct": {
+            "n": 12,
+            "median": 5521.5,
+            "mean": 5537.33,
+            "max": 5899.0
+          },
+          "indirect": {
+            "n": 12,
+            "median": 23384.0,
+            "mean": 23470.83,
+            "max": 24343.0
+          },
+          "fast_direct": {
+            "n": 12,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "fast_indirect": {
+            "n": 12,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_skipped": {
+            "n": 12,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_root_elided": {
+            "n": 12,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "direct_groups": {
+            "n": 12,
+            "median": 30953.5,
+            "mean": 31042.0,
+            "max": 32199.0
+          },
+          "flushes": {
+            "n": 12,
+            "median": 1304.0,
+            "mean": 1310.83,
+            "max": 1358.0
+          },
+          "direct_Mverts": {
+            "n": 12,
+            "median": 11.89,
+            "mean": 11.92,
+            "max": 12.36
+          },
+          "hwm_seen": {
+            "n": 12,
+            "median": 389.5,
+            "mean": 388.5,
+            "max": 390.0
+          },
+          "extra_root_elided": {
+            "n": 12,
+            "median": 38792.0,
+            "mean": 39070.42,
+            "max": 40264.0
+          }
+        },
+        "grouped": {
+          "n": 0
+        },
+        "mixed": {
+          "n": 12,
+          "dispatches_per_frame": {
+            "median": 5019.605,
+            "mean": 5036.356,
+            "max": 5220.316
+          },
+          "saved_dispatches_per_frame": {
+            "median": 17894.0,
+            "mean": 17963.505,
+            "max": 18633.105
+          }
+        }
+      },
+      "hitch_window_count": 0,
+      "card_window_lines": 0,
+      "evidence": {
+        "gpu_blas_landed": 2,
+        "tlas_snapshot_landed": 16,
+        "tlas_copy_recorded": 16,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 21,
+        "input_refused": 13,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 1,
+        "diffuse_receipts": 15,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 167,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 0,
+        "freeze": 0,
+        "unhandled": 0,
+        "panic": 0
+      },
+      "extra_counters": {
+        "exact_input_gpu_build_recorded": 2,
+        "exact_input_lines": [
+          {
+            "count": 1,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1491
+          },
+          {
+            "count": 2,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1842
+          }
+        ],
+        "blas_landed_triangles": [
+          {
+            "generation": 264,
+            "selected_triangles": 66
+          },
+          {
+            "generation": 980,
+            "selected_triangles": 454
+          }
+        ],
+        "tlas_snapshot_lines": 16,
+        "tlas_snapshot_max_total": 2048,
+        "tlas_copy_lines": 16,
+        "tlas_copy_max_total": 2048,
+        "opaque_snapshot_lines": [
+          {
+            "generation": 6,
+            "triangles": 2609,
+            "selected_triangles": 2609
+          }
+        ],
+        "receipts_total": 21,
+        "receipts_by_exception": {
+          "UnprovedPiece": 11,
+          "PlanRefused": 10
+        },
+        "input_refused_total": 13,
+        "input_refused_top_true": 7,
+        "input_refused_top_false": 6,
+        "input_refused_max_count": 256,
+        "outside_used_span_lines": 11,
+        "outside_used_span_samples": [
+          {
+            "requested_bytes": 6904,
+            "remaining_bytes": 6688,
+            "count": 1
+          },
+          {
+            "requested_bytes": 6904,
+            "remaining_bytes": 6688,
+            "count": 2
+          },
+          {
+            "requested_bytes": 400,
+            "remaining_bytes": 208,
+            "count": 3
+          },
+          {
+            "requested_bytes": 20440,
+            "remaining_bytes": 20400,
+            "count": 4
+          },
+          {
+            "requested_bytes": 384,
+            "remaining_bytes": 240,
+            "count": 5
+          },
+          {
+            "requested_bytes": 1616,
+            "remaining_bytes": 1552,
+            "count": 6
+          },
+          {
+            "requested_bytes": 400,
+            "remaining_bytes": 224,
+            "count": 7
+          },
+          {
+            "requested_bytes": 1614,
+            "remaining_bytes": 1552,
+            "count": 8
+          },
+          {
+            "requested_bytes": 608,
+            "remaining_bytes": 480,
+            "count": 16
+          },
+          {
+            "requested_bytes": 2068,
+            "remaining_bytes": 1904,
+            "count": 32
+          },
+          {
+            "requested_bytes": 1484,
+            "remaining_bytes": 1392,
+            "count": 64
+          }
+        ],
+        "resident_plan_stale_lines": 10,
+        "resident_plan_stale_proved_gt0": 0,
+        "resident_plan_stale_samples": [
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 506256,
+            "count": 1
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 523600,
+            "count": 2
+          },
+          {
+            "selected": 2,
+            "proved": 0,
+            "remaining_bytes": 471080,
+            "count": 3
+          },
+          {
+            "selected": 2,
+            "proved": 0,
+            "remaining_bytes": 519136,
+            "count": 4
+          }
+        ],
+        "prefix_bounded_lines": 0,
+        "prefix_vertex_bounded_lines": 0,
+        "oversized_metadata_eligible_lines": 0,
+        "prefix_admitted_lines": 0,
+        "selection_events": {
+          "GeometryRefused": 21,
+          "GeometrySelected": 24,
+          "DestinationRegistered": 32,
+          "AttemptBudget": 37,
+          "InspectionBudget": 29,
+          "DestinationRefused": 12
+        },
+        "PreferredDiffuseCapture": 0,
+        "freeze_lines": 0,
+        "stall_no_frame_lines": 0
+      }
+    },
+    "F-q1": {
+      "group": "F",
+      "tag": "q1",
+      "label": "candidate 395b1d2 C live-input GPU BVH (BUILD-ID e8dfb251cb6c-20261227044655)",
+      "build_id": "e8dfb251cb6c-20261227044655",
+      "role": "optional short diagnostic LARP_TITLE_BVH_QUERY_STATS=1 (30+15 s, not part of timing)",
+      "warmup_s": 30,
+      "measure_s": 15,
+      "extras": null,
+      "enters": 10,
+      "returncode": 0,
+      "launch_time": null,
+      "title_seconds": 3.9,
+      "world_seconds": 42.5,
+      "world_elapsed_us": 39948850,
+      "close_seconds": 2.5,
+      "total_seconds": 90.8,
+      "window_seconds": 14.98,
+      "frames": 278,
+      "fps_inverse_mean": 18.49,
+      "fps_count_over_span": 18.55,
+      "fps_1pct_low": 17.01,
+      "slowest_1pct_n": 2,
+      "slowest_1pct_mean_ms": 58.78,
+      "median_ms": 54.64,
+      "min_ms": 16.67,
+      "p95_ms": 56.76,
+      "p99_ms": 57.97,
+      "max_ms": 59.08,
+      "frames_ge_50ms": 267,
+      "frames_ge_100ms": 0,
+      "frames_ge_200ms": 0,
+      "vram_local_mib": {
+        "min": 6313.9,
+        "median": 6319.6,
+        "max": 6329.4
+      },
+      "presents": {
+        "native_present_ok_total": [
+          1970,
+          2247
+        ],
+        "generated_present_ok_total": [
+          0,
+          0
+        ],
+        "present_nonzero_total": [
+          0,
+          0
+        ],
+        "native_fps": 18.49,
+        "generated_fps": 0.0,
+        "effective_fps": 18.49,
+        "multiplier": 1.0
+      },
+      "bench_columns_median_ms_per_s": {
+        "submission_prepare_us": 2.46,
+        "submission_pre_prepare_us": 0.3,
+        "submission_wait_us": 0.0,
+        "present_call_us": 0.47,
+        "framegen_call_us": 0.0,
+        "thin_wait_us": 5.81,
+        "reflex_wait_us": 43.27,
+        "pacer_wait_us": 0.0,
+        "heapfeed_us": 0.05,
+        "pso_wait_us": 0.0
+      },
+      "mesh_prep_window": {
+        "mesh_lines": 3,
+        "mesh": {
+          "direct": {
+            "n": 3,
+            "median": 5487.0,
+            "mean": 5483.67,
+            "max": 5518.0
+          },
+          "indirect": {
+            "n": 3,
+            "median": 22888.0,
+            "mean": 22905.33,
+            "max": 22964.0
+          },
+          "fast_direct": {
+            "n": 3,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "fast_indirect": {
+            "n": 3,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_skipped": {
+            "n": 3,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_root_elided": {
+            "n": 3,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "direct_groups": {
+            "n": 3,
+            "median": 30471.0,
+            "mean": 30515.0,
+            "max": 30620.0
+          },
+          "flushes": {
+            "n": 3,
+            "median": 1293.0,
+            "mean": 1293.67,
+            "max": 1299.0
+          },
+          "direct_Mverts": {
+            "n": 3,
+            "median": 11.7,
+            "mean": 11.72,
+            "max": 11.76
+          },
+          "hwm_seen": {
+            "n": 3,
+            "median": 372.0,
+            "mean": 371.67,
+            "max": 372.0
+          },
+          "extra_root_elided": {
+            "n": 3,
+            "median": 38375.0,
+            "mean": 38393.0,
+            "max": 38442.0
+          }
+        },
+        "grouped": {
+          "n": 0
+        },
+        "mixed": {
+          "n": 3,
+          "dispatches_per_frame": {
+            "median": 4910.263,
+            "mean": 4917.263,
+            "max": 4932.0
+          },
+          "saved_dispatches_per_frame": {
+            "median": 17509.632,
+            "mean": 17518.228,
+            "max": 17561.895
+          }
+        }
+      },
+      "hitch_window_count": 0,
+      "card_window_lines": 0,
+      "evidence": {
+        "gpu_blas_landed": 3,
+        "tlas_snapshot_landed": 15,
+        "tlas_copy_recorded": 15,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 19,
+        "input_refused": 13,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 0,
+        "diffuse_receipts": 6,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 163,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 0,
+        "freeze": 0,
+        "unhandled": 0,
+        "panic": 0
+      },
+      "extra_counters": {
+        "exact_input_gpu_build_recorded": 3,
+        "exact_input_lines": [
+          {
+            "count": 1,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1358
+          },
+          {
+            "count": 2,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1564
+          },
+          {
+            "count": 3,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1922
+          }
+        ],
+        "blas_landed_triangles": [
+          {
+            "generation": 3,
+            "selected_triangles": 335
+          },
+          {
+            "generation": 265,
+            "selected_triangles": 66
+          },
+          {
+            "generation": 992,
+            "selected_triangles": 454
+          }
+        ],
+        "tlas_snapshot_lines": 15,
+        "tlas_snapshot_max_total": 1024,
+        "tlas_copy_lines": 15,
+        "tlas_copy_max_total": 1024,
+        "opaque_snapshot_lines": [],
+        "receipts_total": 19,
+        "receipts_by_exception": {
+          "UnprovedPiece": 10,
+          "PlanRefused": 9
+        },
+        "input_refused_total": 13,
+        "input_refused_top_true": 8,
+        "input_refused_top_false": 5,
+        "input_refused_max_count": 256,
+        "outside_used_span_lines": 10,
+        "outside_used_span_samples": [
+          {
+            "requested_bytes": 8552,
+            "remaining_bytes": 8304,
+            "count": 1
+          },
+          {
+            "requested_bytes": 8550,
+            "remaining_bytes": 8304,
+            "count": 2
+          },
+          {
+            "requested_bytes": 2872,
+            "remaining_bytes": 2704,
+            "count": 3
+          },
+          {
+            "requested_bytes": 2612,
+            "remaining_bytes": 2480,
+            "count": 4
+          },
+          {
+            "requested_bytes": 2610,
+            "remaining_bytes": 2480,
+            "count": 5
+          },
+          {
+            "requested_bytes": 2692,
+            "remaining_bytes": 2576,
+            "count": 6
+          },
+          {
+            "requested_bytes": 2690,
+            "remaining_bytes": 2576,
+            "count": 7
+          },
+          {
+            "requested_bytes": 14620,
+            "remaining_bytes": 14384,
+            "count": 8
+          },
+          {
+            "requested_bytes": 6796,
+            "remaining_bytes": 6736,
+            "count": 16
+          },
+          {
+            "requested_bytes": 544,
+            "remaining_bytes": 528,
+            "count": 32
+          }
+        ],
+        "resident_plan_stale_lines": 9,
+        "resident_plan_stale_proved_gt0": 0,
+        "resident_plan_stale_samples": [
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 502696,
+            "count": 1
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 517016,
+            "count": 2
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 517124,
+            "count": 3
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 516964,
+            "count": 4
+          }
+        ],
+        "prefix_bounded_lines": 0,
+        "prefix_vertex_bounded_lines": 0,
+        "oversized_metadata_eligible_lines": 0,
+        "prefix_admitted_lines": 0,
+        "selection_events": {
+          "GeometryRefused": 19,
+          "GeometrySelected": 24,
+          "DestinationRegistered": 30,
+          "AttemptBudget": 36,
+          "InspectionBudget": 29,
+          "DestinationRefused": 12
+        },
+        "PreferredDiffuseCapture": 0,
+        "freeze_lines": 0,
+        "stall_no_frame_lines": 0
+      }
+    },
+    "F-cap": {
+      "group": "F",
+      "tag": "cap",
+      "label": "candidate 395b1d2 C live-input GPU BVH (BUILD-ID e8dfb251cb6c-20261227044655)",
+      "build_id": "e8dfb251cb6c-20261227044655",
+      "role": "same-route screenshot run (LARP_CAPTURE extras, 5+140 s, not part of timing)",
+      "warmup_s": 5,
+      "measure_s": 140,
+      "extras": null,
+      "enters": 11,
+      "returncode": 0,
+      "launch_time": null,
+      "title_seconds": 3.5,
+      "world_seconds": 45.0,
+      "world_elapsed_us": 42596875,
+      "close_seconds": 2.1,
+      "total_seconds": 192.2,
+      "window_seconds": 139.93,
+      "frames": 2745,
+      "fps_inverse_mean": 19.61,
+      "fps_count_over_span": 19.62,
+      "fps_1pct_low": 9.28,
+      "slowest_1pct_n": 27,
+      "slowest_1pct_mean_ms": 107.73,
+      "median_ms": 52.01,
+      "min_ms": 16.65,
+      "p95_ms": 66.55,
+      "p99_ms": 76.27,
+      "max_ms": 185.25,
+      "frames_ge_50ms": 1620,
+      "frames_ge_100ms": 15,
+      "frames_ge_200ms": 0,
+      "vram_local_mib": {
+        "min": 6387.4,
+        "median": 6445.6,
+        "max": 6677.6
+      },
+      "presents": {
+        "native_present_ok_total": [
+          1615,
+          4359
+        ],
+        "generated_present_ok_total": [
+          0,
+          0
+        ],
+        "present_nonzero_total": [
+          0,
+          0
+        ],
+        "native_fps": 19.61,
+        "generated_fps": 0.0,
+        "effective_fps": 19.61,
+        "multiplier": 1.0
+      },
+      "bench_columns_median_ms_per_s": {
+        "submission_prepare_us": 2.61,
+        "submission_pre_prepare_us": 0.29,
+        "submission_wait_us": 0.0,
+        "present_call_us": 0.47,
+        "framegen_call_us": 0.0,
+        "thin_wait_us": 6.33,
+        "reflex_wait_us": 39.22,
+        "pacer_wait_us": 0.0,
+        "heapfeed_us": 0.44,
+        "pso_wait_us": 0.0
+      },
+      "mesh_prep_window": {
+        "mesh_lines": 27,
+        "mesh": {
+          "direct": {
+            "n": 27,
+            "median": 5371.0,
+            "mean": 5123.56,
+            "max": 7621.0
+          },
+          "indirect": {
+            "n": 27,
+            "median": 18643.0,
+            "mean": 19821.19,
+            "max": 31758.0
+          },
+          "fast_direct": {
+            "n": 27,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "fast_indirect": {
+            "n": 27,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_skipped": {
+            "n": 27,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "prep_root_elided": {
+            "n": 27,
+            "median": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "direct_groups": {
+            "n": 27,
+            "median": 32263.0,
+            "mean": 28656.74,
+            "max": 45200.0
+          },
+          "flushes": {
+            "n": 27,
+            "median": 1137.0,
+            "mean": 1174.15,
+            "max": 1893.0
+          },
+          "direct_Mverts": {
+            "n": 27,
+            "median": 12.39,
+            "mean": 11.01,
+            "max": 17.36
+          },
+          "hwm_seen": {
+            "n": 27,
+            "median": 458.0,
+            "mean": 443.7,
+            "max": 492.0
+          },
+          "extra_root_elided": {
+            "n": 27,
+            "median": 30601.0,
+            "mean": 32522.41,
+            "max": 52940.0
+          }
+        },
+        "grouped": {
+          "n": 0
+        },
+        "mixed": {
+          "n": 27,
+          "dispatches_per_frame": {
+            "median": 4024.0,
+            "mean": 4287.647,
+            "max": 6953.533
+          },
+          "saved_dispatches_per_frame": {
+            "median": 14250.444,
+            "mean": 15188.448,
+            "max": 24487.8
+          }
+        }
+      },
+      "hitch_window_count": 189,
+      "card_window_lines": 0,
+      "evidence": {
+        "gpu_blas_landed": 2,
+        "tlas_snapshot_landed": 4,
+        "tlas_copy_recorded": 4,
+        "join_query_dispatched": 0,
+        "packed_readback": 0,
+        "gpu_input_readback_decoded": 0,
+        "gpu_input_receipt": 27,
+        "input_refused": 17,
+        "instance_snapshot_landed": 0,
+        "opaque_geometry_landed": 0,
+        "diffuse_receipts": 23,
+        "query_readback": 0,
+        "query_stats": 0,
+        "ssgi_partial_dispatch": 0,
+        "screen_fallback": 0,
+        "disabled_screen_fallback": 1,
+        "join_unavailable": 0,
+        "blas_builder_unavailable": 0,
+        "grouped_prep_unavailable": 0,
+        "mixed_prep_unavailable": 0,
+        "error": 0,
+        "warn": 303,
+        "device_removed": 0,
+        "card_wait": 0,
+        "stall": 0,
+        "freeze": 0,
+        "unhandled": 0,
+        "panic": 0
+      },
+      "extra_counters": {
+        "exact_input_gpu_build_recorded": 2,
+        "exact_input_lines": [
+          {
+            "count": 1,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1513
+          },
+          {
+            "count": 2,
+            "gpu_spans": 0,
+            "cpu_spans": 2,
+            "geometry": 1,
+            "frame": 1633
+          }
+        ],
+        "blas_landed_triangles": [
+          {
+            "generation": 18,
+            "selected_triangles": 1115
+          },
+          {
+            "generation": 263,
+            "selected_triangles": 66
+          }
+        ],
+        "tlas_snapshot_lines": 4,
+        "tlas_snapshot_max_total": 4,
+        "tlas_copy_lines": 4,
+        "tlas_copy_max_total": 4,
+        "opaque_snapshot_lines": [],
+        "receipts_total": 27,
+        "receipts_by_exception": {
+          "UnprovedPiece": 13,
+          "PlanRefused": 12,
+          "NoExactCopy": 2
+        },
+        "input_refused_total": 17,
+        "input_refused_top_true": 10,
+        "input_refused_top_false": 7,
+        "input_refused_max_count": 4096,
+        "outside_used_span_lines": 13,
+        "outside_used_span_samples": [
+          {
+            "requested_bytes": 2904,
+            "remaining_bytes": 2784,
+            "count": 1
+          },
+          {
+            "requested_bytes": 2902,
+            "remaining_bytes": 2784,
+            "count": 2
+          },
+          {
+            "requested_bytes": 2872,
+            "remaining_bytes": 2704,
+            "count": 3
+          },
+          {
+            "requested_bytes": 508,
+            "remaining_bytes": 384,
+            "count": 4
+          },
+          {
+            "requested_bytes": 2628,
+            "remaining_bytes": 2560,
+            "count": 5
+          },
+          {
+            "requested_bytes": 29664,
+            "remaining_bytes": 29584,
+            "count": 6
+          },
+          {
+            "requested_bytes": 29662,
+            "remaining_bytes": 29584,
+            "count": 7
+          },
+          {
+            "requested_bytes": 2796,
+            "remaining_bytes": 2688,
+            "count": 8
+          },
+          {
+            "requested_bytes": 4748,
+            "remaining_bytes": 4656,
+            "count": 16
+          },
+          {
+            "requested_bytes": 712,
+            "remaining_bytes": 704,
+            "count": 32
+          },
+          {
+            "requested_bytes": 384,
+            "remaining_bytes": 208,
+            "count": 64
+          },
+          {
+            "requested_bytes": 416,
+            "remaining_bytes": 304,
+            "count": 128
+          },
+          {
+            "requested_bytes": 3344,
+            "remaining_bytes": 3136,
+            "count": 256
+          }
+        ],
+        "resident_plan_stale_lines": 12,
+        "resident_plan_stale_proved_gt0": 0,
+        "resident_plan_stale_samples": [
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 516848,
+            "count": 1
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 517016,
+            "count": 2
+          },
+          {
+            "selected": 2,
+            "proved": 0,
+            "remaining_bytes": 516864,
+            "count": 3
+          },
+          {
+            "selected": 1,
+            "proved": 0,
+            "remaining_bytes": 456448,
+            "count": 4
+          }
+        ],
+        "prefix_bounded_lines": 0,
+        "prefix_vertex_bounded_lines": 0,
+        "oversized_metadata_eligible_lines": 0,
+        "prefix_admitted_lines": 0,
+        "selection_events": {
+          "GeometryRefused": 22,
+          "GeometrySelected": 26,
+          "DestinationRegistered": 37,
+          "AttemptBudget": 40,
+          "InspectionBudget": 29,
+          "DestinationRefused": 13
+        },
+        "PreferredDiffuseCapture": 0,
+        "freeze_lines": 0,
+        "stall_no_frame_lines": 0
+      }
+    }
+  },
+  "verdict": {
+    "group_C_live_input": "F-w0/F-r1/F-q1/F-cap all entered the 3D world and exited rc=0 with 0 ERROR/panic/device-removed/DRED/GPU_TIMING. Official F-r1 60 s window: 18.29 fps, 1% low 16.69, P50 54.88 ms, P95 57.52 ms, P99 58.88 ms, max 61.23 ms, 0 frames >=100 ms, VRAM local median 6401.8 MiB / max 6446.7 MiB. Lower than e4cf4fa E-r1 (20.09 fps, 1% low 19.02, P99 52.01 ms) by 8.96% under a concurrent third-party GPU compute load present in both tasks (intensity not controlled), so no candidate regression is concluded.",
+    "proof_gate": "unproved",
+    "proof_detail": "First observed in this candidate: exact input GPU build recorded r1 2 / q1 3 / cap 2 (all gpu_spans=0 cpu_spans=2 geometry=1); GPU-resident BLAS build landed r1 2 (gen264 tri66; gen980 tri454) / q1 3 (tri 335, 66, 454) / cap 2 (tri 1115, 66); GPU-resident TLAS snapshot/copy r1 16/16 (total up to 2048), q1 15/15 (1024), cap 4/4. NOT met: join and partial BVH query dispatched 0/0/0/0; query GPU readback 0; known_opaque_hits 0; scene_ready always 0 (diffuse receipt lines 5/15/6/23). Input still refused: receipts 19/21/19/27 (UnprovedPiece 10/11/10/13, PlanRefused 9/10/9/12, NoExactCopy 0/0/0/2); input refused 15/13/13/17; piece rejected OutsideUsedSpan 10/11/10/13; resident BLAS input plan empty or stale 9/10/9/12 all proved=0. Prefix counter lines 0; PreferredDiffuseCapture 0 (not present in this binary).",
+    "release_recommendation": "do not release on this evidence"
+  },
+  "limitations": [
+    "Concurrent third-party GPU compute present during all runs (redacted as <third-party-process>, untouched): pre-world util 100% / 235-250 W / ~2 GB; in world total 98-99% / 7044-7268 MiB (game-local 6388-6447) / 99-125 W; third-party ~860 MiB. e4cf4fa baseline E-r1 also had concurrent third-party compute present with similar telemetry, but exact intensity/process differs and is not controlled; F-r1 18.29 vs E-r1 20.09 (-8.96%) cannot be attributed to candidate code alone.",
+    "Cold-cache w0 took 504.8 s to world entry (title +4.0 s) including a 66.3 s freeze at frame 23973 (WARN larp_gpu::stall::freeze, longest waits multiple PipelineWait ~4.0-4.1 s) and a 7.8 s freeze at frame 24043 after world entry; both before the measurement window. r1/q1/cap with warm cache entered at +43.0/+42.5/+45.0 s.",
+    "r1 had 3 pre-window >200 ms hitch WARNs (892.3 ms at world entry / first opaque snapshot, 658.1 ms, 327.0 ms at BLAS landing) during the 45 s warm-up; 0 hitch WARN inside the 60 s window, max frame 61.23 ms.",
+    "r1 window contains 2 anomalous short frames (16.665 ms and 27.084 ms at t~131.8 s, bench discontinuity); excluding them mean 54.75 ms = 18.27 fps. Original rows retained.",
+    "Only one official 60 s measurement run (min_runs=1, preferred_runs=1); w0/q1 are short consistency/diagnostic runs, cap is screenshot-only with LARP_CAPTURE overhead.",
+    "Task C_env sets LARP_CARD_TIMES=0 -> no per-frame card time lines; no GPU-side breakdown.",
+    "LARP_TITLE_BVH_QUERY_STATS=1 used only in q1; still 0 query GPU readback / known_opaque_hits.",
+    "Prefix counter log sites (fixed-width index prefix bounded / indexed live vertex prefix bounded / oversized indexed metadata eligible / prefix admitted) emitted 0 lines at LARP_LOG=info in all 4 runs despite strings existing in the binary; cannot distinguish unmet conditions vs level filtering; recorded as 0 observations only.",
+    "Screenshots cover porch/street/waterside-window route only; bed glow, wet reflection and dedicated black-ground view not reached.",
+    "Feng Shui mission checkpoint replay not performed (mission case untested); no save download, mod install or original save modification; DRED/GPU_TIMING disabled; original title BVH builder not forced; NoMesh configuration preserved."
+  ],
+  "mission_case": "untested (no authorized save verified to reach the Feng Shui checkpoint; no replay, no save changes)",
+  "notes": "REPORT.md is the authoritative write-up. Same report and redacted logs also pushed to vodka-dev branch tests/reports/vodka-092-v100-1225-395b1d2/. No main-branch change, no release/tag, no Codex."
+}

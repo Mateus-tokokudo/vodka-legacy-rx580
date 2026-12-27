@@ -1,0 +1,47 @@
+import hashlib, os, shutil, zipfile, _winapi
+
+BASE = r'<work>'
+SRC_ZIP = os.path.join(BASE, 'dl', '395b1d2', 'vodka-candidate', 'dist', 'vodka-win64.zip')
+EXPECT_SHA = 'fc1335d6a1b866d897302ca80137dfc2f32d4d9d69c48d9f92e021486bb139f3'
+GROUP = 'grp-f'
+
+
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for c in iter(lambda: f.read(1 << 20), b''):
+            h.update(c)
+    return h.hexdigest()
+
+
+root = os.path.join(BASE, GROUP)
+play = os.path.join(root, 'play')
+cache = r'<cache>\gpubvh-f'
+os.makedirs(os.path.join(root, 'logs'), exist_ok=True)
+os.makedirs(os.path.join(root, 'runs'), exist_ok=True)
+os.makedirs(os.path.join(root, 'artifact'), exist_ok=True)
+os.makedirs(cache, exist_ok=True)
+got = sha(SRC_ZIP)
+print('zip', SRC_ZIP, got, 'expect', EXPECT_SHA, 'OK' if got == EXPECT_SHA else 'MISMATCH')
+assert got == EXPECT_SHA, 'artifact zip sha mismatch'
+if not os.path.isdir(play):
+    with zipfile.ZipFile(SRC_ZIP) as z:
+        z.extractall(play)
+    print('extracted ->', play)
+link = os.path.join(root, 'cache')
+if not os.path.exists(link):
+    _winapi.CreateJunction(cache, link)
+print('cache junction', os.path.isdir(link), 'entries', os.listdir(link))
+shutil.copy2(SRC_ZIP, os.path.join(root, 'artifact', 'vodka-win64.zip'))
+for src, name in [
+    (os.path.join(BASE, 'dl', '395b1d2', 'candidate092.json'), 'candidate092.json'),
+    (os.path.join(BASE, 'dl', '395b1d2', 'vodka-candidate', 'dist', 'SHA256SUMS.txt'), 'SHA256SUMS.txt'),
+]:
+    shutil.copy2(src, os.path.join(root, 'artifact', name))
+bid = open(os.path.join(play, 'BUILD-ID.txt'), encoding='utf-8').read().strip()
+print('BUILD-ID', repr(bid))
+shutil.copy2(os.path.join(play, 'BUILD-ID.txt'), os.path.join(root, 'artifact', 'BUILD-ID.txt'))
+print('exe', os.path.getsize(os.path.join(play, 'vodka.exe')), sha(os.path.join(play, 'vodka.exe')))
+print('launcher', os.path.getsize(os.path.join(play, 'vodka-launcher.exe')), sha(os.path.join(play, 'vodka-launcher.exe')))
+print('shader files', sum(len(f) for _, _, f in os.walk(os.path.join(play, 'shader-replace'))))
+print('done', sorted(os.listdir(root)))

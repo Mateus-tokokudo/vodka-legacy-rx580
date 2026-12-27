@@ -1,0 +1,322 @@
+#!/usr/bin/env python
+"""Analyze one run dir (bench.csv + timeline.json + logs) for the A/B/C comparison."""
+import argparse
+import csv
+import json
+import os
+import re
+import statistics as st
+import sys
+from datetime import datetime, timezone
+
+ANSI_RE = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+
+
+def strip_ansi(s):
+    return ANSI_RE.sub('', s)
+
+HITCH_COLS = ['submission_prepare_us', 'submission_pre_prepare_us', 'submission_wait_us',
+              'present_call_us', 'framegen_call_us', 'thin_wait_us', 'reflex_wait_us',
+              'pacer_wait_us', 'heapfeed_us', 'pso_wait_us']
+
+EVIDENCE_PATTERNS = {
+    'gpu_blas_landed': r'private BVH GPU-resident BLAS build landed',
+    'tlas_snapshot_landed': r'private BVH GPU-resident TLAS snapshot landed',
+    'tlas_copy_recorded': r'private BVH GPU-resident TLAS copy recorded',
+    'join_query_dispatched': r'GPU-resident TLAS join and partial BVH query dispatched',
+    'packed_readback': r'private BVH packed exact GPU source readback',
+    'gpu_input_readback_decoded': r'private BVH exact GPU input readback decoded',
+    'gpu_input_receipt': r'private BVH GPU input receipt',
+    'input_refused': r'private BVH input refused',
+    'instance_snapshot_landed': r'private BVH exact GPU instance snapshot landed',
+    'opaque_geometry_landed': r'private BVH opaque geometry snapshot landed',
+    'diffuse_receipts': r'native BVH SSGI exact diffuse trace receipts',
+    'query_readback': r'native BVH SSGI query GPU readback',
+    'query_stats': r'known_opaque_hits=',
+    'ssgi_partial_dispatch': r'SSGI partial native BVH opaque occlusion dispatched',
+    'screen_fallback': r'screen-only fallback',
+    'disabled_screen_fallback': r'SSGI native BVH requested but no validated game scene snapshot',
+    'join_unavailable': r'GPU-resident BVH join unavailable',
+    'blas_builder_unavailable': r'GPU resident BLAS builder unavailable',
+    'grouped_prep_unavailable': r'grouped PREP_FAST pipeline unavailable',
+    'mixed_prep_unavailable': r'mixed PREP_FAST pipeline unavailable',
+}
+
+BAD_PATTERNS = {
+    'error': r' ERROR ',
+    'warn': r' WARN ',
+    'device_removed': r'device removed|DXGI_ERROR_DEVICE_REMOVED|0x887A0005',
+    'card_wait': r'card wait',
+    'stall': r'stall: no frame begun',
+    'freeze': r'freeze: frame',
+    'unhandled': r'unhandled|0xC0000005|0xc0000005',
+    'panic': r'panicked at|fatal error',
+}
+
+
+def pct(sv, p):
+    if not sv:
+        return None
+    n = len(sv)
+    return sv[max(0, min(n - 1, int(round(p / 100.0 * (n - 1)))))]
+
+
+def load_rows(path):
+    rows, header = [], []
+    if not os.path.exists(path):
+        return rows, header
+    with open(path, encoding='utf-8', errors='replace', newline='') as f:
+        r = csv.reader(f)
+        try:
+            header = next(r)
+        except StopIteration:
+            return rows, header
+        for row in r:
+            rows.append(row)
+    return rows, header
+
+
+def as_int(s):
+    try:
+        return int(float(s))
+    except Exception:
+        return None
+
+
+def parse_ts(line):
+    m = re.match(r'^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)Z', line)
+    if not m:
+        return None
+    s = m.group(1)
+    if '.' in s:
+        head, frac = s.split('.')
+        frac = (frac + '000000')[:6]
+        s = head + '.' + frac
+        dt = datetime.strptime(s, '%Y-%m-%dT%H:%M:%S.%f')
+    else:
+        dt = datetime.strptime(s, '%Y-%m-%dT%H:%M:%S')
+    return dt.replace(tzinfo=timezone.utc).timestamp()
+
+
+def num(line, key):
+    m = re.search(key + r'=([\-\d.]+)', line)
+    return float(m.group(1)) if m else None
+
+
+def analyze(rundir):
+    tl = json.load(open(os.path.join(rundir, 'timeline.json'), encoding='utf-8'))
+    rows, header = load_rows(os.path.join(rundir, 'bench.csv'))
+    idx = {n: i for i, n in enumerate(header)}
+    rec = {'rundir': rundir, 'timeline': {k: tl.get(k) for k in ('group', 'label', 'build_id', 'title_seconds', 'world_seconds',
+                                                                  'world_elapsed_us', 'warmup', 'measure', 'total_seconds',
+                                                                  'returncode', 'close_seconds', 'enters', 'timeout', 'no_world') if k in tl},
+           'csv_rows': len(rows)}
+    world = tl.get('world_elapsed_us')
+    if world is None:
+        rec['error'] = 'no world_elapsed_us'
+        return rec
+    ws = world / 1e6
+    warm, meas = tl.get('warmup', 0), tl.get('measure', 0)
+    a, b = ws + warm, ws + warm + meas
+
+    def col(row, name):
+        i = idx.get(name)
+        if i is None or i >= len(row):
+            return None
+        return as_int(row[i])
+
+    sel = [r for r in rows if as_int(r[0]) is not None and a <= as_int(r[0]) / 1e6 <= b]
+    rec['window'] = {'start_s': round(a, 2), 'end_s': round(b, 2), 'rows': len(sel)}
+    rec['pipeline'] = {'rows_before_world': sum(1 for r in rows if (as_int(r[0]) or 0) / 1e6 < ws),
+                       'rows_entire': len(rows), 'last_elapsed_s': round((as_int(rows[-1][0]) or 0) / 1e6, 1) if rows else None}
+    if not sel:
+        rec['error'] = 'no rows in window'
+        return rec
+    fus = [col(r, 'frame_us') for r in sel if col(r, 'frame_us') is not None]
+    sf = sorted(fus)
+    n = len(fus)
+    span = (as_int(sel[-1][0]) - as_int(sel[0][0])) / 1e6
+    rec['frames'] = {
+        'n': n, 'span_s': round(span, 3),
+        'mean_us': round(st.mean(fus), 1), 'fps_inverse_mean': round(1e6 / st.mean(fus), 2),
+        'fps_count_over_span': round(n / span, 2) if span > 0 else None,
+        'median_ms': round(st.median(fus) / 1000, 2), 'min_ms': round(sf[0] / 1000, 2),
+        'p95_ms': round(pct(sf, 95) / 1000, 2), 'p99_ms': round(pct(sf, 99) / 1000, 2),
+        'max_ms': round(sf[-1] / 1000, 2),
+        'ge33ms': sum(1 for x in fus if x >= 33333), 'ge50ms': sum(1 for x in fus if x >= 50000),
+        'ge100ms': sum(1 for x in fus if x >= 100000), 'ge200ms': sum(1 for x in fus if x >= 200000),
+    }
+    k = max(1, n // 100)
+    slow = sf[-k:]
+    rec['frames']['slowest_1pct_n'] = k
+    rec['frames']['slowest_1pct_mean_ms'] = round(st.mean(slow) / 1000, 2)
+    rec['frames']['fps_1pct_low'] = round(1e6 / st.mean(slow), 2)
+
+    loc = [col(r, 'local_used_bytes') for r in sel if col(r, 'local_used_bytes') is not None]
+    if loc:
+        rec['vram_mib'] = {'local_min': round(min(loc) / 1048576, 1), 'local_median': round(st.median(loc) / 1048576, 1),
+                           'local_max': round(max(loc) / 1048576, 1)}
+    pres = {}
+    for key in ('native_present_ok_total', 'generated_present_ok_total', 'present_nonzero_total'):
+        vals = [col(r, key) for r in sel if col(r, key) is not None]
+        pres[key] = (vals[0], vals[-1]) if vals else (None, None)
+    nat = pres['native_present_ok_total']
+    if nat[0] is not None and span > 0:
+        pres['native_fps'] = round((nat[1] - nat[0]) / span, 2)
+        gen = pres['generated_present_ok_total']
+        pres['generated_fps'] = round((gen[1] - gen[0]) / span, 2) if gen[0] is not None else None
+        if gen[0] is not None:
+            pres['effective_fps'] = round((nat[1] - nat[0] + gen[1] - gen[0]) / span, 2)
+            pres['multiplier'] = round((nat[1] - nat[0] + gen[1] - gen[0]) / (nat[1] - nat[0]), 3) if nat[1] > nat[0] else None
+    rec['presents'] = pres
+
+    # bench csv per-second accumulator columns (us per second)
+    hit = {}
+    for c in HITCH_COLS:
+        vals = [col(r, c) for r in sel if col(r, c) is not None]
+        if vals:
+            sv = sorted(vals)
+            hit[c] = {'n': len(vals), 'mean_ms_per_s': round(st.mean(vals) / 1000, 2),
+                      'median_ms_per_s': round(st.median(vals) / 1000, 2),
+                      'p95_ms_per_s': round(pct(sv, 95) / 1000, 2), 'max_ms_per_s': round(sv[-1] / 1000, 2)}
+        else:
+            hit[c] = {'n': 0}
+    rec['bench_columns'] = hit
+
+    # logs (err.txt + out.txt)
+    text_lines = []
+    for fn in ('err.txt', 'out.txt'):
+        p = os.path.join(rundir, fn)
+        if os.path.exists(p):
+            for ln in open(p, encoding='utf-8', errors='replace'):
+                text_lines.append((fn, strip_ansi(ln.rstrip('\n'))))
+    full = '\n'.join(ln for _, ln in text_lines)
+    ev = {}
+    for name, pat in EVIDENCE_PATTERNS.items():
+        hits = [ln for _, ln in text_lines if re.search(pat, ln)]
+        ev[name] = {'count': len(hits), 'first': hits[0][:400] if hits else None, 'last': hits[-1][:400] if hits else None}
+    for name, pat in BAD_PATTERNS.items():
+        hits = [ln for _, ln in text_lines if re.search(pat, ln)]
+        ev[name] = {'count': len(hits), 'examples': [h[:300] for h in hits[:3]]}
+    rec['evidence'] = ev
+
+    # field collections
+    def collect(pat, fields):
+        out = {k: [] for k in fields}
+        for ln in full.splitlines():
+            if re.search(pat, ln):
+                for k in fields:
+                    m = re.search(k + r'=([^\s,]+)', ln)
+                    if m:
+                        out[k].append(m.group(1).strip('"'))
+        return {k: v for k, v in out.items() if v}
+
+    rec['fields'] = {
+        'blas_landed': collect(r'private BVH GPU-resident BLAS build landed', ['generation', 'selected_triangles']),
+        'tlas_snapshot_landed': collect(r'private BVH GPU-resident TLAS snapshot landed', ['frame', 'generation']),
+        'tlas_copy_recorded': collect(r'private BVH GPU-resident TLAS copy recorded', ['frame', 'count']),
+        'join_dispatched': collect(r'GPU-resident TLAS join and partial BVH query dispatched', ['title_instances', 'live_blas_keys']),
+        'packed_readback': collect(r'private BVH packed exact GPU source readback', ['count', 'gpu_spans', 'native_sources', 'readback_bytes']),
+        'gpu_input_readback_decoded': collect(r'private BVH exact GPU input readback decoded', ['top', 'gpu_spans', 'frame']),
+        'gpu_input_receipt': collect(r'private BVH GPU input receipt', ['event', 'count']),
+        'input_refused': collect(r'private BVH input refused', ['top', 'count', 'gpu_requested']),
+        'diffuse_receipts': collect(r'native BVH SSGI exact diffuse trace receipts',
+                                    ['missing_or_conflicting_trace', 'bound_without_proved_scene', 'scene_ready']),
+        'query_readback_rows': collect(r'native BVH SSGI query GPU readback', ['known_opaque_hits', 'invalid', 'probes']),
+    }
+
+    # timestamped in-window log analysis
+    t0 = None
+    if tl.get('launch_time'):
+        t0 = datetime.strptime(tl['launch_time'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp()
+    hitch_win = {'n': 0}
+    mesh_lines_win, grouped_lines_win, mixed_lines_win, card_lines = [], [], [], []
+    if t0 is not None:
+        for fn, ln in text_lines:
+            ts = parse_ts(ln)
+            if ts is None:
+                continue
+            rel = ts - t0
+            in_win = a <= rel <= b
+            if 'hitch:' in ln and 'frame interval exceeded' in ln:
+                d = {k: num(ln, k) for k in ('dt_ms', 'present_ms', 'prep_ms', 'gpu_wait_ms', 'thin_wait_ms', 'reflex_ms', 'frame_wait_ms', 'pso_wait_ms')}
+                if in_win:
+                    hitch_win.setdefault('rows', []).append(d)
+            if 'mesh_emu/frame:' in ln and in_win:
+                mesh_lines_win.append((ln, rel))
+            if 'PREP_FAST actual dispatch reduction' in ln and in_win:
+                (grouped_lines_win if 'grouped' in ln else mixed_lines_win).append((ln, rel))
+            if "the card's time by what ran" in ln or 'submissions stood sent and not begun' in ln or ('per frame over' in ln and 'LARP_CARD_TIMES' in ln):
+                card_lines.append((ln, rel, in_win))
+    hrows = hitch_win.get('rows', [])
+    if hrows:
+        rec['hitch_window'] = {'n': len(hrows)}
+        for k2 in ('dt_ms', 'gpu_wait_ms', 'thin_wait_ms', 'reflex_ms', 'prep_ms', 'present_ms', 'frame_wait_ms', 'pso_wait_ms'):
+            vals = [r[k2] for r in hrows if r.get(k2) is not None]
+            if vals:
+                sv = sorted(vals)
+                rec['hitch_window'][k2] = {'n': len(vals), 'median': round(st.median(vals), 1), 'mean': round(st.mean(vals), 1),
+                                           'p95': round(pct(sv, 95), 1), 'max': round(sv[-1], 1)}
+    else:
+        rec['hitch_window'] = {'n': 0}
+
+    def mesh_agg(lines):
+        out = {}
+        if not lines:
+            return out
+        keys = ['direct', 'indirect', 'fast_direct', 'fast_indirect', 'prep_skipped', 'prep_root_elided',
+                'direct_groups', 'flushes', 'direct_Mverts', 'hwm_seen', 'extra_root_elided']
+        for k2 in keys:
+            vals = []
+            for ln, rel in lines:
+                m = re.search(r'(?<![\w_])' + re.escape(k2) + r'=([\d.]+)', ln)
+                if m:
+                    vals.append(float(m.group(1)))
+            if vals:
+                out[k2] = {'n': len(vals), 'median': round(st.median(vals), 2), 'mean': round(st.mean(vals), 2), 'max': round(max(vals), 2)}
+        return out
+
+    def red_agg(lines):
+        out = {'n': len(lines)}
+        if lines:
+            for k2 in ('dispatches_per_frame', 'saved_dispatches_per_frame'):
+                vals = [num(ln, k2) for ln, _ in lines if num(ln, k2) is not None]
+                if vals:
+                    out[k2] = {'median': round(st.median(vals), 3), 'mean': round(st.mean(vals), 3), 'max': round(max(vals), 3)}
+        return out
+
+    rec['mesh_prep_window'] = {'mesh_lines': len(mesh_lines_win), 'mesh': mesh_agg(mesh_lines_win),
+                               'grouped': red_agg(grouped_lines_win), 'mixed': red_agg(mixed_lines_win)}
+    rec['mesh_prep_all'] = {'mesh_lines': sum(1 for _, ln in text_lines if 'mesh_emu/frame:' in ln),
+                            'grouped_lines': sum(1 for _, ln in text_lines if 'grouped PREP_FAST actual dispatch reduction' in ln),
+                            'mixed_lines': sum(1 for _, ln in text_lines if 'mixed PREP_FAST actual dispatch reduction' in ln)}
+    rec['card_lines'] = len(card_lines)
+    rec['card_window_lines'] = [ln[:700] for ln, rel, w in card_lines if w][-8:]
+    rec['card_all_lines'] = [ln[:700] for ln, rel, w in card_lines][-6:]
+
+    # crash/stall/vram files
+    extra = {}
+    for rel, nm in (('data/7952987A/crashes.log', 'crashes_log'), ('data/stalls.log', 'stalls_log'),
+                    ('data/vram-observed.json', 'vram_observed')):
+        p = os.path.join(rundir, rel)
+        extra[nm] = {'bytes': os.path.getsize(p) if os.path.exists(p) else None}
+    rec['extra'] = extra
+    rec['err_bytes'] = os.path.getsize(os.path.join(rundir, 'err.txt')) if os.path.exists(os.path.join(rundir, 'err.txt')) else None
+    rec['out_bytes'] = os.path.getsize(os.path.join(rundir, 'out.txt')) if os.path.exists(os.path.join(rundir, 'out.txt')) else None
+    return rec
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('rundir')
+    ap.add_argument('--out', default='')
+    a = ap.parse_args()
+    rec = analyze(a.rundir)
+    if a.out:
+        with open(a.out, 'w', encoding='utf-8') as f:
+            json.dump(rec, f, indent=2, ensure_ascii=False)
+    print(json.dumps(rec, indent=2, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

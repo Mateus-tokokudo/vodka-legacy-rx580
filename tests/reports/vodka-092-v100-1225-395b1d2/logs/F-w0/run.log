@@ -1,0 +1,3 @@
+[w0] launched pid=2492 build=e8dfb251cb6c-20261227044655 at 2026-12-27T07:20:59Z
+[w0] title at +3.7s elapsed_us=1096173
+[w0] show: {'visible_before': True, 'style_before': '0x14000000', 'visible_after': True, 'style_after': '0x14000000'}
