@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "lmb-v100-20261227-stage67",
+  "kind": "lmb_v100_benchmark",
+  "state": "ready",
+  "prerequisites": {
+    "no_other_gpu_test": true,
+    "previous_task_id": "lmb-v100-20261227-stage66",
+    "previous_task_terminal": [
+      "complete",
+      "failed",
+      "blocked"
+    ]
+  },
+  "candidate": {
+    "branch": "lmb-dev",
+    "wrapper_commit": "c9e2155f05df61346c3f8ed7ad3ddf13154fff26",
+    "source_tree": "abc5b4096fb75f4c2d71d7d9f1cd0c6188a4a06d",
+    "artifact_id": 17946634404,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52035394100/artifacts/17946634404",
+    "artifact_sha256": "f0c12dafa1e1c1b10492920910561ae0f61aee4b9f9448c2871b5bc25eebad4a",
+    "status": "Full CI including actual signed paired DXIL saturated flat title/private row fixture passed, hardware corner refusals unverified"
+  },
+  "test": {
+    "goal": "Validate actual reduction from 342 identical 'no input row left for emulated mesh corner' failures across 44 mesh hashes in Stage64/66; distinguish new final interpolation/overlap refusals and count PSO failures. Measure one comparable scene if playable.",
+    "resolution": "1920x1080",
+    "upscaler": "same existing tested LMB profile, FG off",
+    "route": "same Stage64 world scene, separate copy/cache",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "LMB67 exact flat title-row fallback"
+    ],
+    "env": {
+      "LMB_NOMESH_WIDE_SCRATCH": "1"
+    },
+    "metrics": [
+      "exact raster link refusal count and distinct hashes",
+      "full refusal message histogram including final shared row validation",
+      "PSO E_INVALIDARG count",
+      "world entry and screenshots",
+      "FPS, GPU/CPU frame time, draw counts, VRAM"
+    ],
+    "rules": [
+      "One 1080p route only. Compare with Stage66 plus Stage64 342 failures. Record failures even if a new message substitutes for the old one; do not claim recovered coverage without proof.",
+      "If Stage66 failed to enter world due to runtime issue, stop and report blocker instead of blindly repeating.",
+      "No other V100 test, no interruption of existing user workload, no Codex, no release/tag/main changes."
+    ]
+  },
+  "report_path": "workbuddy/results/lmb-v100-20261227-stage67/REPORT.md"
+}
