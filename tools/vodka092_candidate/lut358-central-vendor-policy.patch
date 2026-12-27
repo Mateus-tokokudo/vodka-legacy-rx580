@@ -1,0 +1,13 @@
+diff --git a/crates/larp-gpu/src/shader_replace.rs b/crates/larp-gpu/src/shader_replace.rs
+index 5c4e26b55acfdcc2ff5f10ee26cff38862841a63..e84271ed78c90a47838dd13700f63179a51a3c1d 100644
+--- a/crates/larp-gpu/src/shader_replace.rs
++++ b/crates/larp-gpu/src/shader_replace.rs
+@@ -950,7 +950,7 @@ impl Replacements {
+         if key == LUT358 && self.bundled {
+             let host = crate::vendor::policy();
+             if !lut358_allowed(key, self.bundled, lut358_enabled(),
+-                host.vendor == crate::vendor::Vendor::Amd, host.device_id,
++                crate::vendor::amd(), host.device_id,
+                 host.translator.wine, crate::rt::on(), larp_shader::emit::sites::missed(),
+                 compact_views(), larp_shader::emit::view_heap_limit(),
+                 larp_shader::emit::heap_view_slot())

@@ -90,6 +90,14 @@ jobs:
       - name: Typecheck normal runtime
         working-directory: vodka-candidate
         run: cargo check --locked -p larp -p larp-gpu -p larp-hle -p larp-game --tests
+      - name: Validate centralized vendor policy before packaging
+        working-directory: vodka-candidate
+        env:
+          RUST_TEST_THREADS: '1'
+        run: |
+          cargo test --locked -p larp-gpu --lib vendor::tests::only_vendor_module_selects_host_policy -- --exact --nocapture 2>&1 | Tee-Object vendor-policy.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path vendor-policy.log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw 'Central vendor policy regression test did not execute.' }
       - name: Windows PowerShell package guard
         working-directory: vodka-candidate
         shell: powershell
@@ -111,7 +119,7 @@ jobs:
             Tee-Object -FilePath distant-shadow-miss-loader.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Select-String -Path distant-shadow-miss-loader.log -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw 'Distant-shadow replacement contract fixture was not executed.' }
-      - name: Test #339 optional LUT recovery, default identity and paired shader ABI
+      - name: "Test #339 optional LUT recovery, default identity and paired shader ABI"
         working-directory: vodka-candidate
         env:
           RUST_TEST_THREADS: '1'

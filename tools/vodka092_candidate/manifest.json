@@ -3,7 +3,7 @@
   "upstream_tree": "f298391192a514a1f11ae6a69754fc774bd2d2e1",
   "previous_legacy_tree": "3ec96f22c9cd5a36cf7ef46d810ba8e80e87e78f",
   "composite_tree": "c2771b415c2caa37f93eb91fd61f1e9cae3211e6",
-  "source_tree": "00bc85bd4efa7a6c323d455de8e5dc019114fce3",
+  "source_tree": "f2ee240c557d69702943efd1f51e99915a3b51dc",
   "overlay_sha256": "12544aea7f655f6275cbeb43bd6f0dc24921d2be5f392efe9a0864956c21181c",
   "uncompressed_sha256": "8c42606e4a0e7fd97db903914c4a2d73bed21c91eb654d3b8866f75d8fbeb1e8",
   "parts": 13,
@@ -595,6 +595,11 @@
       "name": "lut358-navi10-recovery-opt-in.patch",
       "sha256": "bc969e358f4bb237181b8aea6892cb75efd8faa48629cb5e95599495e90fc40a",
       "source_tree": "00bc85bd4efa7a6c323d455de8e5dc019114fce3"
+    },
+    {
+      "name": "lut358-central-vendor-policy.patch",
+      "sha256": "cb5d91ca4e82e628442c1ad0eb367a9fd74a349863f0d38c744e8fe4758969e7",
+      "source_tree": "f2ee240c557d69702943efd1f51e99915a3b51dc"
     }
   ],
   "compact_experiment": true
