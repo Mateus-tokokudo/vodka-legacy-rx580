@@ -1,0 +1,178 @@
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index 12852fc..6864c57 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -431,6 +431,22 @@ fn emulated_corner_spare_row(inputs:&[SigElement],e:&SigElement,packed:bool,allo
+     })
+ }
+ 
++/// Last resort for paired NoMesh only: relocate the private corner's
++/// physical columns, never the original title element. The source column
++/// is sealed in its synthetic semantic and re-proved by the unpack linker.
++fn emulated_corner_relocated_row(inputs:&[SigElement],e:&SigElement,packed:bool)->Option<(u32,u8)> {
++    if packed||e.half||!matches!(e.comp,4|5|9)||!(1..=4).contains(&e.cols)||
++        e.col.checked_add(e.cols).is_none_or(|end|end>4){return None}
++    for col in 0..=4-e.cols {
++        if col==e.col {continue;}
++        let candidate=SigElement{col,..e.clone()};
++        if let Some(row)=emulated_corner_spare_row(inputs,&candidate,false,true) {
++            return Some((row,col));
++        }
++    }
++    None
++}
++
+ fn emulated_corner_input(inputs:&mut Vec<SigElement>,id:usize,k:u8,packed:bool)->Result<usize,Why> {
+     let e=inputs.get(id).ok_or("missing original mesh pixel input")?;
+     if e.kind!=0 || e.interp!=1 || k>2 || synthetic_barycentric_name(e) ||
+@@ -439,14 +455,19 @@ fn emulated_corner_input(inputs:&mut Vec<SigElement>,id:usize,k:u8,packed:bool)-
+     }
+     if k==0 {return Ok(id);}
+     let name=format!("{}{k}_{}",super::mesh_unpack::EMULATED_CORNER,e.name);
+-    if let Some(at)=inputs.iter().position(|o|o.kind==0 && o.name==name && o.index==e.index &&
+-        o.comp==e.comp && o.col==e.col && o.cols==e.cols && o.half==e.half && o.interp==1) {
++    let relocate=super::nomesh_raster_io()&&!packed&&!e.half;
++    let moved=format!("{}{k}C{}_{}",super::mesh_unpack::EMULATED_CORNER,e.col,e.name);
++    if let Some(at)=inputs.iter().position(|o|o.kind==0 && o.index==e.index &&
++        o.comp==e.comp && o.cols==e.cols && o.half==e.half && o.interp==1 &&
++        ((o.name==name && o.col==e.col) || (relocate && o.name==moved && o.col!=e.col))) {
+         return Ok(at);
+     }
+-    let row=emulated_input_row(inputs).or_else(||emulated_corner_spare_row(inputs,e,packed,false))
+-        .or_else(||super::nomesh_raster_io().then(||emulated_corner_spare_row(inputs,e,packed,true)).flatten())
+-        .ok_or("no input row left for emulated mesh corner")?;
+-    inputs.push(SigElement{name,row:Some(row),interp:1,usage:0,..e.clone()});
++    let original=emulated_input_row(inputs).or_else(||emulated_corner_spare_row(inputs,e,packed,false))
++        .or_else(||super::nomesh_raster_io().then(||emulated_corner_spare_row(inputs,e,packed,true)).flatten());
++    let (name,row,col)=if let Some(row)=original {(name,row,e.col)}
++        else if let Some((row,col))=relocate.then(||emulated_corner_relocated_row(inputs,e,packed)).flatten(){(moved,row,col)}
++        else{return Err("no input row left for emulated mesh corner")};
++    inputs.push(SigElement{name,row:Some(row),col,interp:1,usage:0,..e.clone()});
+     Ok(inputs.len()-1)
+ }
+ 
+@@ -25542,12 +25563,33 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             assert!(!emulated_corner_title_rows_valid(&inputs));
+             let mut bad=title.clone();
+             for x in &mut bad{x.comp=5;}
+-            bad[1].comp=9;
++            bad[1].comp=9;bad[1].col=0;bad[1].cols=4;
+             assert!(emulated_corner_input(&mut bad,1,1,false).is_err());
+             assert!(emulated_corner_input(&mut title.clone(),1,1,true).is_err());
+         });
+     }
+ 
++    #[test]
++    fn nomesh_relocated_corner_keeps_original_columns_and_identity() {
++        let title:Vec<_>=(0..32).map(|r|SigElement{row:Some(r),index:r,..input(false)}).collect();
++        assert!(emulated_corner_input(&mut title.clone(),0,1,false).is_err());
++        super::super::with_nomesh_raster_io(||{
++            let mut inputs=title.clone();
++            let a=emulated_corner_input(&mut inputs,0,1,false).unwrap();
++            let b=emulated_corner_input(&mut inputs,0,2,false).unwrap();
++            assert_eq!((inputs[a].row,inputs[a].col),(Some(0),2));
++            assert_eq!((inputs[b].row,inputs[b].col),(Some(1),2));
++            assert_eq!(inputs[a].name,"LARPV1C0_TEXCOORD");
++            assert_eq!(inputs[b].name,"LARPV2C0_TEXCOORD");
++            assert_eq!(emulated_corner_input(&mut inputs,0,1,false).unwrap(),a);
++            assert!(inputs[..32].iter().zip(&title).all(|(a,b)|a.row==b.row&&a.col==b.col&&a.name==b.name));
++            assert!(emulated_corner_title_rows_valid(&inputs));
++            inputs[0].interp=2;
++            assert!(!emulated_corner_title_rows_valid(&inputs));
++            assert!(emulated_corner_input(&mut title.clone(),0,1,true).is_err());
++        });
++    }
++
+     #[test]
+     fn saturated_private_corner_ps_and_mesh_producer_validate() {
+         let native=NativeProgram{stage:HwStage::Ps,wave64:false,vgprs:16,
+@@ -25562,7 +25604,7 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             SigElement{name:"SV_Position".into(),index:0,kind:3,comp:9,interp:4,
+                 row:Some(0),col:0,cols:4,usage:0,half:false}];
+         for r in 3..29{inputs.push(SigElement{index:100+r,row:Some(r),
+-            col:if r==4{2}else{0},cols:if r==4{2}else{1},..input(false)});}
++            col:if r==4{2}else{0},cols:if matches!(r,4|5){2}else{1},..input(false)});}
+         let mut vertex_outputs=Vec::new();let mut dwords=0;
+         for e in &inputs{
+             vertex_outputs.push(MeshOutput{name:e.name.clone(),index:e.index,kind:e.kind,comp:e.comp,
+@@ -25580,8 +25622,14 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             let mut vals=[l.vertex_input(0,0,1).unwrap(),l.vertex_input(0,1,2).unwrap(),
+                 l.vertex_input(1,0,1).unwrap(),l.vertex_input(1,1,2).unwrap()];
+             let extra=l.vertex_input(4,0,1).unwrap();
++            // Row 2 still has columns 0..1. Fill them, then this second
++            // corner from original row 5 must be physically relocated.
++            let exact=l.vertex_input(5,0,1).unwrap();
++            let shifted=l.vertex_input(5,1,2).unwrap();
+             let entry=l.s.entry;let zero=l.s.m.i32(0);
+             vals[0]=l.s.m.bin(entry,Bin::Add,vals[0],extra);
++            vals[1]=l.s.m.bin(entry,Bin::Add,vals[1],exact);
++            vals[2]=l.s.m.bin(entry,Bin::Add,vals[2],shifted);
+             for (c,v) in vals.into_iter().enumerate(){
+                 let col=l.s.m.i8(c as u8);
+                 l.s.op(entry,"storeOutput.f32",Attr::NoUnwind,l.s.t.void,5,&[zero,zero,col,v]);
+@@ -25600,6 +25648,7 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             assert!(corners.iter().any(|e|e.col==2&&e.cols==2));
+         }
+         assert!(sig.iter().any(|e|e.row==Some(1)&&e.col==2&&e.index==104&&e.name.starts_with("LARPV")));
++        assert!(sig.iter().any(|e|e.col==1&&e.index==105&&e.name=="LARPV2C0_TEXCOORD"));
+         let emu=MeshEmu{threads:32,max_vertices:3,max_primitives:1,vertex_dwords:dwords,prim_dwords:0,
+             reads_group_id:false,mapped_group_id:false,vertex_outputs,prim_outputs:vec![]};
+         let vs=mesh_unpack_vertex_shader_with_barycentrics(&emu,&ps).unwrap();
+diff --git a/crates/larp-shader/src/emit/mesh_unpack.rs b/crates/larp-shader/src/emit/mesh_unpack.rs
+index 59b1289..ea7d56e 100644
+--- a/crates/larp-shader/src/emit/mesh_unpack.rs
++++ b/crates/larp-shader/src/emit/mesh_unpack.rs
+@@ -198,8 +198,14 @@ fn plan_mode(emu:&MeshEmu,inputs:&[SigElement],interps:Option<&crate::det::HashM
+                 sig.interp=if matches!(mode,2|3|6) {2} else {4};
+                 Source::Weights
+             } else {
+-                let (k,name)=input.name.strip_prefix(EMULATED_CORNER).and_then(|r|r.split_once('_'))
++                let (key,name)=input.name.strip_prefix(EMULATED_CORNER).and_then(|r|r.split_once('_'))
+                     .ok_or_else(||unsupported("invalid synthetic mesh corner name"))?;
++                let (k,origin_col)=if let Some((k,col))=key.split_once('C') {
++                    let col=col.parse::<u8>().ok().filter(|&col|col!=input.col &&
++                        col.checked_add(input.cols).is_some_and(|end|end<=4))
++                        .ok_or_else(||unsupported("invalid relocated synthetic corner source column"))?;
++                    (k,col)
++                }else{(key,input.col)};
+                 let k=k.parse::<u8>().ok().filter(|&k|matches!(k,1|2))
+                     .ok_or_else(||unsupported("invalid synthetic mesh corner index"))?;
+                 if mode!=1 || input.half {return Err(unsupported("synthetic mesh corner must be a flat full-width attribute"));}
+@@ -207,9 +213,10 @@ fn plan_mode(emu:&MeshEmu,inputs:&[SigElement],interps:Option<&crate::det::HashM
+                 // Require one exact original pixel signature before
+                 // resolving a mesh output; no fallback to fabricated values.
+                 let mut original=inputs.iter().filter(|e|e.kind==0 && e.name.eq_ignore_ascii_case(name) &&
+-                    e.index==input.index && e.comp==input.comp && e.col==input.col && e.cols==input.cols);
++                    e.index==input.index && e.comp==input.comp && e.col==origin_col && e.cols==input.cols);
+                 let of=original.next().ok_or_else(||unsupported("synthetic corner lacks original pixel input"))?;
+-                if original.next().is_some() || of.half {return Err(unsupported("ambiguous or half-width synthetic corner source"));}
++                let origin_mode=of.row.and_then(|row|interps.and_then(|map|map.get(&(true,row,of.col,0)).copied())).unwrap_or(of.interp);
++                if original.next().is_some() || of.half || (origin_col!=input.col && origin_mode!=1) {return Err(unsupported("ambiguous, nonflat relocated or half-width synthetic corner source"));}
+                 let (mapped,primitive,skip)=find_output(emu,of).ok_or_else(||unsupported("synthetic corner lacks a unique mesh output"))?;
+                 if omitted_generic(mapped.dword_offset) || mapped.comp!=input.comp || skip.checked_add(input.cols).is_none_or(|n|n>mapped.cols) {
+                     return Err(unsupported("incompatible synthetic corner components"));
+@@ -714,6 +721,24 @@ mod tests {
+         validate(&bytes, "lmb-unpack-linked.vs.dxil");
+     }
+ 
++    #[test]
++    fn nomesh_relocated_corner_link_proves_original_source_column() {
++        let emu=sample();
++        let mut inputs=pixel_inputs();
++        inputs[1].interp=1;
++        inputs.push(SigElement{name:"LARPV2C1_TEXCOORD".into(),row:Some(3),col:0,..inputs[1].clone()});
++        let out=plan_mode(&emu,&inputs,None,true).unwrap();
++        assert!(matches!(out[3].source,Source::Corner{k:2,offset:4}));
++        assert_eq!(out[3].sig.col,0);
++        assert!(!matches!(out[3].source,Source::Vertex(_)));
++        let mut bad=inputs.clone();bad[3].name="LARPV2C2_TEXCOORD".into();
++        assert!(plan_mode(&emu,&bad,None,true).is_err());
++        let mut bad=inputs.clone();bad[3].name="LARPV2C0_TEXCOORD".into();
++        assert!(plan_mode(&emu,&bad,None,true).is_err());
++        let mut bad=inputs.clone();bad[1].interp=2;
++        assert!(plan_mode(&emu,&bad,None,true).is_err());
++    }
++
+     #[test]
+     fn explicit_barycentric_producer_uses_true_corners_and_one_hot_weights() {
+         let emu=sample();
