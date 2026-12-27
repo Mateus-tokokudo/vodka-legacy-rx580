@@ -1,0 +1,158 @@
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index c59d4a9..d2e8498 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -408,17 +408,19 @@ fn emulated_input_row(inputs:&[SigElement])->Option<u32> {
+     (0..32).find(|&r|used&(1u32<<r)==0)
+ }
+ 
+-/// Once all full rows are occupied, share only an already-private corner
++/// Once all full rows are occupied, prefer an already-private corner
+ /// row with disjoint physical columns of exactly the same full-width type.
+-/// Keep original columns unchanged: the VS/GS source mapping uses them.
+-fn emulated_corner_spare_row(inputs:&[SigElement],e:&SigElement,packed:bool)->Option<u32> {
++/// For the paired NoMesh VS only, a matching flat generic title row can
++/// provide spare columns too. Original physical columns never move.
++fn emulated_corner_spare_row(inputs:&[SigElement],e:&SigElement,packed:bool,allow_title:bool)->Option<u32> {
+     if packed||e.half||!matches!(e.comp,4|5|9)||e.cols==0||
+         e.col.checked_add(e.cols).is_none_or(|end|end>4){return None}
+     let mask=((1u8<<e.cols)-1)<<e.col;
+     (0..32).find(|&r|{
+         let mut occupied=0u8;
+         for o in inputs.iter().filter(|o|o.row==Some(r)){
+-            if o.kind!=0||!o.name.starts_with(super::mesh_unpack::EMULATED_CORNER)||
++            if o.kind!=0||(!o.name.starts_with(super::mesh_unpack::EMULATED_CORNER)
++                && (!allow_title || synthetic_barycentric_name(o)))||
+                 o.comp!=e.comp||o.interp!=1||o.half||o.cols==0||
+                 o.col.checked_add(o.cols).is_none_or(|end|end>4){return false}
+             let m=((1u8<<o.cols)-1)<<o.col;
+@@ -441,12 +443,37 @@ fn emulated_corner_input(inputs:&mut Vec<SigElement>,id:usize,k:u8,packed:bool)-
+         o.comp==e.comp && o.col==e.col && o.cols==e.cols && o.half==e.half && o.interp==1) {
+         return Ok(at);
+     }
+-    let row=emulated_input_row(inputs).or_else(||emulated_corner_spare_row(inputs,e,packed))
++    let row=emulated_input_row(inputs).or_else(||emulated_corner_spare_row(inputs,e,packed,false))
++        .or_else(||super::nomesh_raster_io().then(||emulated_corner_spare_row(inputs,e,packed,true)).flatten())
+         .ok_or("no input row left for emulated mesh corner")?;
+     inputs.push(SigElement{name,row:Some(row),interp:1,usage:0,..e.clone()});
+     Ok(inputs.len()-1)
+ }
+ 
++/// Input interpolation can be finalized lazily after a corner is first
++/// allocated. Recheck any title/private shared row before finishing DXIL,
++/// so a later smooth use or physical signature change cannot create an
++/// invalid paired ABI. Standalone/ordinary barycentric translation never
++/// enables the new title-row fallback.
++fn emulated_corner_title_rows_valid(inputs:&[SigElement])->bool {
++    inputs.iter().filter(|e|e.name.starts_with(super::mesh_unpack::EMULATED_CORNER))
++        .all(|e|{
++            let Some(row)=e.row else{return false};
++            let mut mask=0u8;
++            let shared=inputs.iter().any(|o|o.row==Some(row)&&!synthetic_barycentric_name(o));
++            if !shared{return true;}
++            for o in inputs.iter().filter(|o|o.row==Some(row)){
++                if o.kind!=0||o.comp!=e.comp||!matches!(o.comp,4|5|9)||o.interp!=1||
++                    o.half||o.cols==0||o.col.checked_add(o.cols).is_none_or(|end|end>4)||
++                    o.name==super::mesh_unpack::EMULATED_BARYCENTRICS{return false;}
++                let occupied=((1u8<<o.cols)-1)<<o.col;
++                if mask&occupied!=0{return false;}
++                mask|=occupied;
++            }
++            true
++        })
++}
++
+ /// Top eight reciprocal bits plus the remaining rounded term. Separate
+ /// multiplication and addition give the nearest quotient for widths 1–16.
+ pub(super) fn normalized_reciprocal_split(w: u32) -> (f32, f32) {
+@@ -7333,6 +7360,10 @@ impl<'a> Lower<'a> {
+             return Err(unsupported(0, "a join made after the joins were filled"));
+         }
+         self.finish_packed_signatures();
++        if self.s.pixel && emulate_mesh_barycentrics() && super::nomesh_raster_io()
++            && !emulated_corner_title_rows_valid(&self.s.inputs) {
++            return Err(unsupported(0,"NoMesh shared corner row changed interpolation or physical occupancy"));
++        }
+         self.raw.verify()?;
+         let mesh_shape = self.mesh_shape_now();
+         if LANE_PAIRS.get() {
+@@ -25482,6 +25513,32 @@ pub(super) mod emulated_mesh_barycentric_tests {
+         bad[a].interp=2;bad[b].interp=2;assert!(emulated_corner_input(&mut bad,1,1,false).is_err());
+     }
+ 
++    #[test]
++    fn nomesh_saturated_flat_title_row_sharing_is_exact_and_scoped() {
++        let mut title:Vec<_>=(0..32).map(|r|SigElement{row:Some(r),index:r,..input(false)}).collect();
++        title[1].col=2;
++        assert!(emulated_corner_input(&mut title.clone(),1,1,false).is_err());
++        super::super::with_nomesh_raster_io(||{
++            let mut inputs=title.clone();
++            let a=emulated_corner_input(&mut inputs,1,1,false).unwrap();
++            let b=emulated_corner_input(&mut inputs,1,2,false).unwrap();
++            assert_eq!((inputs[a].row,inputs[a].col),(Some(0),2));
++            assert_eq!((inputs[b].row,inputs[b].col),(Some(2),2));
++            assert!(emulated_corner_title_rows_valid(&inputs));
++            inputs[0].interp=2;
++            assert!(!emulated_corner_title_rows_valid(&inputs));
++            inputs[0].interp=1;inputs[0].cols=3;
++            assert!(!emulated_corner_title_rows_valid(&inputs));
++            inputs[0].cols=2;inputs[0].half=true;
++            assert!(!emulated_corner_title_rows_valid(&inputs));
++            let mut bad=title.clone();
++            for x in &mut bad{x.comp=5;}
++            bad[1].comp=9;
++            assert!(emulated_corner_input(&mut bad,1,1,false).is_err());
++            assert!(emulated_corner_input(&mut title.clone(),1,1,true).is_err());
++        });
++    }
++
+     #[test]
+     fn saturated_private_corner_ps_and_mesh_producer_validate() {
+         let native=NativeProgram{stage:HwStage::Ps,wave64:false,vgprs:16,
+@@ -25495,7 +25552,8 @@ pub(super) mod emulated_mesh_barycentric_tests {
+         let mut inputs=vec![input(false),SigElement{index:8,row:Some(2),col:2,..input(false)},
+             SigElement{name:"SV_Position".into(),index:0,kind:3,comp:9,interp:4,
+                 row:Some(0),col:0,cols:4,usage:0,half:false}];
+-        for r in 3..29{inputs.push(SigElement{index:100+r,row:Some(r),col:0,cols:1,..input(false)});}
++        for r in 3..29{inputs.push(SigElement{index:100+r,row:Some(r),
++            col:if r==4{2}else{0},cols:if r==4{2}else{1},..input(false)});}
+         let mut vertex_outputs=Vec::new();let mut dwords=0;
+         for e in &inputs{
+             vertex_outputs.push(MeshOutput{name:e.name.clone(),index:e.index,kind:e.kind,comp:e.comp,
+@@ -25506,20 +25564,24 @@ pub(super) mod emulated_mesh_barycentric_tests {
+         let parts=Parts{native:&native,p:&p,st:&st,io:&io,res:&res,inputs,
+             outputs:vec![SigElement{name:"SV_Target".into(),index:0,kind:16,comp:9,interp:0,
+                 row:Some(0),col:0,cols:4,usage:15,half:false}],prims:vec![],mesh_stride:0};
+-        let ps=with_emulated_mesh_barycentrics(||{
++        let ps=super::super::with_nomesh_raster_io(||with_emulated_mesh_barycentrics(||{
+             let fixed=Fixed::new(&parts);let bad=HashMap::default();let ask=HashSet::default();
+             let mut l=Lower::new(&parts,&fixed,&bad,&ask,&ask,&ask,None);
+             let _=l.barycentric(Barycentric::PerspectiveCenter,0);
+-            let vals=[l.vertex_input(0,0,1).unwrap(),l.vertex_input(0,1,2).unwrap(),
++            let mut vals=[l.vertex_input(0,0,1).unwrap(),l.vertex_input(0,1,2).unwrap(),
+                 l.vertex_input(1,0,1).unwrap(),l.vertex_input(1,1,2).unwrap()];
++            let extra=l.vertex_input(4,0,1).unwrap();
+             let entry=l.s.entry;let zero=l.s.m.i32(0);
++            vals[0]=l.s.m.bin(entry,Bin::Add,vals[0],extra);
+             for (c,v) in vals.into_iter().enumerate(){
+                 let col=l.s.m.i8(c as u8);
+                 l.s.op(entry,"storeOutput.f32",Attr::NoUnwind,l.s.t.void,5,&[zero,zero,col,v]);
+             }
+             l.s.m.terminate(entry,Term::Ret);
+-            l.finish_packed_signatures();l.s.finish()
+-        });
++            l.finish_packed_signatures();
++            assert!(emulated_corner_title_rows_valid(&l.s.inputs));
++            l.s.finish()
++        }));
+         let c=Container::parse(&ps).unwrap();
+         let sig=super::super::host_signature(c.part(FourCC::ISG1).unwrap().data).unwrap();
+         for row in 30..32{
+@@ -25528,6 +25590,7 @@ pub(super) mod emulated_mesh_barycentric_tests {
+             assert!(corners.iter().any(|e|e.col==0&&e.cols==2));
+             assert!(corners.iter().any(|e|e.col==2&&e.cols==2));
+         }
++        assert!(sig.iter().any(|e|e.row==Some(1)&&e.col==2&&e.index==104&&e.name.starts_with("LARPV")));
+         let emu=MeshEmu{threads:32,max_vertices:3,max_primitives:1,vertex_dwords:dwords,prim_dwords:0,
+             reads_group_id:false,mapped_group_id:false,vertex_outputs,prim_outputs:vec![]};
+         let vs=mesh_unpack_vertex_shader_with_barycentrics(&emu,&ps).unwrap();

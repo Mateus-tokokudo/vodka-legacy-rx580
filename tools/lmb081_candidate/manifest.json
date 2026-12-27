@@ -1,7 +1,7 @@
 {
   "upstream_commit": "eb5ba05611369b495a6cdffde0dd7fe9fd794485",
   "upstream_tree": "52cc80ae81eef6891def36861bb824ea835d0864",
-  "source_tree": "0bac26443457e45f77e191ea8a90e15b44a3be72",
+  "source_tree": "abc5b4096fb75f4c2d71d7d9f1cd0c6188a4a06d",
   "candidate": true,
   "production_ready": false,
   "post_patches": [
@@ -429,6 +429,11 @@
       "name": "nomesh-coalesced-export-writes.patch",
       "sha256": "103c5f51fb756a6fae776059e426a9d40d15f591076d042e1be6ea232fc7868b",
       "source_tree": "0bac26443457e45f77e191ea8a90e15b44a3be72"
+    },
+    {
+      "name": "nomesh-flat-title-corner-sharing.patch",
+      "sha256": "c7cac50af313b03a32a4cc32037072b69298aebc608f4816c9913bdeae47fb35",
+      "source_tree": "abc5b4096fb75f4c2d71d7d9f1cd0c6188a4a06d"
     }
   ]
 }
