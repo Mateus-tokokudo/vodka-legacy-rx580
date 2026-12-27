@@ -228,3 +228,20 @@ relative slice 0/mip 0 for all five existing formats. Require actual
 150/164 (float) or 106/120 (UNORM) readbacks, plus mismatch and invalid
 array-range tests. All prior 2D and sampler tests retained. Game/old-GPU
 compatibility and performance remain unverified. No release.
+
+## Stage 16: exact native copied cube texture sampling (experimental)
+
+Stage15 full Linux/Windows CI passed. Accept ordinary float TextureCube
+(shape 5) only with explicit native view kind 9, square backing, exactly
+six real faces and exact mip range, independent on-device cube-format
+support. No cube arrays, typeless/integer/depth, writes, aliasing, partial
+or fabricated faces. Existing copied-object generation, every named face
+Home proof, default component mapping and no LOD clamp are unchanged.
+
+The SDK DXC/WARP fixture uploads six distinct float faces (1..6) or
+alternating normalized faces (0/1) into actual mip 1, then samples all six
+cube directions using the two proved sampler records. Weighted actual
+readback is 424/438 for float, 145/159 for UNORM; CI requires receipts for
+all five tested formats and retains previous 2D/array tests. Reject wrong
+cube size, face count, mip, view kind and missing independent cube
+capability. No claim of game progress or GPU speed from this fixture.
