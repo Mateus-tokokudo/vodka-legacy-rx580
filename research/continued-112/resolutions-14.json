@@ -60,7 +60,13 @@
       "raw_sha256": "dc1a08a757537d05dc860f63a6d509f4527023eee6530400edaa07c874c13f03",
       "gzip_sha256": "2ea696d1da650b37bfbac4542d10e24319104bdf7153ec30b02d7d3e44eca978",
       "result_tree": "7a8c2e1fad105a078729f033c20ca3c57cf08a9d"
+    },
+    {
+      "file": "stage14-rough-probe-specular-guard.patch.gz",
+      "raw_sha256": "7cc698fc1fa40002eff3384953b6e1f708eff28800f6978c5d0a93b08eff42e7",
+      "gzip_sha256": "8c311d999f70dbbb0918f86e77805347ab45a89db6848418263a658b58440ef5",
+      "result_tree": "8b2f5c8a61902ccbf05d6fb337f3b89338e954c4"
     }
   ],
-  "tree": "7a8c2e1fad105a078729f033c20ca3c57cf08a9d"
+  "tree": "8b2f5c8a61902ccbf05d6fb337f3b89338e954c4"
 }

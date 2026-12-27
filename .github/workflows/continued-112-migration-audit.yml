@@ -30,7 +30,7 @@ jobs:
           x=json.load(open('continued-migration-ledger.json'))
           assert x['remaining_conflict_paths']==len(x['remaining_paths'])==0
           assert x['resolved_conflict_paths']==80 and not x['production_ready']
-          assert x['merged_source_tree']=='7a8c2e1fad105a078729f033c20ca3c57cf08a9d'
+          assert x['merged_source_tree']=='8b2f5c8a61902ccbf05d6fb337f3b89338e954c4'
           PY
           git -C continued-migration-source bundle create "$PWD/continued-source.bundle" refs/heads/continued-ci-source
       - name: Fetch hash-pinned SDK once on the verified source
@@ -62,7 +62,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '7a8c2e1fad105a078729f033c20ca3c57cf08a9d') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '8b2f5c8a61902ccbf05d6fb337f3b89338e954c4') { throw 'Source tree mismatch' }
       - name: Restore checked FidelityFX stock
         working-directory: source
         run: |
@@ -75,7 +75,7 @@ jobs:
       - name: Validate non-RT lighting, vendor policy and NoMesh regressions
         working-directory: source
         run: |
-          foreach ($test in @('only_vendor_module_selects_host_policy','distant_shadow_miss_policy_and_prunes_only_unbound_walk_roots','vbuffer_miss_is_independent_and_opt_in','community_water_modes_are_independent_strict_and_opt_in','lut358_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','lut358_disabled_bundled_replacement_does_not_change_warm_identity','ambient::tests::the_passes_compile','history_camera_words_reject_bad_views_and_keep_frame_tags','clear_air_cap_bounds_dark_interiors','mesh_flush_reason_is_exclusive_and_preserves_original_trigger','mesh_arena_budget_retries_actual_smaller_ring','lighting_needs_setup_failure_or_unanswered_work','unbuilt_rt_guard_defaults_to_radeon_and_no_inline_rt','verified_ambient_depth_contract_and_odd_half_geometry','output_views_match_native_ambient_shader_types','helper_compute_texture_sanitizer_is_idempotent','reflection_confidence_requires_exact_layer_and_camera_receipt','reentry_exact_key_bounded_and_expiry','reentry_selection_has_strict_prefix_and_progress','reentry_soft_preference_keeps_accounting_and_pressure_order','a_zero_budget_drops_kept_textures_and_enforces_zero_on_later_releases','a_cap_eviction_cannot_supply_the_same_space_twice','scheduled_trim_detaches_in_order_before_retiring_textures','reflection_audit_exact_pass_and_output_receipt','reflection_writer_exact_spatial_colour_and_packed_surface')) {
+          foreach ($test in @('only_vendor_module_selects_host_policy','distant_shadow_miss_policy_and_prunes_only_unbound_walk_roots','vbuffer_miss_is_independent_and_opt_in','community_water_modes_are_independent_strict_and_opt_in','lut358_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','lut358_disabled_bundled_replacement_does_not_change_warm_identity','ambient::tests::the_passes_compile','history_camera_words_reject_bad_views_and_keep_frame_tags','clear_air_cap_bounds_dark_interiors','mesh_flush_reason_is_exclusive_and_preserves_original_trigger','mesh_arena_budget_retries_actual_smaller_ring','lighting_needs_setup_failure_or_unanswered_work','unbuilt_rt_guard_defaults_to_radeon_and_no_inline_rt','verified_ambient_depth_contract_and_odd_half_geometry','output_views_match_native_ambient_shader_types','helper_compute_texture_sanitizer_is_idempotent','reflection_confidence_requires_exact_layer_and_camera_receipt','reentry_exact_key_bounded_and_expiry','reentry_selection_has_strict_prefix_and_progress','reentry_soft_preference_keeps_accounting_and_pressure_order','a_zero_budget_drops_kept_textures_and_enforces_zero_on_later_releases','a_cap_eviction_cannot_supply_the_same_space_twice','scheduled_trim_detaches_in_order_before_retiring_textures','reflection_audit_exact_pass_and_output_receipt','reflection_writer_exact_spatial_colour_and_packed_surface','rough_specular_guard_exact_nonrt_opt_in_only')) {
             $log = ($test -replace ':','_') + '.log'
             cargo test --locked -p larp-gpu --lib --features diagnostics $test -- --nocapture 2>&1 | Tee-Object $log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -106,7 +106,9 @@ jobs:
         with:
           persist-credentials: false
           path: audit-harness
-          sparse-checkout: research/continued-112/reflection-camera-warp.cpp
+          sparse-checkout: |
+            research/continued-112/reflection-camera-warp.cpp
+            research/continued-112/rough-specular-guard-warp.cpp
           sparse-checkout-cone-mode: false
       - name: WARP readback of exact verified reflection confidence shader
         run: |
@@ -120,6 +122,16 @@ jobs:
           & .\reflection-camera-warp.exe reflection-source.hlsl 2>&1 | Tee-Object reflection-camera-warp.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Select-String -Path reflection-camera-warp.log -SimpleMatch '3456 channel reads')) { throw 'Missing real readback receipt' }
+      - name: WARP readback of exact rough probe specular guard
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC unavailable' }
+          $command = 'call "{0}\Common7\Tools\VsDevCmd.bat" -arch=x64 && cl /nologo /O2 /std:c++17 /EHsc /W4 audit-harness\research\continued-112\rough-specular-guard-warp.cpp /Fe:rough-specular-guard-warp.exe /link d3d12.lib dxgi.lib d3dcompiler.lib' -f $vs
+          cmd /d /c $command
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\rough-specular-guard-warp.exe source/shaders/nomesh-variants/no-ray/34fb51b8a0312e82.compute.hlsl source/shaders/nomesh-variants/no-ray/heap-2097152/34fb51b8a0312e82.compute.hlsl 2>&1 | Tee-Object rough-specular-guard-warp.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path rough-specular-guard-warp.log -SimpleMatch '16 cases, 64 channel reads')) { throw 'Missing rough guard WARP readback receipt' }
       - name: Windows core and shader compilation
         if: always()
         working-directory: source
@@ -131,7 +143,7 @@ jobs:
         working-directory: source
         run: |
           $env:LARP_SHADER_REPLACE = (Resolve-Path target/shader-replace).ProviderPath
-          foreach ($test in @('packaged_lut358_runtime_contract','packaged_distant_shadow_miss_contract')) {
+          foreach ($test in @('packaged_lut358_runtime_contract','packaged_distant_shadow_miss_contract','packaged_rough_specular_guard_contract')) {
             cargo test --locked -p larp-gpu --lib --features diagnostics $test -- --ignored --nocapture 2>&1 | Tee-Object "$test.log"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path "$test.log" -SimpleMatch '1 passed; 0 failed; 0 ignored')) { throw "missing compiled-pack test: $test" }
@@ -153,7 +165,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '7a8c2e1fad105a078729f033c20ca3c57cf08a9d') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '8b2f5c8a61902ccbf05d6fb337f3b89338e954c4') { throw 'Source tree mismatch' }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -178,7 +190,7 @@ jobs:
       - name: Exact standalone source checkout
         run: |
           git clone --branch continued-ci-source continued-source.bundle source
-          test "$(git -C source rev-parse 'HEAD^{tree}')" = '7a8c2e1fad105a078729f033c20ca3c57cf08a9d'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = '8b2f5c8a61902ccbf05d6fb337f3b89338e954c4'
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal
       - name: Portable core, formats, game, pipeline and shader tests
@@ -198,7 +210,7 @@ jobs:
       - name: Exact standalone source checkout
         run: |
           git clone --branch continued-ci-source continued-source.bundle source
-          test "$(git -C source rev-parse 'HEAD^{tree}')" = '7a8c2e1fad105a078729f033c20ca3c57cf08a9d'
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = '8b2f5c8a61902ccbf05d6fb337f3b89338e954c4'
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -233,7 +245,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '7a8c2e1fad105a078729f033c20ca3c57cf08a9d') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '8b2f5c8a61902ccbf05d6fb337f3b89338e954c4') { throw 'Source tree mismatch' }
           New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
           tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -283,7 +295,7 @@ jobs:
           git config --global core.longpaths true
           git clone --branch continued-ci-source continued-source.bundle source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '7a8c2e1fad105a078729f033c20ca3c57cf08a9d') { throw 'Source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '8b2f5c8a61902ccbf05d6fb337f3b89338e954c4') { throw 'Source tree mismatch' }
           New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
           tar -xzf continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
