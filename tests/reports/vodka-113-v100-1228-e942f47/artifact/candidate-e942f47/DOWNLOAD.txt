@@ -1,0 +1,9 @@
+repo: cgz12345/vodka-legacy
+workflow run: 52286518488 (branch vodka-continued-dev, headSha e942f477fbcc1267b20e9a10c5d6783f7f026cb0, conclusion success)
+artifact id: 18046988133
+artifact url: https://github.com/cgz12345/vodka-legacy/actions/runs/52286518488/artifacts/18046988133
+outer artifact zip: artifact-18046988133.zip bytes 59951451 sha256 3895f4527e996c1aacf3a1ed3058c86dfc9389f4bba76244108d52a9646330bc (= task outer SHA256)
+inner package: source/dist/vodka-continued-win64.zip bytes 60054274 sha256 661a9f44c2c7abeb8f2a4674a7f9e96ecbfd44a824ff6bedb5647266533e6700 (= SHA256SUMS.txt, = task inner SHA256)
+BUILD-ID: 12d7104e45eb-20261228114439
+packaged files: vodka-continued.exe (39988736 B), vodka-continued-launcher.exe (21616128 B), shader-replace/ (354 files), virage-v0.7.3.legacy1-*.zip, scripts/, D3D12/, dlss/, fsr/, mfg/, streamline/, xess/, SDL3.dll
+note: archive/inner zip/EXE/DLL/shader pack/runtime installers are NOT committed to results; only metadata files here.

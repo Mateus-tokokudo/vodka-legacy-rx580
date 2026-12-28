@@ -1,0 +1,515 @@
+===== A-vis (3638 lines) =====
+-- hitch: frame interval  x79
+   2026-12-28T13:53:46.603093Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=657.6 present_ms=0.4 dlssfg_ms=0.0 prep_ms=111.8 pre_prep_ms=0.8 gpu_wait_ms=0.0 thin_wait_ms=543.1 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=19 c
+   2026-12-28T13:53:47.530668Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=80.0 present_ms=0.5 dlssfg_ms=0.0 prep_ms=78.8 pre_prep_ms=0.0 gpu_wait_ms=0.0 thin_wait_ms=0.0 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=16 card_
+   2026-12-28T13:57:05.099193Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=92.1 present_ms=0.4 dlssfg_ms=0.0 prep_ms=1.4 pre_prep_ms=0.2 gpu_wait_ms=0.0 thin_wait_ms=88.9 reflex_ms=45.4 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=104.4 residency_ms=0.0 copies_ms=0.0 copies_mb=0.17 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=2457 
+-- pipeline: stall on draw  x382
+   2026-12-28T13:46:36.399721Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=158 kind="compute" rts=0 made_here=true frame=58 being_made=2581 shaders=[compute 052a2316a03b9ba1] key=5b7031706e37cbabfbef9ecdbd714a07 prior_draw=false tier=0 warmed=false
+   2026-12-28T13:46:36.399723Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=144 kind="compute" rts=0 made_here=false frame=59 being_made=2581 shaders=[compute 052a2316a03b9ba1] key=5b7031706e37cbabfbef9ecdbd714a07 prior_draw=false tier=0 warmed=false
+   2026-12-28T13:57:05.047952Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=57 kind="graphics_no_depth" rts=5 made_here=false frame=27088 being_made=0 shaders=[vertex 089d6271be6650ef, pixel fcee612943c008e0] key=70fd79197e288168899aeff42bf55626 prior_draw=false tier=3 warmed=false
+-- freeze: frame  x6
+   2026-12-28T13:54:10.223392Z  WARN larp_gpu::stall::freeze: freeze: frame 24518 has not ended after 20068 ms; longest waits: PipelineWait 4016 ms (thread 15132 "larp-list-1"), PipelineWait 4016 ms (thread 28476 "larp-list-2"), PipelineWait 4016 ms (thread 28328 "larp-list-6"), PipelineWait 4015 ms (thread 30352 "larp-list-7"), PipelineWait 4015 ms (thread 2824 ""), PipelineWait 4015 ms (thread 1570
+   2026-12-28T13:54:50.158614Z  WARN larp_gpu::stall::freeze: freeze: frame 24518 has not ended after 60004 ms; longest waits: PipelineWait 4016 ms (thread 15132 "larp-list-1"), PipelineWait 4016 ms (thread 28476 "larp-list-2"), PipelineWait 4016 ms (thread 28328 "larp-list-6"), PipelineWait 4015 ms (thread 20392 "larp-list-4"), PipelineWait 4015 ms (thread 30352 "larp-list-7"), PipelineWait 4015 ms 
+   2026-12-28T13:56:29.487395Z  WARN larp_gpu::stall::freeze: freeze: frame 26188 took 2007 ms; longest waits: PipelineWait 1605 ms (thread 15132 "larp-list-1"), PipelineWait 1505 ms (thread 15700 "larp-list-5"), PipelineWait 1505 ms (thread 30352 "larp-list-7"), PipelineWait 1406 ms (thread 28328 "larp-list-6"), PipelineWait 903 ms (thread 20392 "larp-list-4"), PipelineWait 903 ms (thread 28476 "lar
+-- no frame begun for  x2
+   2026-12-28T13:54:10.223368Z  WARN larp_gpu::stall: stall: no frame begun for 20 s (frame 24518); probing_driver_cache=false; the submitting thread is between submissions (of 0 lists) for 20069.7 ms; 9 threads of ours noted a wait (7 more idle); guards' lock free (last taken by thread 19536 "dstorage 0" 13044 ms ago), journal's free (last taken by thread 0 "" 457428 ms ago); reads in place 0 (+0 in
+   2026-12-28T13:54:50.158599Z  WARN larp_gpu::stall: stall: no frame begun for 60 s (frame 24518); probing_driver_cache=false; the submitting thread is between submissions (of 0 lists) for 7850.6 ms; 3 threads of ours noted a wait (7 more idle); guards' lock free (last taken by thread 9048 "larp-relay" 38731 ms ago), journal's free (last taken by thread 0 "" 497364 ms ago); reads in place 0 (+0 in t
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T13:53:52.518427Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x1
+   2026-12-28T13:46:32.792160Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<work>\grp-a\play\shader-replace usable=98 wide=98 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=13 no_ray=14 no_ray_wide=14 with_structure_views=64 with_interface=7 refused=0
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T13:55:28.109817Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T13:46:36.828859Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T13:46:32.618584Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T13:46:33.584699Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T13:53:43.680830Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=0 shader_misses=2704 shader_store_failures=0 loaded_with_blob=120 made_without=2588 no_entry=2588 damaged=0 refused=0 written=2557 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:53:43.680841Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=2226 ms=402683 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=11 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T13:53:43.680830Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=0 shader_misses=2704 shader_store_failures=0 loaded_with_blob=120 made_without=2588 no_entry=2588 damaged=0 refused=0 written=2557 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:53:46.023083Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=0 shader_misses=2710 shader_store_failures=0 loaded_with_blob=120 made_without=2591 no_entry=2591 damaged=0 refused=0 written=2560 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T13:53:57.124645Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== A-p1 (669 lines) =====
+-- hitch: frame interval  x6
+   2026-12-28T14:05:50.986163Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=67.9 present_ms=0.4 dlssfg_ms=0.0 prep_ms=57.5 pre_prep_ms=0.0 gpu_wait_ms=0.0 thin_wait_ms=0.0 reflex_ms=0.0 frame_wait_ms=9.1 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=12 card_
+   2026-12-28T14:05:51.137641Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=68.2 present_ms=0.3 dlssfg_ms=0.0 prep_ms=4.7 pre_prep_ms=0.2 gpu_wait_ms=0.0 thin_wait_ms=62.1 reflex_ms=3.4 frame_wait_ms=0.0 heapfeed_ms=0.4 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T14:06:02.516260Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=102.7 present_ms=0.8 dlssfg_ms=0.0 prep_ms=3.3 pre_prep_ms=0.4 gpu_wait_ms=0.0 thin_wait_ms=49.4 reflex_ms=86.8 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=41.1 residency_ms=0.0 copies_ms=0.1 copies_mb=0.20 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=9489 
+-- pipeline: stall on draw  x2
+   2026-12-28T14:05:22.572927Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=68 kind="compute" rts=0 made_here=true frame=61 being_made=2328 shaders=[compute 052a2316a03b9ba1] key=5b7031706e37cbabfbef9ecdbd714a07 prior_draw=false tier=0 warmed=false
+   2026-12-28T14:05:22.573645Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=51 kind="compute" rts=0 made_here=false frame=62 being_made=2327 shaders=[compute 052a2316a03b9ba1] key=5b7031706e37cbabfbef9ecdbd714a07 prior_draw=false tier=0 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T14:05:54.477124Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x1
+   2026-12-28T14:05:19.046810Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<work>\grp-a\play\shader-replace usable=98 wide=98 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=13 no_ray=14 no_ray_wide=14 with_structure_views=64 with_interface=7 refused=0
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:06:00.017310Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:05:23.374164Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:05:18.892322Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:05:19.708266Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:05:48.751441Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=4862 shader_misses=0 shader_store_failures=0 loaded_with_blob=4599 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:05:48.751449Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=4 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1195 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:05:41.540091Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3463 shader_misses=0 shader_store_failures=0 loaded_with_blob=3243 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:05:48.751441Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=4862 shader_misses=0 shader_store_failures=0 loaded_with_blob=4599 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x1
+   2026-12-28T14:05:47.007454Z  INFO larp_gpu::overlay::advisor: performance advisor: alert shown kind=Shaders summary=Preparing shaders, 16 left
+-- XeSS: context initialised  x1
+   2026-12-28T14:05:54.282684Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== A-p2 (675 lines) =====
+-- hitch: frame interval  x9
+   2026-12-28T14:08:15.507862Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=69.6 present_ms=0.4 dlssfg_ms=0.0 prep_ms=6.2 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=61.8 reflex_ms=6.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T14:08:19.074572Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=509.4 present_ms=0.5 dlssfg_ms=0.0 prep_ms=14.8 pre_prep_ms=4.8 gpu_wait_ms=0.0 thin_wait_ms=382.1 reflex_ms=4.9 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=1.5 copies_ms=0.1 copies_mb=0.27 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18647
+   2026-12-28T14:10:01.722162Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=105.9 present_ms=0.6 dlssfg_ms=0.0 prep_ms=3.5 pre_prep_ms=0.8 gpu_wait_ms=0.0 thin_wait_ms=66.1 reflex_ms=73.5 frame_wait_ms=0.0 heapfeed_ms=0.2 pso_wait_ms=73.5 residency_ms=0.0 copies_ms=0.1 copies_mb=0.21 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15139
+-- pipeline: stall on draw  x1
+   2026-12-28T14:10:01.718250Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=51 kind="graphics_no_depth" rts=0 made_here=false frame=3380 being_made=0 shaders=[mesh b4bbedc85902060e, pixel 54aeb3fb4b49dab2] key=87a9780580ea836e10e1794c7f800b6b prior_draw=false tier=2 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T14:08:18.744317Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x1
+   2026-12-28T14:07:45.714148Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<work>\grp-a\play\shader-replace usable=98 wide=98 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=13 no_ray=14 no_ray_wide=14 with_structure_views=64 with_interface=7 refused=0
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:08:24.331482Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:07:49.331993Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:07:45.652493Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:07:46.308057Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:08:13.177538Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5050 shader_misses=0 shader_store_failures=0 loaded_with_blob=4657 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:08:13.177544Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=10 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1226 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:07:55.348746Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3470 shader_misses=0 shader_store_failures=0 loaded_with_blob=3247 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:08:13.177538Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5050 shader_misses=0 shader_store_failures=0 loaded_with_blob=4657 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T14:08:18.650916Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== A-p3 (673 lines) =====
+-- hitch: frame interval  x7
+   2026-12-28T14:10:42.991770Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=535.6 present_ms=0.4 dlssfg_ms=0.0 prep_ms=12.3 pre_prep_ms=4.8 gpu_wait_ms=0.0 thin_wait_ms=403.6 reflex_ms=4.8 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.9 copies_ms=0.1 copies_mb=0.26 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18117
+   2026-12-28T14:10:43.172181Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=67.8 present_ms=0.5 dlssfg_ms=0.0 prep_ms=8.6 pre_prep_ms=1.3 gpu_wait_ms=0.0 thin_wait_ms=11.8 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.7 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.1 copies_mb=0.28 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=9292 car
+   2026-12-28T14:11:58.631450Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=236.3 present_ms=0.5 dlssfg_ms=0.0 prep_ms=3.3 pre_prep_ms=1.0 gpu_wait_ms=0.0 thin_wait_ms=196.9 reflex_ms=102.5 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=330.5 residency_ms=0.0 copies_ms=0.1 copies_mb=0.20 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=14
+-- pipeline: stall on draw  x2
+   2026-12-28T14:11:58.625283Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=141 kind="graphics_no_depth" rts=0 made_here=false frame=2796 being_made=2 shaders=[mesh 0d7e887924299d48] key=523d2cba049008930d4e8b557abf65fb prior_draw=false tier=2 warmed=false
+   2026-12-28T14:11:58.625281Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=189 kind="graphics_no_depth" rts=0 made_here=false frame=2796 being_made=2 shaders=[mesh 0d7e887924299d48] key=523d2cba049008930d4e8b557abf65fb prior_draw=false tier=2 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T14:10:42.631075Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x1
+   2026-12-28T14:10:09.729029Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<work>\grp-a\play\shader-replace usable=98 wide=98 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=13 no_ray=14 no_ray_wide=14 with_structure_views=64 with_interface=7 refused=0
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:10:48.354172Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:10:13.346906Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:10:09.665857Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:10:10.322779Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:10:37.160137Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5079 shader_misses=0 shader_store_failures=0 loaded_with_blob=4673 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:10:37.160164Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=10 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1234 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:10:19.374337Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3478 shader_misses=0 shader_store_failures=0 loaded_with_blob=3251 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:10:37.160137Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5079 shader_misses=0 shader_store_failures=0 loaded_with_blob=4673 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T14:10:42.538194Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-smoke (1864 lines) =====
+-- hitch: frame interval  x59
+   2026-12-28T13:22:51.523714Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=121.7 present_ms=0.4 dlssfg_ms=0.0 prep_ms=14.9 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=105.1 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=19 ca
+   2026-12-28T13:22:56.020950Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=1363.0 present_ms=0.4 dlssfg_ms=0.0 prep_ms=14.1 pre_prep_ms=5.0 gpu_wait_ms=0.0 thin_wait_ms=1217.1 reflex_ms=10.3 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=7609.9 residency_ms=0.0 copies_ms=0.1 copies_mb=0.21 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws
+   2026-12-28T13:23:28.513784Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=1032.8 present_ms=1.2 dlssfg_ms=0.0 prep_ms=6.5 pre_prep_ms=0.4 gpu_wait_ms=0.0 thin_wait_ms=994.2 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=2.5 pso_wait_ms=1955.6 residency_ms=0.0 copies_ms=0.1 copies_mb=0.09 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=91
+-- pipeline: stall on draw  x77
+   2026-12-28T13:12:03.107947Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=121 kind="compute" rts=0 made_here=true frame=52 being_made=2586 shaders=[compute 052a2316a03b9ba1] key=5b7031706e37cbabfbef9ecdbd714a07 prior_draw=false tier=0 warmed=false
+   2026-12-28T13:12:03.107954Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=100 kind="compute" rts=0 made_here=false frame=53 being_made=2586 shaders=[compute 052a2316a03b9ba1] key=5b7031706e37cbabfbef9ecdbd714a07 prior_draw=false tier=0 warmed=false
+   2026-12-28T13:23:28.508443Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=955 kind="graphics_no_depth" rts=0 made_here=false frame=37879 being_made=417 shaders=[mesh 021f72334f3cabe7] key=00e431550d06bdab51221610be91136a prior_draw=false tier=2 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T13:22:55.751251Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T13:11:59.067197Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T13:16:45.183946Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T13:23:33.939203Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T13:12:03.875495Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T13:11:58.887176Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T13:12:00.092166Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T13:22:49.234052Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=0 shader_misses=2704 shader_store_failures=0 loaded_with_blob=128 made_without=2580 no_entry=2580 damaged=0 refused=0 written=2557 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:22:49.234062Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=2422 ms=619771 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=11 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T13:22:49.234052Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=0 shader_misses=2704 shader_store_failures=0 loaded_with_blob=128 made_without=2580 no_entry=2580 damaged=0 refused=0 written=2557 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:22:51.476603Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=0 shader_misses=2710 shader_store_failures=0 loaded_with_blob=128 made_without=2583 no_entry=2583 damaged=0 refused=0 written=2560 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x1
+   2026-12-28T13:23:22.928540Z  INFO larp_gpu::overlay::advisor: performance advisor: alert shown kind=Shaders summary=Preparing shaders, 402 left
+-- XeSS: context initialised  x1
+   2026-12-28T13:22:55.748709Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-explore (1426 lines) =====
+-- hitch: frame interval  x41
+   2026-12-28T13:32:49.666345Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=90.9 present_ms=0.4 dlssfg_ms=0.0 prep_ms=8.5 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=80.4 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T13:32:53.531833Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=628.3 present_ms=1.5 dlssfg_ms=0.0 prep_ms=16.4 pre_prep_ms=11.8 gpu_wait_ms=0.0 thin_wait_ms=472.3 reflex_ms=3.9 frame_wait_ms=0.0 heapfeed_ms=0.6 pso_wait_ms=0.9 residency_ms=0.1 copies_ms=0.1 copies_mb=0.26 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=1843
+   2026-12-28T13:37:38.147592Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=80.4 present_ms=2.3 dlssfg_ms=0.0 prep_ms=3.7 pre_prep_ms=1.5 gpu_wait_ms=0.0 thin_wait_ms=58.2 reflex_ms=10.8 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=50.2 residency_ms=0.0 copies_ms=0.1 copies_mb=0.10 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=9187 c
+-- pipeline: stall on draw  x25
+   2026-12-28T13:33:03.396100Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=110 kind="graphics_no_depth" rts=0 made_here=false frame=1428 being_made=3 shaders=[mesh ddc4309dbf8ed922] key=d6f3fa752679730f5f14acbc3b46d168 prior_draw=false tier=2 warmed=false
+   2026-12-28T13:33:03.396106Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=104 kind="graphics_no_depth" rts=0 made_here=false frame=1428 being_made=3 shaders=[mesh ddc4309dbf8ed922] key=d6f3fa752679730f5f14acbc3b46d168 prior_draw=false tier=2 warmed=false
+   2026-12-28T13:37:38.139014Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=50 kind="graphics_no_depth" rts=0 made_here=false frame=8044 being_made=1 shaders=[mesh 308fb94acd6bff45] key=738fea992bc1df178aecf18bb73df153 prior_draw=false tier=2 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T13:32:53.075464Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T13:32:18.795768Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T13:32:23.553714Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T13:32:59.004456Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T13:32:23.195425Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T13:32:18.661316Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T13:32:19.504950Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T13:32:47.015985Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=4634 shader_misses=0 shader_store_failures=0 loaded_with_blob=4235 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:32:47.015996Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=20 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=995 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T13:32:30.177726Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3419 shader_misses=0 shader_store_failures=0 loaded_with_blob=3212 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:32:47.015985Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=4634 shader_misses=0 shader_store_failures=0 loaded_with_blob=4235 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T13:32:53.003429Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-vis (851 lines) =====
+-- hitch: frame interval  x98
+   2026-12-28T13:40:30.743269Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=138.1 present_ms=0.5 dlssfg_ms=0.0 prep_ms=11.6 pre_prep_ms=0.4 gpu_wait_ms=0.0 thin_wait_ms=112.7 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.5 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=26 ca
+   2026-12-28T13:40:34.681256Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=636.4 present_ms=0.4 dlssfg_ms=0.0 prep_ms=19.7 pre_prep_ms=4.7 gpu_wait_ms=0.0 thin_wait_ms=500.8 reflex_ms=2.1 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.9 residency_ms=1.7 copies_ms=0.1 copies_mb=0.26 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18353
+   2026-12-28T13:42:38.087195Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=95.0 present_ms=0.4 dlssfg_ms=0.0 prep_ms=2.2 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=15.4 reflex_ms=60.8 frame_wait_ms=0.0 heapfeed_ms=0.6 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.09 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=2226 ca
+-- pipeline: stall on draw  x0
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T13:40:34.411492Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T13:39:59.854969Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T13:40:04.350773Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T13:40:39.970825Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T13:40:04.149568Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T13:39:59.734222Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T13:40:00.515011Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T13:40:28.384086Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5153 shader_misses=0 shader_store_failures=0 loaded_with_blob=4779 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:40:28.384095Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=8 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1289 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T13:40:10.708996Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3480 shader_misses=0 shader_store_failures=0 loaded_with_blob=3258 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:40:28.384086Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5153 shader_misses=0 shader_store_failures=0 loaded_with_blob=4779 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T13:40:34.141389Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-vis2 (783 lines) =====
+-- hitch: frame interval  x26
+   2026-12-28T13:44:03.955982Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=94.8 present_ms=0.4 dlssfg_ms=0.0 prep_ms=8.0 pre_prep_ms=0.4 gpu_wait_ms=0.0 thin_wait_ms=83.9 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T13:44:07.690371Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=555.7 present_ms=0.4 dlssfg_ms=0.0 prep_ms=19.6 pre_prep_ms=5.0 gpu_wait_ms=0.0 thin_wait_ms=401.3 reflex_ms=11.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.8 residency_ms=1.6 copies_ms=0.1 copies_mb=0.26 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=1806
+   2026-12-28T13:46:04.620339Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=73.2 present_ms=0.5 dlssfg_ms=0.0 prep_ms=3.4 pre_prep_ms=26.1 gpu_wait_ms=30.1 thin_wait_ms=7.4 reflex_ms=57.7 frame_wait_ms=0.0 pace_wait_ms=4.887 heapfeed_ms=0.9 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.1 copies_mb=0.15 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_
+-- pipeline: stall on draw  x1
+   2026-12-28T13:45:33.500538Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=92 kind="graphics_no_depth" rts=1 made_here=true frame=3147 being_made=0 shaders=[vertex 09423563126fe44e, pixel 2ebfffa31d7a2ec9] key=14a8b689b7e8c64f7352f47be4401672 prior_draw=false tier=3 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T13:44:07.440024Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T13:43:32.503478Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T13:43:36.997333Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T13:44:13.030455Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T13:43:36.695106Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T13:43:32.382624Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T13:43:33.198672Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T13:44:01.465081Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5272 shader_misses=0 shader_store_failures=0 loaded_with_blob=4887 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:44:01.465089Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=9 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1351 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T13:43:43.249602Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3500 shader_misses=0 shader_store_failures=0 loaded_with_blob=3272 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:44:01.465081Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5272 shader_misses=0 shader_store_failures=0 loaded_with_blob=4887 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T13:44:07.230000Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-p1 (698 lines) =====
+-- hitch: frame interval  x5
+   2026-12-28T13:58:36.903412Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=136.4 present_ms=0.4 dlssfg_ms=0.0 prep_ms=16.7 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=118.1 reflex_ms=5.1 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=26 ca
+   2026-12-28T13:58:40.510730Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=569.3 present_ms=0.3 dlssfg_ms=0.0 prep_ms=17.2 pre_prep_ms=5.1 gpu_wait_ms=0.0 thin_wait_ms=448.5 reflex_ms=4.8 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.1 copies_ms=0.1 copies_mb=0.26 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18551
+   2026-12-28T13:58:48.408743Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=71.0 present_ms=0.6 dlssfg_ms=0.0 prep_ms=3.0 pre_prep_ms=0.9 gpu_wait_ms=0.0 thin_wait_ms=18.1 reflex_ms=41.9 frame_wait_ms=0.0 heapfeed_ms=0.4 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.1 copies_mb=0.19 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=6525 ca
+-- pipeline: stall on draw  x0
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T13:58:40.266374Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T13:58:06.355383Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T13:58:15.042440Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T13:58:45.715305Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T13:58:10.277606Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T13:58:06.235460Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T13:58:07.032685Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T13:58:34.557485Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5107 shader_misses=0 shader_store_failures=0 loaded_with_blob=4936 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:58:34.557493Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=2 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1376 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T13:58:28.941047Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3504 shader_misses=0 shader_store_failures=0 loaded_with_blob=3272 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T13:58:34.557485Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5107 shader_misses=0 shader_store_failures=0 loaded_with_blob=4936 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x1
+   2026-12-28T13:58:32.705032Z  INFO larp_gpu::overlay::advisor: performance advisor: alert shown kind=Shaders summary=Preparing shaders, 330 left
+-- XeSS: context initialised  x1
+   2026-12-28T13:58:40.023556Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-p2 (707 lines) =====
+-- hitch: frame interval  x7
+   2026-12-28T14:01:00.543186Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=70.0 present_ms=0.3 dlssfg_ms=0.0 prep_ms=1.7 pre_prep_ms=0.2 gpu_wait_ms=0.0 thin_wait_ms=67.1 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T14:01:03.937412Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=509.7 present_ms=0.5 dlssfg_ms=0.0 prep_ms=15.6 pre_prep_ms=4.7 gpu_wait_ms=0.0 thin_wait_ms=375.8 reflex_ms=4.2 frame_wait_ms=0.0 heapfeed_ms=0.1 pso_wait_ms=0.0 residency_ms=0.1 copies_ms=0.1 copies_mb=0.27 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18311
+   2026-12-28T14:01:12.109449Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=68.2 present_ms=0.6 dlssfg_ms=0.0 prep_ms=21.1 pre_prep_ms=3.3 gpu_wait_ms=0.0 thin_wait_ms=0.0 reflex_ms=27.3 frame_wait_ms=12.6 pace_wait_ms=30.24 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_
+-- pipeline: stall on draw  x0
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T14:01:03.715230Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T14:00:30.709499Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T14:00:34.449324Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:01:09.298415Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:00:34.289062Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:00:30.646119Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:00:31.307863Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:00:58.107039Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5341 shader_misses=0 shader_store_failures=0 loaded_with_blob=4953 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:00:58.107047Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=9 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1385 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:00:40.326193Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3500 shader_misses=0 shader_store_failures=0 loaded_with_blob=3272 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:00:58.107039Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5341 shader_misses=0 shader_store_failures=0 loaded_with_blob=4953 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T14:01:03.513801Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-p3 (704 lines) =====
+-- hitch: frame interval  x6
+   2026-12-28T14:03:24.906615Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=71.1 present_ms=0.3 dlssfg_ms=0.0 prep_ms=3.3 pre_prep_ms=0.2 gpu_wait_ms=0.0 thin_wait_ms=66.5 reflex_ms=0.3 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T14:03:28.394259Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=499.1 present_ms=0.4 dlssfg_ms=0.0 prep_ms=14.0 pre_prep_ms=5.0 gpu_wait_ms=0.0 thin_wait_ms=367.2 reflex_ms=4.4 frame_wait_ms=0.0 heapfeed_ms=0.2 pso_wait_ms=0.0 residency_ms=0.3 copies_ms=0.1 copies_mb=0.25 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18417
+   2026-12-28T14:03:36.310259Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=65.1 present_ms=0.5 dlssfg_ms=0.0 prep_ms=3.2 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=14.5 reflex_ms=44.1 frame_wait_ms=0.0 heapfeed_ms=0.5 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.1 copies_mb=0.18 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=6518 ca
+-- pipeline: stall on draw  x1
+   2026-12-28T14:03:35.669221Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=52 kind="graphics_no_depth" rts=0 made_here=false frame=1329 being_made=0 shaders=[mesh 29f44ab96dc95ab7, pixel b4f899363a543ccb] key=64c8201a97d992dc29f517bdcced7457 prior_draw=false tier=2 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x1
+   2026-12-28T14:03:28.039799Z  INFO larp_gpu::ambient: ambient fallback: enabled automatically at 0.72 (once=0, hold=0.45, floor=0.15, alpha=0.5, air_room=1, aside=1; set LARP_AMBIENT=0 to disable)
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T14:02:54.699767Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T14:02:58.572161Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:03:33.851215Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:02:58.354344Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:02:54.634252Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:02:55.304265Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:03:22.556753Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5353 shader_misses=0 shader_store_failures=0 loaded_with_blob=4963 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:03:22.556764Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=9 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1390 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:03:04.364038Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3502 shader_misses=0 shader_store_failures=0 loaded_with_blob=3274 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:03:22.556753Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5353 shader_misses=0 shader_store_failures=0 loaded_with_blob=4963 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T14:03:27.971210Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-s18a (777 lines) =====
+-- hitch: frame interval  x24
+   2026-12-28T14:18:07.077529Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=72.4 present_ms=0.3 dlssfg_ms=0.0 prep_ms=4.8 pre_prep_ms=0.2 gpu_wait_ms=0.0 thin_wait_ms=66.0 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card_
+   2026-12-28T14:18:10.532537Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=540.9 present_ms=0.3 dlssfg_ms=0.0 prep_ms=17.9 pre_prep_ms=4.6 gpu_wait_ms=0.0 thin_wait_ms=405.2 reflex_ms=4.9 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=1.0 copies_ms=0.1 copies_mb=0.27 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18192
+   2026-12-28T14:20:07.523432Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=74.5 present_ms=0.6 dlssfg_ms=0.0 prep_ms=2.9 pre_prep_ms=29.1 gpu_wait_ms=33.2 thin_wait_ms=5.1 reflex_ms=55.4 frame_wait_ms=0.0 pace_wait_ms=3.573 heapfeed_ms=0.6 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.1 copies_mb=0.14 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_
+-- pipeline: stall on draw  x0
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x0
+-- preserving title non-RT probe light  x0
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x0
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T14:17:36.684198Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T14:17:40.993330Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:18:16.237259Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:17:40.793137Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:17:36.560312Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:17:37.334448Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:18:04.626134Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5350 shader_misses=0 shader_store_failures=0 loaded_with_blob=4967 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:18:04.626143Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=3 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1392 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:17:46.995756Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3502 shader_misses=0 shader_store_failures=0 loaded_with_blob=3274 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:18:04.626134Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5350 shader_misses=0 shader_store_failures=0 loaded_with_blob=4967 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T14:18:10.075891Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0
+===== B-s18b (785 lines) =====
+-- hitch: frame interval  x32
+   2026-12-28T14:20:46.884548Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=73.5 present_ms=0.4 dlssfg_ms=0.0 prep_ms=10.9 pre_prep_ms=0.3 gpu_wait_ms=0.0 thin_wait_ms=60.9 reflex_ms=0.0 frame_wait_ms=0.0 heapfeed_ms=0.0 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.0 copies_mb=0.00 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=15 card
+   2026-12-28T14:20:50.327938Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=484.2 present_ms=0.4 dlssfg_ms=0.0 prep_ms=16.1 pre_prep_ms=4.7 gpu_wait_ms=0.0 thin_wait_ms=367.2 reflex_ms=3.8 frame_wait_ms=0.0 heapfeed_ms=0.2 pso_wait_ms=0.0 residency_ms=1.7 copies_ms=0.1 copies_mb=0.26 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_ms=0.0 draws=18316
+   2026-12-28T14:22:47.208640Z  WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=72.5 present_ms=0.5 dlssfg_ms=0.0 prep_ms=2.8 pre_prep_ms=27.1 gpu_wait_ms=30.8 thin_wait_ms=6.5 reflex_ms=57.0 frame_wait_ms=0.0 pace_wait_ms=4.062 heapfeed_ms=0.6 pso_wait_ms=0.0 residency_ms=0.0 copies_ms=0.1 copies_mb=0.14 copyback_ms=0.0 copyback_mb=0.00 fg_lock_ms=0.0 fg_submit_ms=0.0 fg_present_
+-- pipeline: stall on draw  x1
+   2026-12-28T14:22:23.092528Z  INFO larp_gpu::pipeline::make: pipeline: stall on draw/dispatch ms=111 kind="graphics_no_depth" rts=0 made_here=true frame=3185 being_made=1 shaders=[mesh 27c14c41acfe100d] key=9b2b61f1bffc491f29c4622eb04e9c66 prior_draw=false tier=2 warmed=false
+-- freeze: frame  x0
+-- no frame begun for  x0
+-- ERROR  x0
+-- panicked  x0
+-- device removed  x0
+-- ambient #18  x1
+   2026-12-28T14:20:50.396703Z  INFO larp_gpu::ambient: ambient #18: preserving title non-RT probe light (opt-in pipeline compiled; not a visual validation)
+-- preserving title non-RT probe light  x1
+   2026-12-28T14:20:50.396703Z  INFO larp_gpu::ambient: ambient #18: preserving title non-RT probe light (opt-in pipeline compiled; not a visual validation)
+-- LARP_AMBIENT_PROBE_LIMIT  x0
+-- ambient fallback  x0
+-- ambient: camera receipt  x0
+-- shader replacements:  x2
+   2026-12-28T14:20:15.404237Z  INFO larp_gpu::shader_replace: shader replacements: folder read folder=<game>\v100-work-113\play\shader-replace usable=100 wide=100 wave64_gi_pairs=3 wave64_gi_requested=false no_ray64_pairs=15 no_ray=16 no_ray_wide=16 with_structure_views=64 with_interface=7 refused=0
+   2026-12-28T14:20:19.231366Z  INFO larp_gpu::shader_replace: shader replacements: Legacy packed shadow atlas baseline; Continued smooth filter disabled on=false requested=true
+-- lighting: intentionally using the non-DXR fallback  x1
+   2026-12-28T14:20:55.542512Z  INFO larp_gpu::overlay::advisor: lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected
+-- LARP_RT=off: ray tracing is off  x1
+   2026-12-28T14:20:19.041276Z  WARN larp_gpu::rt: LARP_RT=off: ray tracing is off. Rooms may look blue or white.
+-- restored finite Ultra GI ranges  x1
+   2026-12-28T14:20:15.338095Z  INFO vodka::run: reflections: restored finite Ultra GI ranges in the prepared image
+-- render phases  x3
+   2026-12-28T14:20:16.003704Z  INFO vodka::hooks: pipelines: menu input enabled during startup, waiting at render phases
+   2026-12-28T14:20:44.573497Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5368 shader_misses=0 shader_store_failures=0 loaded_with_blob=4989 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:20:44.573507Z  INFO larp_gpu::pipeline::make: pipelines: the title's render phases are built, it was held until every queued pipeline was made queued_at_its_start=0 ms=9 skipped_with_blob=0 manifest_skipped=0 kept_compute=2682 preload_ram_skipped=0 kept_preloaded=1403 cut_preloads=0 predictions_skipped=0
+-- shader_misses  x2
+   2026-12-28T14:20:25.053854Z  INFO larp_gpu::pipeline::blobs: pipelines: startup cache reuse checkpoint="startup" shader_hits=3502 shader_misses=0 shader_store_failures=0 loaded_with_blob=3274 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+   2026-12-28T14:20:44.573497Z  INFO larp_gpu::pipeline::blobs: pipelines: render phases cache reuse checkpoint="render phases" shader_hits=5368 shader_misses=0 shader_store_failures=0 loaded_with_blob=4989 made_without=0 no_entry=0 damaged=0 refused=0 written=0 pending_writes=0 write_failed=0 no_blob_from_host=0 not_kept_no_room=0
+-- shader compile  x0
+-- Preparing shaders  x0
+-- XeSS: context initialised  x1
+   2026-12-28T14:20:49.921701Z  INFO larp_gpu::xess: XeSS: context initialised init_flags=0x102 exposure_texture=false auto_exposure=true result=0, success
+-- card wait ended  x0

@@ -1,0 +1,47 @@
+warning: method `note_class_product` is never used
+   --> crates\larp-shader\src\emit\bitcode.rs:580:12
+    |
+367 | impl Module {
+    | ----------- method in this implementation
+...
+580 |     pub fn note_class_product(&mut self, select: V) {
+    |            ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `group` is never read
+    --> crates\larp-shader\src\emit\lower.rs:1408:5
+     |
+1400 | struct VsState {
+     |        ------- field in this struct
+...
+1408 |     group: HashSet<Value>,
+     |     ^^^^^
+
+warning: method `memory_fence` is never used
+     --> crates\larp-shader\src\emit\lower.rs:10624:8
+      |
+ 4179 | impl<'a> Lower<'a> {
+      | ------------------ method in this implementation
+...
+10624 |     fn memory_fence(&mut self) {
+      |        ^^^^^^^^^^^^
+
+warning: method `order_key` is never used
+   --> crates\larp-shader\src\emit\rayquery.rs:272:8
+    |
+ 81 | impl<'a> Lower<'a> {
+    | ------------------ method in this implementation
+...
+272 |     fn order_key(&mut self, v: V) -> V {
+    |        ^^^^^^^^^
+
+warning: `larp-shader` (lib test) generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src\lib.rs (target\debug\deps\larp_shader-5c989ddc78255489.exe)
+
+running 1 test
+test emit::shader::vertex_wave_refusal_names_intrinsic_without_relaxing_guard ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.00s
+

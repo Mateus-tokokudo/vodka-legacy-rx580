@@ -1,0 +1,37 @@
+import os, glob, re, sys
+from PIL import Image, ImageDraw, ImageStat
+
+grp, tag = sys.argv[1], sys.argv[2]
+capdir = os.path.join(r'<game>\v100-work-113', 'grp-' + grp.lower(), 'runs', tag, 'caps')
+files = sorted(glob.glob(os.path.join(capdir, '*.png')))
+stages = {}
+for f in files:
+    m = re.match(r'(\d+)-([a-z0-9_]+)-(\d+)\.png$', os.path.basename(f))
+    if not m:
+        continue
+    name, idx = m.group(2), int(m.group(3))
+    if name not in stages or idx < stages[name][0]:
+        stages[name] = (idx, f)
+order = ['pre1', 't0', 't20', 't40', 't60', 'up', 'down', 'stand', 'turn1', 'turn2', 'turn3', 'turn4',
+         'turn5', 'turn6', 'turn7', 'turn8', 'door', 'sill', 'street', 'w1', 'w2', 'w3', 'phone_scene']
+order = [n for n in order if n in stages]
+print(grp, tag, len(files), 'png', len(order), 'stages')
+for n in ['t0', 't20', 't40', 't60']:
+    p = stages[n][1]
+    im = Image.open(p).convert('RGB')
+    st = ImageStat.Stat(im)
+    print(' ', n, os.path.getsize(p), im.size, 'mean', [round(x, 1) for x in st.mean])
+W, Hh = 560, 315
+for si in range(0, len(order), 12):
+    chunk = order[si:si + 12]
+    sheet = Image.new('RGB', (4 * W, 3 * (Hh + 22)), (15, 15, 15))
+    d = ImageDraw.Draw(sheet)
+    for i, n in enumerate(chunk):
+        im = Image.open(stages[n][1]).convert('RGB').resize((W - 4, Hh - 4))
+        x = (i % 4) * W + 2
+        y = (i // 4) * (Hh + 22) + 2
+        sheet.paste(im, (x, y))
+        d.text((x + 4, y + Hh + 2), n, fill=(230, 230, 230))
+    out = os.path.join(capdir, 'sheet%d.jpg' % (si // 12 + 1))
+    sheet.save(out, quality=85)
+    print(' ', out)

@@ -1,0 +1,93 @@
+import json, os, statistics as st
+
+BASE = r'<game>\v100-work-113'
+LOGS = os.path.join(BASE, 'logs')
+
+RUNS = [
+    ('B', 'smoke', 'B-smoke-analysis.json', 'cold-cache 20+20 s short run (title compile 668 s cold; capture dir missing -> not used for visuals)'),
+    ('B', 'explore', 'B-explore-analysis.json', 'unplanned exploratory run: GPU contended by a user compute task 13:24:30-13:31:26Z -> discarded (not timing, not visual)'),
+    ('B', 'vis', 'B-vis-analysis.json', 'first standard route run (t0 black during spawn fade; superseded by vis2)'),
+    ('B', 'vis2', 'B-vis2-analysis.json', 'standard visual route (23 stages, 4 frames each, 1920x1080 raw PNG; not timing)'),
+    ('B', 'p1', 'B-p1-analysis.json', 'official 60 s measurement warm cache run 1'),
+    ('B', 'p2', 'B-p2-analysis.json', 'official 60 s measurement warm cache run 2'),
+    ('B', 'p3', 'B-p3-analysis.json', 'official 60 s measurement warm cache run 3'),
+    ('A', 'vis', 'A-vis-analysis.json', 'standard visual route (23 stages, 4 frames each, 1920x1080 raw PNG; first launch cold cache compile at title 430 s; not timing)'),
+    ('A', 'p1', 'A-p1-analysis.json', 'official 60 s measurement warm cache run 1'),
+    ('A', 'p2', 'A-p2-analysis.json', 'official 60 s measurement warm cache run 2 (1 in-window lazy-pipeline hitch 105.9 ms)'),
+    ('A', 'p3', 'A-p3-analysis.json', 'official 60 s measurement warm cache run 3'),
+]
+
+KEYS = ['n', 'span_s', 'mean_us', 'fps_inverse_mean', 'fps_count_over_span', 'fps_1pct_low', 'slowest_1pct_n',
+        'slowest_1pct_mean_ms', 'median_ms', 'min_ms', 'p95_ms', 'p99_ms', 'max_ms', 'ge50ms', 'ge100ms', 'ge200ms']
+
+
+def main():
+    out = {}
+    for grp, tag, an, role in RUNS:
+        p = os.path.join(LOGS, an)
+        if not os.path.exists(p):
+            print('MISSING', an)
+            continue
+        d = json.load(open(p, encoding='utf-8'))
+        f = d['frames']
+        tl = d['timeline']
+        mp = d.get('mesh_prep_window') or {}
+        ev = {k: v.get('count') for k, v in d.get('evidence', {}).items() if isinstance(v, dict)}
+        out[f'{grp}-{tag}'] = {
+            'group': grp, 'tag': tag, 'role': role,
+            'label': tl.get('label'), 'build_id': tl.get('build_id'),
+            'warmup_s': tl.get('warmup'), 'measure_s': tl.get('measure'),
+            'extras': tl.get('extras'),
+            'launch_time': tl.get('launch_time'),
+            'title_seconds': tl.get('title_seconds'), 'world_seconds': tl.get('world_seconds'),
+            'world_elapsed_us': tl.get('world_elapsed_us'),
+            'close_seconds': tl.get('close_seconds'), 'total_seconds': tl.get('total_seconds'),
+            'returncode': tl.get('returncode'), 'enters': tl.get('enters'),
+            'window': d['window'],
+            'frames': {k: f.get(k) for k in KEYS},
+            'presents': d['presents'],
+            'vram_mib': d['vram_mib'],
+            'bench_columns_median_ms_per_s': {k: v.get('median_ms_per_s') for k, v in d.get('bench_columns', {}).items() if isinstance(v, dict)},
+            'hitch_window_n': (d.get('hitch_window') or {}).get('n'),
+            'mesh_prep': {'mesh_lines': mp.get('mesh_lines'), 'mesh': mp.get('mesh'), 'mixed': mp.get('mixed')},
+            'evidence': ev,
+        }
+    # aggregate perf
+    perf = {}
+    for grp in ('A', 'B'):
+        rows = [out[k] for k in out if k.startswith(grp + '-p')]
+        if rows:
+            perf[grp] = {
+                'runs': [k for k in out if k.startswith(grp + '-p')],
+                'fps_mean': round(st.mean(r['frames']['fps_inverse_mean'] for r in rows), 2),
+                'fps_min': min(r['frames']['fps_inverse_mean'] for r in rows),
+                'fps_max': max(r['frames']['fps_inverse_mean'] for r in rows),
+                'fps_1pct_low_mean': round(st.mean(r['frames']['fps_1pct_low'] for r in rows), 2),
+                'p99_mean': round(st.mean(r['frames']['p99_ms'] for r in rows), 2),
+                'median_ms_mean': round(st.mean(r['frames']['median_ms'] for r in rows), 2),
+                'vram_local_median_mean': round(st.mean(r['vram_mib']['local_median'] for r in rows), 1),
+                'total_ge100ms': sum(r['frames']['ge100ms'] for r in rows),
+                'total_ge50ms': sum(r['frames']['ge50ms'] for r in rows),
+            }
+    summary = {'runs': out, 'perf_aggregate': perf}
+    if 'A' in perf and 'B' in perf:
+        summary['perf_delta_B_vs_A_pct'] = {
+            'fps_mean': round((perf['B']['fps_mean'] / perf['A']['fps_mean'] - 1) * 100, 2),
+            'fps_1pct_low_mean': round((perf['B']['fps_1pct_low_mean'] / perf['A']['fps_1pct_low_mean'] - 1) * 100, 2),
+            'p99_mean': round((perf['B']['p99_mean'] / perf['A']['p99_mean'] - 1) * 100, 2),
+            'median_ms_mean': round((perf['B']['median_ms_mean'] / perf['A']['median_ms_mean'] - 1) * 100, 2),
+        }
+    out_path = os.path.join(LOGS, 'summary_metrics_113.json')
+    with open(out_path, 'w', encoding='utf-8') as fh:
+        json.dump(summary, fh, indent=2, ensure_ascii=False)
+    for k, v in out.items():
+        fr = v['frames']
+        print(f"{k:8s} {v['role'][:48]:48s} n={fr['n']:5d} span={fr['span_s']:6.2f} fps={fr['fps_inverse_mean']:6.2f} "
+              f"1%={fr['fps_1pct_low']:5.2f} p50={fr['median_ms']:6.2f} p99={fr['p99_ms']:6.2f} max={fr['max_ms']:7.2f} "
+              f"ge50={fr['ge50ms']:3d} ge100={fr['ge100ms']:2d} vram={v['vram_mib']['local_median']:7.1f} hitch={v['hitch_window_n']} rc={v['returncode']}")
+    print(json.dumps(perf, indent=1))
+    print(summary.get('perf_delta_B_vs_A_pct'))
+
+
+if __name__ == '__main__':
+    main()

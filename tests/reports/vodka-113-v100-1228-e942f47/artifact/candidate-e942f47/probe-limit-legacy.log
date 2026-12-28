@@ -1,0 +1,18 @@
+D:\a\vodka-legacy\vodka-legacy\actual probe limit(13,5): warning X4000: use of potentially uninitialized variable (limit_probe_light)
+legacy case 0 0.150000 0.300000 0.450000 luma 0.278940
+legacy case 1 0.632248 0.316124 0.158062 luma 0.371920
+legacy case 2 0.010000 0.020000 0.030000 luma 0.018596
+legacy case 3 0.000000 0.300000 0.000000 luma 0.214560
+legacy case 4 0.000000 0.000000 0.000000 luma 0.000000
+legacy case 5 0.000000 0.000000 0.000000 luma 0.000000
+legacy case 6 0.000000 0.000000 0.000000 luma 0.000000
+legacy case 7 0.000002 0.000001 0.000000 luma 0.000001
+legacy case 8 0.050000 0.100000 0.150000 luma 0.092980
+legacy case 9 8.000000 4.000000 2.000000 luma 4.706000
+legacy case 10 0.150000 0.300000 0.450000 luma 0.278940
+legacy case 11 0.000000 0.000000 0.000000 luma 0.000000
+legacy case 12 0.010000 0.020000 0.030000 luma 0.018596
+legacy case 13 0.000000 0.000000 0.000000 luma 0.000000
+legacy case 14 0.158062 0.079031 0.039516 luma 0.092980
+legacy case 15 0.000000 0.000000 0.000000 luma 0.000000
+WARP exact probe limit legacy: 16 cases, 64 channel reads

@@ -1,0 +1,45 @@
+{
+  "group": "B",
+  "label": "Continued 1.1.3 dev 12d7104e45eb-20261228114439 default",
+  "tag": "s18b",
+  "build_id": "12d7104e45eb-20261228114439",
+  "argv": [
+    "<game>\\v100-work-113\\play\\vodka-continued.exe",
+    "run",
+    "--execute",
+    "--console",
+    "series-s",
+    "--card-budget",
+    "14848",
+    "<game>\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe"
+  ],
+  "play": "<game>\\v100-work-113\\play",
+  "cache": "<game>\\v100-work-113\\cache\\B",
+  "extras": {
+    "LARP_CAPTURE": "<game>\\v100-work-113\\grp-b\\runs\\s18b\\frames",
+    "LARP_CAPTURE_SCENE": "1",
+    "LARP_CAPTURE_FRAMES": "4",
+    "LARP_CAPTURE_FULLRES": "1",
+    "LARP_AMBIENT": "0.25",
+    "LARP_AMBIENT_FLOOR": "0.01",
+    "LARP_AMBIENT_PROBE_LIMIT": "preserve"
+  },
+  "warmup": 8,
+  "measure": 30,
+  "gi_quality_requested": "high",
+  "gi_ini_patch": "set(1)",
+  "launch_time": "2026-12-28T14:20:15Z",
+  "hwnd": 34868020,
+  "title_seconds": 3.4,
+  "title_elapsed_us": 1070232,
+  "enters": 9,
+  "world_seconds": 36.8,
+  "world_elapsed_us": 34592097,
+  "world_first_row": [
+    34592097,
+    61829,
+    6662684672
+  ],
+  "returncode": 0,
+  "total_seconds": 159.4
+}
