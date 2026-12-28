@@ -1,5 +1,15 @@
 # 0.10.0 preparation — Continued 1.1.3 only
 
+## Final release outcome (2026-12-28 UTC)
+
+**Published** [v0.10.0](https://github.com/cgz12345/vodka-legacy/releases/tag/v0.10.0) at 19:07:51 UTC. The earlier preparation notes below are historical and do not override the actual released state. The tag points to wrapper `f57d9a1ca2b18c9f54c60494d72982f62190ae87`; the exact reconstructed source is commit `09c7c932ddef7603ba8956f68cd78b46e6715dab`, tree `8cb7406e3b7bede9ca5f3fec88e995e6e52ce197`. [Final CI](https://github.com/cgz12345/vodka-legacy/actions/runs/52358806282) completed successfully. Runtime and launcher BUILD-ID `09c7c932ddef-20261228184115` matched. Normal runtime `shader-key --diff --require-equal` verified all five independently generated profiles (25,904 programs each); the source-only command rejected the runtime as expected.
+
+The final Windows package SHA-256 is `be3d48e4abcce12264c3e5f0ce2f6cda4040bbe28297ec7a212e8e98223fe9ef`; the exact source ZIP SHA-256 is `85980b76eaf0a8901b0aa83725276da9251238f88b5f91be6d66d514a7317ed6`. All five release assets were checked against GitHub's uploaded digests before publication.
+
+Final actual Tesla V100 16 GB smoke: 300 seconds, Series S, 1080p XeSS Balanced, FG off, non-RT and the previously tested custom SSGI profile. Cold shader preparation completed; exterior rendered normally in reviewed samples. Exit code 0, no logged ERROR/panic/device removal or stall. Fifteen settled porch windows averaged 21.58 FPS (21.2–22.1); 37 ready world windows including transitions averaged 20.38 FPS (14.5–22.1). This is a limited smoke test; the bedroom was not reached, and the previous silver-bed and local illumination issues are explicitly unresolved. No further release is implied by this document.
+
+## Historical preparation notes
+
 Internal review. No release approval. Runtime wrapper 6671d169bb28fbf1e61997a568740ef81183f5a7, [combined CI](https://github.com/cgz12345/vodka-legacy/actions/runs/52321123577). The source artifact 18014928555 has SHA256 15d609fe88e4397791e0ff47e2506921b577ffa2ab046edadb019b50134994c9. Local replay verified the f26689d31c7463919f2fa70c9954c19f2b13033e base and [all 11 patch digests and trees](../research/combined-followup/README.md) through 4212726aaea4ec7542d58ad39ba7897d9e739aa2. No new runtime diff in this audit.
 
 ## Open PRs as of December 28
