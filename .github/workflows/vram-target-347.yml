@@ -1,0 +1,45 @@
+name: Post-release VRAM target overlay audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/vram-target-347/**'
+      - '.github/workflows/vram-target-347.yml'
+permissions:
+  contents: read
+jobs:
+  overlay:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact released source and isolated patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.0 --repo $env:GITHUB_REPOSITORY --pattern vodka-legacy-v0.10.0-source.zip --dir .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = 'vodka-legacy-v0.10.0-source.zip'
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -cne '85980b76eaf0a8901b0aa83725276da9251238f88b5f91be6d66d514a7317ed6') { throw 'Release source digest mismatch' }
+          $patch = (Resolve-Path 'research/vram-target-347/vram-label.patch').Path
+          if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne 'b84714475d050237646ae4c418806e6ae325b9f9338295bfe059dcef286492c0') { throw 'Patch digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath source
+          Set-Location source/vodka-legacy-v0.10.0
+          git init -q
+          git apply --check $patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git apply $patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $blob = git hash-object crates/larp-overlay/src/perf/draw.rs
+          if ($blob -cne '4b2784161d25a16a2ba1a487ebb4a5a4164e242d') { throw 'Unexpected patched source blob' }
+      - name: Overlay tests (no game, runtime or GPU required)
+        working-directory: source/vodka-legacy-v0.10.0
+        run: |
+          cargo test -p larp-overlay --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

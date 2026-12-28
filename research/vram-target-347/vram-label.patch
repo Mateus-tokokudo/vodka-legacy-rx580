@@ -1,0 +1,51 @@
+diff --git a/crates/larp-overlay/src/perf/draw.rs b/crates/larp-overlay/src/perf/draw.rs
+index 9169321..4b27841 100644
+--- a/crates/larp-overlay/src/perf/draw.rs
++++ b/crates/larp-overlay/src/perf/draw.rs
+@@ -145,10 +145,21 @@ fn trio(c: &mut Canvas, t: &Theme, r: Rect, lows: Lows) {
+     }
+ }
+ 
++// The denominator is a dynamic target or a DXGI budget, never physical VRAM capacity.
++fn memory_limit(vram: &Vram) -> (&'static str, u64) {
++    if let Some(target) = vram.target.filter(|&n| n > 0) {
++        ("VRAM (target)", target)
++    } else if vram.budget > 0 {
++        ("VRAM (budget)", vram.budget)
++    } else {
++        ("VRAM", 0)
++    }
++}
++
+ fn memory(c: &mut Canvas, t: &Theme, r: Rect, vram: &Vram) {
+     let y = r.y + ROW / 2.0;
+-    left(c, r.x, y, "VRAM", LABEL, t.muted);
+-    let target = vram.target.filter(|&n| n > 0).unwrap_or(vram.budget);
++    let (label, target) = memory_limit(vram);
++    left(c, r.x, y, label, LABEL, t.muted);
+     let of = if target > 0 { format!(" of {:.1} GB", gb(target)) } else { " GB".into() };
+     let end = right(c, r.right(), y, &of, LABEL, t.muted);
+     let colour = if target > 0 && vram.used > target { t.warn } else { t.fg };
+@@ -179,6 +190,22 @@ fn memory(c: &mut Canvas, t: &Theme, r: Rect, vram: &Vram) {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn memory_denominator_is_labeled_as_target_or_budget_not_capacity() {
++        let mb = |n: u64| n << 20;
++        let mut vram = Vram { used: mb(2048), target: Some(mb(6656)), budget: mb(7270), ..Vram::default() };
++        assert_eq!(memory_limit(&vram), ("VRAM (target)", mb(6656)));
++        vram.used = mb(5200);
++        vram.target = Some(mb(3072));
++        assert_eq!(memory_limit(&vram), ("VRAM (target)", mb(3072)));
++        vram.target = Some(0);
++        assert_eq!(memory_limit(&vram), ("VRAM (budget)", mb(7270)));
++        vram.target = None;
++        assert_eq!(memory_limit(&vram), ("VRAM (budget)", mb(7270)));
++        vram.budget = 0;
++        assert_eq!(memory_limit(&vram), ("VRAM", 0));
++    }
++
+     #[test]
+     fn four_digit_rate_keeps_the_side_column_inside_the_padding() {
+         let theme = Theme::EMBER;
