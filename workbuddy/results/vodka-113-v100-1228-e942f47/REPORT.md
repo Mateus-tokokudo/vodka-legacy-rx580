@@ -49,7 +49,7 @@
 
 ## 2. 方法与偏差披露
 
-**统一环境（A、B 相同，42 个 key；仅路径/build 等 13 项不同，逐局写入 `logs/<G>-<tag>/env.txt`）**：
+**统一环境（A、B 相同，42 个 key；仅路径/build 等 12 项不同，逐局写入 `logs/<G>-<tag>/env.txt`）**：
 `LARP_RT=off; LARP_RT_MISS=1; LARP_ALLOW_NO_RT=1; LARP_AMBIENT_EXACT_DEPTH=0; LARP_AMBIENT_WORLD_VISIBILITY=0; LARP_AMBIENT_WORLD_DIFFUSE=0; LARP_AMBIENT_WORLD_CACHE=0; LARP_AMBIENT_SSGI_BITMASK=1; LARP_AMBIENT_SSGI_BVH_REQUESTS=0; LARP_AMBIENT_HISTORY=0; LARP_AMBIENT_ONCE=0; LARP_AMBIENT_STABLE=0; LARP_AMBIENT_TINTED_FILL=0; LARP_EXPOSURE_WAIT=1; LARP_RESOLUTION=1920x1080; LARP_UPSCALER=xess; LARP_UPSCALER_SCALE=balanced; LARP_FRAME_GENERATION=off; LARP_ADAPTER=V100; LARP_SKIP_SHADOW_MESH=0; LARP_PROMPTS=auto; LARP_DSP_REVERB=1; LARP_LANGUAGE=zh-CN; LARP_LAZY_PIPELINES=1; LARP_DISPLAY_MODE=borderless; LARP_LOG=info; LARP_BENCH_CPU=1`（另有路径类 `LARP_HOME/DATA_DIR/CACHE_DIR/SHADER_REPLACE/XESS_PATH/FSR_PATH/BENCH_CSV` 等）。每局启动前**清空父进程全部 `LARP_*`/`LMB_*`**，仅注入本局记录的环境；A/B 除路径与构建外键值完全一致（`evidence/env-diff-A-vs-B.txt`）。逐局 `settings.ini` 将 `global_illumination_quality` 置为 `high`（原 `default`），A/B 相同。
 
 **实际生效设置（每局 `out.txt` + 日志核对，逐局一致）**：
