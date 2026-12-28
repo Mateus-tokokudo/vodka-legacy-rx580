@@ -1,0 +1,61 @@
+name: Isolated Pascal upload span audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/pascal-345/**'
+      - '.github/workflows/pascal-345-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-upload-span:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact patch bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/pascal-345
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Apply isolated upload span experiment
+        run: |
+          $patch = (Resolve-Path research/pascal-345/upload-span.patch).Path
+          if ((Get-FileHash $patch -Algorithm SHA256).Hash.ToLowerInvariant() -cne '39d36e7d4b00ee6963c8d87407ed384162a46d77f6e9196432e1be5adeb8ad23') { throw 'Patch digest mismatch' }
+          git clone --branch continued-ci-source audited-artifact/continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'f26689d31c7463919f2fa70c9954c19f2b13033e') { throw 'Unexpected source tree' }
+          git -C source apply --index $patch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne '54776128fcbee49511a60e3aca8ef091b1b9af6e') { throw 'Patched tree mismatch' }
+      - name: Use pinned FidelityFX source and Windows SDK compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Release DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exact upload and pipeline cache runtime tests
+        working-directory: source
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          $filters = @('heapfeed::coalesce_tests::optional_upload_span_budget_keeps_default_and_is_bounded','heapfeed::coalesce_tests::large_upload_chunks_preserve_overlap_order_and_retry_only_unsent_bytes','heapfeed::coalesce_tests::large_upload_chunks_cannot_bridge_gpu_owned_gap','heapfeed::coalesce_tests::chunk_budget_splits_at_padded_boundary_and_disjoint_writes_bypass_scratch','heapfeed::coalesce_tests::small_writes_without_upload_memory_are_told_apart','heapfeed::coalesce_tests::split_overlap_stages_in_capture_order_and_retries_only_the_unstaged_tail','heapfeed::coalesce_tests::chunk_preserves_shard_snapshots_gaps_overlap_order_and_cut_accounting','pipeline::manifest::tests::runtime_changes_reuse_entries_but_description_inputs_do_not')
+          foreach ($test in $filters) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath audit-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path audit-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path audit-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact test was not executed: $test" }
+          }

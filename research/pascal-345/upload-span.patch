@@ -1,0 +1,282 @@
+diff --git a/crates/larp-gpu/src/heapfeed.rs b/crates/larp-gpu/src/heapfeed.rs
+index b972b55abf8fbbcdf8acd06a9a2f8c6a29aecea7..015d3acdb7d37f4db6b65ac986aa9a5b0bb14d2a 100644
+--- a/crates/larp-gpu/src/heapfeed.rs
++++ b/crates/larp-gpu/src/heapfeed.rs
+@@ -383,6 +383,27 @@ const SHARD_SCRATCH_CAP: usize = 1 << 20;
+ /// per-block upload staging allocation even under sparse 1-byte writes).
+ const MAX_SPAN_BYTES: u64 = 256 << 10;
+ const CHUNK_BUDGET: usize = MAX_SPAN_BYTES as usize;
++
++// #345: bounded, explicitly selected copy-queue tuning. Keep the original
++// 256 KiB default, ownership/gap rules and sequence ordering unchanged.
++// The same cap controls coalesced spans and padded upload chunks.
++fn upload_span_budget_for(value: Option<&str>) -> usize {
++    value.and_then(|v| v.trim().parse::<usize>().ok())
++        .filter(|&kb| matches!(kb, 256 | 512 | 1024 | 2048 | 4096))
++        .map(|kb| kb << 10).unwrap_or(CHUNK_BUDGET)
++}
++
++fn upload_span_budget() -> usize {
++    static BYTES: OnceLock<usize> = OnceLock::new();
++    *BYTES.get_or_init(|| {
++        let bytes = upload_span_budget_for(std::env::var("LARP_HEAP_SPAN_KB").ok().as_deref());
++        if bytes != CHUNK_BUDGET {
++            tracing::info!(span_kb = bytes >> 10, "fed heap upload span experiment");
++        }
++        bytes
++    })
++}
++
+ /// Maximum total gap bytes bridged across one flush batch.
+ const MAX_BRIDGED_GAP_BYTES: u64 = 1024 << 10;
+ 
+@@ -1190,7 +1211,7 @@ impl Feed {
+             heap_start,
+             &self.cards_own,
+             max_gap,
+-            MAX_SPAN_BYTES,
++            upload_span_budget() as u64,
+             MAX_BRIDGED_GAP_BYTES,
+             &mut blocks,
+         );
+@@ -1260,7 +1281,7 @@ impl Feed {
+         if self.scratch.capacity() > SCRATCH_CAP {
+             self.scratch.shrink_to(SCRATCH_CAP / 2);
+         }
+-        if self.block_buf.capacity() > MAX_SPAN_BYTES as usize {
++        if self.block_buf.capacity() > upload_span_budget() {
+             self.block_buf.clear();
+             self.block_buf.shrink_to(65536);
+         }
+@@ -1714,6 +1735,7 @@ impl GroupSequence {
+         group: &mut [ShardedSmallWrite],
+         scratches: &'a [Vec<u8>],
+         block_buf: &'a mut Vec<u8>,
++        chunk_budget: usize,
+         read_gap: impl FnMut(u64, &mut [u8]),
+     ) -> (u64, &'a [u8]) {
+         let latest = self.latest(block.first, group);
+@@ -1727,7 +1749,7 @@ impl GroupSequence {
+         let len = (block.end - block.start) as usize;
+         if block_buf.len() < len {
+             if block_buf.capacity() < len {
+-                let budget = if len <= SMALL_MAX { SMALL_MAX } else { CHUNK_BUDGET };
++                let budget = if len <= SMALL_MAX { SMALL_MAX } else { chunk_budget };
+                 block_buf.reserve_exact(budget - block_buf.len());
+             }
+             block_buf.resize(len, 0);
+@@ -1857,10 +1879,30 @@ fn flush_sharded_batch(
+     block_buf: &mut Vec<u8>,
+     queued: &mut Vec<Queued>,
+ ) -> Vec<(u64, u64)> {
++    flush_sharded_batch_with_budget(writes, sorted, scratches, heap_start, cards_own,
++        max_gap, number, staging, blocks, block_buf, queued, upload_span_budget())
++}
++
++#[allow(clippy::too_many_arguments)]
++fn flush_sharded_batch_with_budget(
++    writes: &mut [ShardedSmallWrite],
++    sorted: bool,
++    scratches: &[Vec<u8>],
++    heap_start: usize,
++    cards_own: &[(usize, usize)],
++    max_gap: u64,
++    number: u64,
++    staging: &mut impl ChunkStaging,
++    blocks: &mut Vec<CoalescedBlock>,
++    block_buf: &mut Vec<u8>,
++    queued: &mut Vec<Queued>,
++    chunk_budget: usize,
++) -> Vec<(u64, u64)> {
++    debug_assert!(chunk_budget >= CHUNK_BUDGET && chunk_budget <= 4 << 20 && chunk_budget.is_multiple_of(16));
+     if sorted {
+-        coalesce_spans_sorted_into(writes, heap_start, cards_own, max_gap, MAX_SPAN_BYTES, MAX_BRIDGED_GAP_BYTES, blocks);
++        coalesce_spans_sorted_into(writes, heap_start, cards_own, max_gap, chunk_budget as u64, MAX_BRIDGED_GAP_BYTES, blocks);
+     } else {
+-        coalesce_spans_into(writes, heap_start, cards_own, max_gap, MAX_SPAN_BYTES, MAX_BRIDGED_GAP_BYTES, blocks);
++        coalesce_spans_into(writes, heap_start, cards_own, max_gap, chunk_budget as u64, MAX_BRIDGED_GAP_BYTES, blocks);
+     }
+     let mut sequence = GroupSequence::default();
+     let mut remaining = blocks.as_slice();
+@@ -1869,13 +1911,13 @@ fn flush_sharded_batch(
+         let mut count = 0;
+         for block in remaining {
+             let padded = ((block.end - block.start) as usize).next_multiple_of(16);
+-            if bytes + padded > CHUNK_BUDGET {
++            if bytes + padded > chunk_budget {
+                 break;
+             }
+             bytes += padded;
+             count += 1;
+         }
+-        // Coalescing splits even long overlap chains at MAX_SPAN_BYTES.
++        // Coalescing splits even long overlap chains at the same chunk budget.
+         debug_assert!(count > 0);
+         let (chunk, rest) = remaining.split_at(count);
+         let Some(ChunkCut { index, offset, arena, data }) = staging.cut(bytes) else {
+@@ -1903,7 +1945,7 @@ fn flush_sharded_batch(
+             let seq = if !block.has_overlap {
+                 stage_disjoint(block.start, group, scratches, heap_start, dst)
+             } else {
+-                let (seq, bytes) = sequence.overlap_bytes(block, group, scratches, block_buf, |at, gap| {
++                let (seq, bytes) = sequence.overlap_bytes(block, group, scratches, block_buf, chunk_budget, |at, gap| {
+                     take(heap_start + at as usize, gap.as_mut_ptr(), gap.len());
+                 });
+                 dst.write_copy_of_slice(bytes);
+@@ -4190,9 +4232,10 @@ pub(crate) fn send(number: u64, send: impl FnOnce(&[CopyUp<&ID3D12Resource>])) {
+                 buf.shrink_to(SHARD_SCRATCH_CAP / 2);
+             }
+         }
+-        if block_buf.capacity() > CHUNK_BUDGET {
++        let chunk_budget = upload_span_budget();
++        if block_buf.capacity() > chunk_budget {
+             block_buf.clear();
+-            block_buf.shrink_to(CHUNK_BUDGET);
++            block_buf.shrink_to(chunk_budget);
+         }
+         clear_submit_batch(blocks);
+         clear_submit_batch(skip_ranges);
+@@ -4295,11 +4338,12 @@ mod coalesce_tests {
+         sent_in: u64,
+         /// The cuts there is memory for, if not for all.
+         most: Option<usize>,
++        budget: Option<usize>,
+     }
+ 
+     impl ChunkStaging for TestArena {
+         fn cut(&mut self, bytes: usize) -> Option<ChunkCut<'_>> {
+-            assert!(bytes <= CHUNK_BUDGET && bytes.is_multiple_of(16));
++            assert!(bytes <= self.budget.unwrap_or(CHUNK_BUDGET) && bytes.is_multiple_of(16));
+             if self.most == Some(self.cuts.len()) {
+                 return None;
+             }
+@@ -4537,6 +4581,90 @@ mod coalesce_tests {
+         }
+     }
+ 
++    #[test]
++    fn optional_upload_span_budget_keeps_default_and_is_bounded() {
++        for value in [None, Some(""), Some("0"), Some("255"), Some("4097"), Some("3000"), Some("-1")] {
++            assert_eq!(upload_span_budget_for(value), CHUNK_BUDGET);
++        }
++        for kb in [256usize,512,1024,2048,4096] {
++            assert_eq!(upload_span_budget_for(Some(&kb.to_string())), kb << 10);
++        }
++    }
++
++    #[test]
++    fn large_upload_chunks_preserve_overlap_order_and_retry_only_unsent_bytes() {
++        let stride = SMALL_MAX - 17;
++        let budget = 4 << 20;
++        let count = budget / stride + 4;
++        let end = (count - 1) * stride + SMALL_MAX;
++        let mut expected = vec![0; end];
++        let mut writes = Vec::new();
++        let mut scratch = Vec::new();
++        for i in (0..count).rev() {
++            let at = i * stride;
++            writes.push(ShardedSmallWrite {
++                at: at as u64, seq: (count - i) as u64,
++                scratch_off: scratch.len() as u32, len: SMALL_MAX as u16, shard: 0,
++            });
++            scratch.resize(scratch.len() + SMALL_MAX, (i % 251) as u8);
++            expected[at..at + SMALL_MAX].fill((i % 251) as u8);
++        }
++        let heap = vec![0xa5u8; end];
++        let base = heap.as_ptr() as usize;
++        let pool = [scratch];
++        for budget in [CHUNK_BUDGET, 1 << 20, 4 << 20] {
++            for most in [Some(1), None] {
++                let mut arena = TestArena { most, budget: Some(budget), ..Default::default() };
++                let mut queued = Vec::new();
++                let mut buf = Vec::new();
++                let mut batch = writes.clone();
++                let lost = flush_sharded_batch_with_budget(
++                    &mut batch, false, &pool, base, &[], 0, 42, &mut arena,
++                    &mut Vec::new(), &mut buf, &mut queued, budget,
++                );
++                let sent = if most.is_some() { budget } else { end };
++                if most.is_some() {
++                    assert_eq!(lost, [(sent as u64, (end - sent) as u64)]);
++                } else {
++                    assert!(lost.is_empty());
++                }
++                assert_eq!(arena.waiting, 0);
++                assert!(arena.cuts.iter().all(|&n| n <= budget && n.is_multiple_of(16)));
++                assert_eq!(arena.cuts.len(), sent.div_ceil(budget));
++                assert_eq!(queued.iter().flat_map(|q| arena.contents(q)).collect::<Vec<_>>(), expected[..sent]);
++                assert!(buf.capacity() <= budget);
++            }
++        }
++    }
++
++    #[test]
++    fn large_upload_chunks_cannot_bridge_gpu_owned_gap() {
++        let heap = vec![0x42u8; 32768];
++        let base = heap.as_ptr() as usize;
++        let scratches = [vec![0x77; SMALL_MAX]];
++        let owned = [(base + 4096, base + 8192)];
++        // The first two writes are separated by a GPU-owned gap, while the
++        // final two may coalesce using the original CPU-only gap policy.
++        let mut writes: Vec<_> = [0u64,8192,12288,16384].into_iter().enumerate()
++            .map(|(i,at)| ShardedSmallWrite {
++                at, seq: i as u64 + 1, len: 32, ..Default::default()
++            }).collect();
++        let budget = 4 << 20;
++        let mut arena = TestArena { budget: Some(budget), ..Default::default() };
++        let mut queued = Vec::new();
++        let lost = flush_sharded_batch_with_budget(
++            &mut writes, false, &scratches, base, &owned, 8192, 42,
++            &mut arena, &mut Vec::new(), &mut Vec::new(), &mut queued, budget,
++        );
++        assert!(lost.is_empty());
++        assert_eq!(queued.iter().map(|q|(q.at,q.len)).collect::<Vec<_>>(),[(0,32),(8192,8224)]);
++        assert_eq!(arena.contents(&queued[0]), &[0x77;32]);
++        let bytes=arena.contents(&queued[1]);
++        for (i,&byte) in bytes.iter().enumerate() {
++            assert_eq!(byte,if (i%4096)<32 {0x77} else {0x42});
++        }
++    }
++
+     #[test]
+     fn chunk_budget_splits_at_padded_boundary_and_disjoint_writes_bypass_scratch() {
+         let scratches = [vec![0x77; SMALL_MAX]];
+@@ -5161,7 +5289,7 @@ mod coalesce_tests {
+         expected[4..14].copy_from_slice(&scratches[1][2..12]);
+         assert_eq!(blocks.len(), 4);
+         for block in &blocks {
+-            let (seq, bytes) = sequence.overlap_bytes(block, &mut writes, &scratches, &mut buf, |_, _| {
++            let (seq, bytes) = sequence.overlap_bytes(block, &mut writes, &scratches, &mut buf, CHUNK_BUDGET, |_, _| {
+                 panic!("unexpected gap")
+             });
+             let start = block.start as usize;
+@@ -5215,7 +5343,7 @@ mod coalesce_tests {
+         for block in &blocks {
+             let group = &mut writes[block.first..block.first + block.count];
+             assert!(group.is_sorted_by_key(|w| w.at));
+-            let (seq, bytes) = sequence.overlap_bytes(block, group, &scratches, &mut out, |at, dst| {
++            let (seq, bytes) = sequence.overlap_bytes(block, group, &scratches, &mut out, CHUNK_BUDGET, |at, dst| {
+                 gaps.push((at, dst.len()));
+                 dst.fill(0xAA);
+             });
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index f7d8d0ac711a04e998d0ea94f60279880c29e43d..255e8a709fa52120d99691f7b659f18de62a374f 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -471,6 +471,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_HEAP_DIRECT_SHARDED",
+     "LARP_HEAP_SCATTER",
+     "LARP_HEAP_GAP",
++    "LARP_HEAP_SPAN_KB",
+     // Which queue runs the same upload copies.
+     "LARP_PRELUDE_UPLOADS",
+     "LARP_COPY_QUEUE_PARALLEL",
+@@ -1632,7 +1633,7 @@ mod tests {
+             "LARP_STRIPED_SWEEP", "LARP_UPLOAD_TAILS",
+             "LARP_CLEAN_EXIT", "LARP_CLEAN_EXIT_TIMEOUT_MS",
+             "LARP_DISABLE_ECOQOS", "LARP_PROMOTED_STAGE_CACHE", "LARP_VIEW_CACHE_HOST_KEY",
+-            "LARP_HEAP_PASS_DEFER_WAIT", "LARP_ENTRY_BUSY_DIRECT", "LARP_HEAP_SCATTER", "LARP_HEAP_GAP",
++            "LARP_HEAP_PASS_DEFER_WAIT", "LARP_ENTRY_BUSY_DIRECT", "LARP_HEAP_SCATTER", "LARP_HEAP_GAP", "LARP_HEAP_SPAN_KB",
+             "LARP_COMPUTE_RUN",
+             "LARP_WINE_STATIC_SAMPLER_ORDER", "LARP_WINE_RESERVED_PAGES",
+             "LARP_PRELUDE_UPLOADS", "LARP_COPY_QUEUE_PARALLEL", "LARP_HEAP_DIRECT", "LARP_HEAP_DIRECT_SHARDED",
