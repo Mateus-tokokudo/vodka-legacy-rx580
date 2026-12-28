@@ -1,0 +1,9 @@
+# Combined low-VRAM mesh / DXIL audit (#344, #328)
+
+This is an isolated Windows CI experiment. The release replay and candidate package are untouched.
+
+The source bundle pinned to run 52210093984 is reconstructed at tree `f26689d31c7463919f2fa70c9954c19f2b13033e`. Apply the two previously tested patches (low-VRAM profile, then optional Microsoft DXIL validator), then the test-only patch in this directory. The combined production changes yield tree `b47a7d92e17f8a0683ef6ae72e83002caa327a66`; the extended test tree is `73afba9ad7ec242aa5f24271bf4cbcb880285dd0`.
+
+Independent validation already passed on run 52240125175 and 52224964996. The combined run verifies the publisher-signed optional validator and the generated compute/vertex shader fixture, plus actual WARP indirect argument preparation at the 512 KiB index-slot limit for 16, 64, 128, and 256 primitives/group, immediately below, at and above the capacity. The 12 extra records check dispatch dimensions, the exact indexed-draw argument count and the byte bound; the original 36 prep records and HWM readback are retained. The runtime tests also require the original coverage-admission predicates and private mesh compute/raster packet regression.
+
+This is not execution of the translated title index writer, GPU performance or game geometry validation. The low-VRAM mode deliberately refuses fast draws when it cannot cover the ordinary path; default four-chunk split dispatch may still prefer the ordinary batched path. The smaller allocation (168 MiB modeled vs 648 MiB explicit wide-fast, not vs default 140 MiB) is not a promised speedup. Only an RX570 4 GB matched route can establish admission frequency, visual coverage, GPU/CPU frame times and memory pressure. Do not activate by default, ask ordinary players to rerun multiple tests, or modify the pinned bedroom candidate.

@@ -1,0 +1,71 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index e5b77de5b87925617a5a1eab563ae13e5fe53428..9c2c89a13d2837da2f0f3e0a9d416908aa77320c 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -4127,10 +4127,39 @@ mod tests {
+                 list.Dispatch(1,1,1);
+                 expected.push([3u32,11][source].min(8));
+             }
++            // Check the 512 KiB index-slot capacity used by the opt-in
++            // low-VRAM profile using the actual PREP_FAST shader. Every
++            // output record is tested immediately below, at, and above
++            // the bound; the HWM is deliberately disabled for this set.
++            let index_bytes = low_vram_fast_pool(false, false, true, true).unwrap();
++            let mut capacity_cases = Vec::new();
++            for primitives in [16u32, 64, 128, 256] {
++                let cap = fast_index_capacity(index_bytes, primitives, 4096);
++                assert!(cap > 0);
++                for input in [cap - 1, cap, cap + 1] {
++                    capacity_cases.push((primitives, cap, input));
++                }
++            }
++            let capacity_source = make(D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_STATE_GENERIC_READ, D3D12_RESOURCE_FLAG_NONE);
++            let mut source_ptr = std::ptr::null_mut();
++            capacity_source.Map(0,None,Some(&mut source_ptr)).unwrap();
++            for (i, &(_,_,input)) in capacity_cases.iter().enumerate() {
++                source_ptr.cast::<u32>().add(i).write(input);
++            }
++            capacity_source.Unmap(0,None);
++            for (i, &(primitives,cap,_)) in capacity_cases.iter().enumerate() {
++                uav_barrier_all(&list);
++                let c = [cap, primitives, (i * 4) as u32, 0, HWM_UNTRACKED, 65535];
++                list.SetComputeRoot32BitConstants(0,PREP_FAST_DWORDS,c.as_ptr().cast(),0);
++                list.SetComputeRootShaderResourceView(1,capacity_source.GetGPUVirtualAddress());
++                list.SetComputeRootUnorderedAccessView(2,card.GetGPUVirtualAddress()+((36+i)*64) as u64);
++                list.Dispatch(1,1,1);
++            }
++            let card_bytes = (36+capacity_cases.len()) as u64*64;
+             transition(&list, &card, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE);
+             transition(&list,&hwm_card,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_COPY_SOURCE);
+-            list.CopyBufferRegion(&back, 0, &card, 0, 36*64);
+-            list.CopyBufferRegion(&back,36*64,&hwm_card,0,16);
++            list.CopyBufferRegion(&back, 0, &card, 0, card_bytes);
++            list.CopyBufferRegion(&back,card_bytes,&hwm_card,0,16);
+             list.Close().unwrap();
+             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE).unwrap();
+             let cmd: ID3D12CommandList = list.cast().unwrap();
+@@ -4145,14 +4174,22 @@ mod tests {
+             device.GetDeviceRemovedReason().unwrap();
+             let mut ptr = std::ptr::null_mut();
+             back.Map(0, None, Some(&mut ptr)).unwrap();
+-            let words = std::slice::from_raw_parts(ptr.cast::<u32>(), 36*16+4);
++            let words = std::slice::from_raw_parts(ptr.cast::<u32>(), (36+capacity_cases.len())*16+4);
+             for (i, &groups) in expected.iter().enumerate() {
+                 let row = &words[i * 16..(i + 1) * 16];
+                 assert_eq!(&row[..3], &[groups, 1, 1]);
+                 assert_eq!(&row[4..8], &[groups * 48, 1, 0, 0]);
+                 assert_eq!(row[8], 0);
+             }
+-            assert_eq!(&words[36*16..36*16+4],&[0,16,0,11]);
++            for (i, &(primitives,cap,input)) in capacity_cases.iter().enumerate() {
++                let row = &words[(36+i)*16..(37+i)*16];
++                let groups = input.min(cap);
++                assert_eq!(&row[..3], &[groups,1,1]);
++                assert_eq!(&row[4..9], &[groups*primitives*3,1,0,0,0]);
++                assert!(u64::from(row[4])*4 <= index_bytes);
++            }
++            let hwm_start = (36+capacity_cases.len())*16;
++            assert_eq!(&words[hwm_start..hwm_start+4],&[0,16,0,11]);
+             back.Unmap(0, None);
+             if let Ok(info) = device.cast::<ID3D12InfoQueue>() {
+                 for i in 0..info.GetNumStoredMessages() {

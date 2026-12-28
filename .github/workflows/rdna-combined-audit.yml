@@ -1,0 +1,101 @@
+name: Combined low-VRAM mesh and signed DXIL WARP audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/rdna-combined-audit/**'
+      - '.github/workflows/rdna-combined-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-low-vram:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact patch bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/dxil-validator
+            research/rdna-followup
+            research/rdna-combined-audit
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Reconstruct exact combined test tree
+        run: |
+          git clone --branch continued-ci-source audited-artifact/continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'f26689d31c7463919f2fa70c9954c19f2b13033e') { throw 'Unexpected source tree' }
+          $patches = @(
+            @{ Path='research/rdna-followup/low-vram.patch'; Sha='7a25b4faf8d3df00c3724fa6e39c1b501330f5ce3f1e986f931c09ad7fef7f2f'; Tree='288f7a29c6e8f73aaf7858905d131cd4fc4fb613' },
+            @{ Path='research/dxil-validator/optional-validator.patch'; Sha='277353046529510a23bf097947914c6cc36f5854a3cb02acef398b36b5ffa9a6'; Tree='b47a7d92e17f8a0683ef6ae72e83002caa327a66' },
+            @{ Path='research/rdna-combined-audit/low-vram-prep-warp.patch'; Sha='a923b2a4e4c5c7ca210e99c82e0894a9c0466da42083178d4198f9637a3b3f96'; Tree='73afba9ad7ec242aa5f24271bf4cbcb880285dd0' }
+          )
+          foreach ($entry in $patches) {
+            $patch = (Resolve-Path $entry.Path).Path
+            if ((Get-FileHash $patch -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.Sha) { throw 'Patch digest mismatch' }
+            git -C source apply --index $patch
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((git -C source write-tree) -cne $entry.Tree) { throw 'Patched tree mismatch' }
+          }
+      - name: Use pinned FidelityFX source and Windows SDK compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Release DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Optional component selection and trust contract on both PowerShell hosts
+        working-directory: source
+        run: |
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/tests/get-runtimes.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh.exe -NoProfile -NonInteractive -File scripts/tests/get-runtimes.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install pinned publisher DLL into isolated CI test folder and verify signature
+        working-directory: source
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'vodka-dxil-validator-audit'
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/get-runtimes.ps1 -Destination $destination -Components DXIL
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = (Resolve-Path (Join-Path $destination 'dxil/dxil.dll')).Path
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant() -cne '5f85c590a2580c261c8969d1667b8ffeb9bd4bb4e983e067ec880ae4e7039b85') { throw 'Validator DLL digest mismatch' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $dll
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation(,|$)') { throw 'Publisher signature not valid' }
+          Write-Host "Official validator verified: $($signature.SignerCertificate.Subject)"
+          "LARP_DXIL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Real validator signs generated synthetic fast mesh compute and vertex shaders
+        working-directory: source
+        run: |
+          if (-not $env:LARP_DXIL -or -not (Test-Path -LiteralPath $env:LARP_DXIL)) { throw 'Missing explicit validator' }
+          foreach ($test in @('emit::mesh_emu::tests::fast_mesh_fixture_emits_index_and_vertex_shaders','emit::mesh_emu::tests::cull_branch_skips_generic_attributes_but_keeps_system_outputs')) {
+            cargo test --locked -p larp-shader --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath validator-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path validator-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path validator-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact validator test was not executed: $test" }
+          }
+          Write-Host 'Explicit validator signed both fast fixture compute forms and both vertex forms; no physical GPU or title compatibility claim.'
+      - name: Low-memory policy and actual WARP indirect preparation readback
+        working-directory: source
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          $filters = @('mesh_emu::tests::low_vram_fast_profile_is_opt_in_and_bounded','mesh_emu::tests::gcn_fast_profile_preserves_low_memory_and_non_gcn_defaults','mesh_emu::tests::mesh_switch_matrix','pipeline::host::fast_mesh_pair_fallback_never_mixes_index_bias_or_cull_sentinel','vendor::tests::only_vendor_module_selects_host_policy','mesh_emu::tests::warp_prep_binding_replay','draw::mesh_private_sent_tests::mesh_private_sent_warp_retains_volatile_roots_across_actual_compute_raster_packets')
+          foreach ($test in $filters) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath runtime-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path runtime-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path runtime-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact runtime test was not executed: $test" }
+          }
+          Write-Host 'WARP PREP_FAST verified 12 low-VRAM boundary records plus 36 original records; no actual title geometry or RX570 performance claim.'
