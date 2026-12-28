@@ -1,0 +1,218 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index 2bbe78ed7405b0b611fc34501b23cbdd06b60c31..12fb90ecc2e9b72f5fed0130fea3e4c6d7d71179 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -30571,110 +30571,122 @@ mod fed_prelude_tests {
+         let expected = |phase: usize, y: usize, x: usize| (17 + 71 * phase + y * 16 + x) as u8;
+         for release in [false, true] {
+             for staged in [false, true] {
+-                let mut list = host.new_list().unwrap();
+-                list.record = Recording::new(release);
+-                let (src, a, b) = (make_texture(), make_texture(), make_texture());
+-                let (upload, cpu) = host.upload_buffer(Pool::Bind, PAIR as u64).unwrap();
+-                let readback = host.read_back_buffer(Pool::Diagnostics, (2 * PAIR) as u64).unwrap();
+-                let scratch = host.uav_buffer(Pool::Textures, IMAGE as u64).unwrap();
+-                unsafe {
+-                    std::ptr::write_bytes(cpu, 0xcc, PAIR);
+-                    for phase in 0..2 {
+-                        for y in 0..4 {
+-                            for x in 0..16 {
+-                                *cpu.add(phase * IMAGE + y * PITCH + x) = expected(phase, y, x);
++                for carrier in [false, true] {
++                    let mut list = host.new_list().unwrap();
++                    list.record = Recording::new(release);
++                    let (src, a, b) = (make_texture(), make_texture(), make_texture());
++                    let (upload, cpu) = host.upload_buffer(Pool::Bind, PAIR as u64).unwrap();
++                    let readback = host.read_back_buffer(Pool::Diagnostics, (2 * PAIR) as u64).unwrap();
++                    let scratch = host.uav_buffer(Pool::Textures, IMAGE as u64).unwrap();
++                    unsafe {
++                        std::ptr::write_bytes(cpu, 0xcc, PAIR);
++                        for phase in 0..2 {
++                            for y in 0..4 {
++                                for x in 0..16 {
++                                    *cpu.add(phase * IMAGE + y * PITCH + x) = expected(phase, y, x);
++                                }
+                             }
+                         }
+                     }
+-                }
+-                let res = std::ptr::null();
+-                let produce = |phase| {
+-                    list.uses(res, &src, WRITE);
+-                    list.note_gpu_work();
+-                    unsafe {
+-                        list.list.CopyTextureRegion(&named_part(&src.texture), 0, 0, 0,
+-                            &footprint(&upload, phase * IMAGE), None);
+-                    }
+-                };
+-                let refresh = |dst: &Arc<crate::resource::HostTexture>| {
+-                    list.uses(res, &src, READ);
+-                    if list.alias_copy_current(dst, &src) { return false; }
+-                    list.uses(res, dst, WRITE);
+-                    list.note_gpu_work();
+-                    unsafe {
+-                        if staged {
+-                            let common = D3D12_RESOURCE_STATE_COMMON;
+-                            let read = D3D12_RESOURCE_STATE_COPY_SOURCE;
+-                            let write = D3D12_RESOURCE_STATE_COPY_DEST;
+-                            list.list.ResourceBarrier(&[transition(&scratch, common, write)]);
+-                            list.list.CopyTextureRegion(&footprint(&scratch, 0), 0, 0, 0,
+-                                &named_part(&src.texture), None);
+-                            list.list.ResourceBarrier(&[transition(&scratch, write, read)]);
+-                            list.list.CopyTextureRegion(&named_part(&dst.texture), 0, 0, 0,
+-                                &footprint(&scratch, 0), None);
+-                            list.list.ResourceBarrier(&[transition(&scratch, read, common)]);
+-                        } else {
+-                            list.list.CopyResource(&dst.texture, &src.texture);
++                    let res = std::ptr::null();
++                    let produce = |phase| {
++                        list.uses(res, &src, WRITE);
++                        list.note_gpu_work();
++                        unsafe {
++                            list.list.CopyTextureRegion(&named_part(&src.texture), 0, 0, 0,
++                                &footprint(&upload, phase * IMAGE), None);
++                        }
++                    };
++                    let refresh = |dst: &Arc<crate::resource::HostTexture>| {
++                        list.uses(res, &src, READ);
++                        if list.alias_copy_current(dst, &src) { return false; }
++                        list.uses(res, dst, WRITE);
++                        list.note_gpu_work();
++                        unsafe {
++                            if staged {
++                                let common = D3D12_RESOURCE_STATE_COMMON;
++                                let read = D3D12_RESOURCE_STATE_COPY_SOURCE;
++                                let write = D3D12_RESOURCE_STATE_COPY_DEST;
++                                list.list.ResourceBarrier(&[transition(&scratch, common, write)]);
++                                list.list.CopyTextureRegion(&footprint(&scratch, 0), 0, 0, 0,
++                                    &named_part(&src.texture), None);
++                                list.list.ResourceBarrier(&[transition(&scratch, write, read)]);
++                                list.list.CopyTextureRegion(&named_part(&dst.texture), 0, 0, 0,
++                                    &footprint(&scratch, 0), None);
++                                list.list.ResourceBarrier(&[transition(&scratch, read, common)]);
++                            } else {
++                                list.list.CopyResource(&dst.texture, &src.texture);
++                            }
+                         }
++                        list.note_alias_copy(dst, &src);
++                        true
++                    };
++                    let snapshot = |image: &Arc<crate::resource::HostTexture>, offset| {
++                        list.uses(res, image, READ);
++                        list.note_gpu_work();
++                        unsafe {
++                            list.list.CopyTextureRegion(&footprint(&readback, offset), 0, 0, 0,
++                                &named_part(&image.texture), None);
++                        }
++                    };
++                    produce(0);
++                    assert!(refresh(&a) && refresh(&b));
++                    assert!(!refresh(&a) && !refresh(&b));
++                    snapshot(&a, 0);
++                    snapshot(&b, IMAGE);
++                    // The next title recording can share this native command
++                    // list under LARP_CARRIERS. A second producer write must
++                    // still invalidate the previous native copy receipts.
++                    if carrier {
++                        let native_id = list.id();
++                        list.end_segment();
++                        assert!(list.carries_on());
++                        list.begin_segment();
++                        assert_eq!(list.id(), native_id);
+                     }
+-                    list.note_alias_copy(dst, &src);
+-                    true
+-                };
+-                let snapshot = |image: &Arc<crate::resource::HostTexture>, offset| {
+-                    list.uses(res, image, READ);
+-                    list.note_gpu_work();
++                    produce(1);
++                    // An independent read consumes the old read-class transition.
++                    assert!(list.uses(res, &src, READ));
++                    assert!(!list.uses(res, &src, READ));
++                    assert!(refresh(&b));
++                    assert!(refresh(&a));
++                    assert!(!refresh(&a) && !refresh(&b));
++                    snapshot(&a, PAIR);
++                    snapshot(&b, PAIR + IMAGE);
++                    list.close();
++                    // This is a native fixture, not a title submission; execute
++                    // only its closed native list, not null title-object metadata.
+                     unsafe {
+-                        list.list.CopyTextureRegion(&footprint(&readback, offset), 0, 0, 0,
+-                            &named_part(&image.texture), None);
+-                    }
+-                };
+-                produce(0);
+-                assert!(refresh(&a) && refresh(&b));
+-                assert!(!refresh(&a) && !refresh(&b));
+-                snapshot(&a, 0);
+-                snapshot(&b, IMAGE);
+-                produce(1);
+-                // An independent read consumes the old read-class transition.
+-                assert!(list.uses(res, &src, READ));
+-                assert!(!list.uses(res, &src, READ));
+-                assert!(refresh(&b));
+-                assert!(refresh(&a));
+-                assert!(!refresh(&a) && !refresh(&b));
+-                snapshot(&a, PAIR);
+-                snapshot(&b, PAIR + IMAGE);
+-                list.close();
+-                // This is a native fixture, not a title submission; execute
+-                // only its closed native list, not null title-object metadata.
+-                unsafe {
+-                    let queue = &host.queues[crate::queues::GRAPHICS];
+-                    let fence: ID3D12Fence = host.device.CreateFence(0, D3D12_FENCE_FLAG_NONE).unwrap();
+-                    queue.ExecuteCommandLists(&[Some(list.list.cast().unwrap())]);
+-                    queue.Signal(&fence, 1).unwrap();
+-                    fence.SetEventOnCompletion(1, Default::default()).unwrap();
+-                    assert_eq!(fence.GetCompletedValue(), 1);
+-                    host.device.GetDeviceRemovedReason().unwrap();
+-                    let mut mapped = std::ptr::null_mut();
+-                    readback.Map(0, None, Some(&mut mapped)).unwrap();
+-                    let pixels = std::slice::from_raw_parts(mapped.cast::<u8>(), 2 * PAIR);
+-                    for phase in 0..2 {
+-                        for dst in 0..2 {
+-                            for y in 0..4 {
+-                                for x in 0..16 {
+-                                    let ix = phase * PAIR + dst * IMAGE + y * PITCH + x;
+-                                    assert_eq!(pixels[ix], expected(phase, y, x),
+-                                        "recording {release}, staged {staged}, phase {phase}, alias {dst}, ({x},{y})");
++                        let queue = &host.queues[crate::queues::GRAPHICS];
++                        let fence: ID3D12Fence = host.device.CreateFence(0, D3D12_FENCE_FLAG_NONE).unwrap();
++                        queue.ExecuteCommandLists(&[Some(list.list.cast().unwrap())]);
++                        queue.Signal(&fence, 1).unwrap();
++                        fence.SetEventOnCompletion(1, Default::default()).unwrap();
++                        assert_eq!(fence.GetCompletedValue(), 1);
++                        host.device.GetDeviceRemovedReason().unwrap();
++                        let mut mapped = std::ptr::null_mut();
++                        readback.Map(0, None, Some(&mut mapped)).unwrap();
++                        let pixels = std::slice::from_raw_parts(mapped.cast::<u8>(), 2 * PAIR);
++                        for phase in 0..2 {
++                            for dst in 0..2 {
++                                for y in 0..4 {
++                                    for x in 0..16 {
++                                        let ix = phase * PAIR + dst * IMAGE + y * PITCH + x;
++                                        assert_eq!(pixels[ix], expected(phase, y, x),
++                                            "recording {release}, staged {staged}, carrier {carrier}, phase {phase}, alias {dst}, ({x},{y})");
++                                    }
+                                 }
+                             }
+                         }
++                        readback.Unmap(0, None);
+                     }
+-                    readback.Unmap(0, None);
++                    list.reset();
++                    assert!(!list.alias_copy_current(&a, &src));
++                    list.close();
+                 }
+-                list.reset();
+-                assert!(!list.alias_copy_current(&a, &src));
+-                list.close();
+             }
+         }
+-        eprintln!("both pixel generations landed in both aliases using direct and staged WARP copies");
++        eprintln!("both pixel generations landed in both aliases using direct and staged WARP copies, including carrier segments");
+     }
+ 
+     fn check_lifetime(host: &Host, shadow: &Arc<crate::shadow::Shadow>) {
