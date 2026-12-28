@@ -1,0 +1,42 @@
+{
+  "group": "A",
+  "label": "official v0.9.2-a (BUILD-ID 65a06186a950-20261225110622)",
+  "tag": "vis",
+  "build_id": "65a06186a950-20261225110622",
+  "argv": [
+    "<work>\\grp-a\\play\\vodka.exe",
+    "run",
+    "--execute",
+    "--console",
+    "series-s",
+    "--card-budget",
+    "14848",
+    "<game>\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\game_scarlett_master.exe"
+  ],
+  "play": "<work>\\grp-a\\play",
+  "cache": "<game>\\v100-work-113\\cache\\A",
+  "extras": {
+    "LARP_CAPTURE": "<game>\\v100-work-113\\grp-a\\runs\\vis\\frames",
+    "LARP_CAPTURE_SCENE": "1",
+    "LARP_CAPTURE_FRAMES": "4",
+    "LARP_CAPTURE_FULLRES": "1"
+  },
+  "warmup": 8,
+  "measure": 30,
+  "gi_quality_requested": "high",
+  "gi_ini_patch": "set(1)",
+  "launch_time": "2026-12-28T13:46:32Z",
+  "hwnd": 11734424,
+  "title_seconds": 3.9,
+  "title_elapsed_us": 1086820,
+  "enters": 112,
+  "world_seconds": 512.0,
+  "world_elapsed_us": 509120358,
+  "world_first_row": [
+    509120358,
+    162057,
+    6629130240
+  ],
+  "returncode": 0,
+  "total_seconds": 639.0
+}

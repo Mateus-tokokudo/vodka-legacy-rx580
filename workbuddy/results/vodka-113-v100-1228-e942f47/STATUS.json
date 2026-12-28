@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "id": "vodka-113-v100-1228-e942f47",
+  "task_id": "vodka-113-v100-1228-e942f47",
+  "kind": "vodka_v100_benchmark",
+  "status": "complete",
+  "status_note": "All executable checks completed (13 runs, rc=0). Core bedroom acceptance is UNCOVERED (authorized save cannot enter Jason house/bedroom); C/D not triggered; #18 run exterior-only. No release recommended.",
+  "timestamp": "2026-12-28T14:29:29Z",
+  "completed_at": "2026-12-28T14:29:29Z",
+  "candidate": {
+    "branch": "vodka-continued-dev",
+    "head_sha": "e942f477fbcc1267b20e9a10c5d6783f7f026cb0",
+    "workflow_run_id": 52286518488,
+    "artifact_id": 18046988133,
+    "artifact_sha256": "3895f4527e996c1aacf3a1ed3058c86dfc9389f4bba76244108d52a9646330bc",
+    "inner_zip_sha256": "661a9f44c2c7abeb8f2a4674a7f9e96ecbfd44a824ff6bedb5647266533e6700",
+    "build_id": "12d7104e45eb-20261228114439",
+    "shader_replace_files": 354,
+    "exe_sha256": "40361805e8c87e50c50b4b55e710d0e819a0a9c4ca3dcd8c42576e2df61d4f20",
+    "launcher_sha256": "146aba719148fef46e70dc59abfdb41891e4781db2ce2a62e65556d452af6b7d",
+    "released": false
+  },
+  "baseline": {
+    "label": "official v0.9.2-a",
+    "build_id": "65a06186a950-20261225110622",
+    "exe_sha256": "d6f5f3dadb72b83b13fa7e206fb50b464778d4e1b8e0fd56737584a9aabda08c",
+    "launcher_sha256": "9b5874d0ae9753c0033990cc17e8623470121d89dbff611426ac2afb74050729",
+    "shader_replace_files": 342
+  },
+  "tester": "WorkBuddy local V100 tester (owner-ordered)",
+  "local_workdir": "<work>",
+  "report_path": "workbuddy/results/vodka-113-v100-1228-e942f47/REPORT.md",
+  "summary_path": "workbuddy/results/vodka-113-v100-1228-e942f47/summary.json",
+  "groups": {
+    "A": {
+      "label": "official v0.9.2-a (65a06186a950-20261225110622)",
+      "runs": [
+        "vis",
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "visual": "23-stage exterior route, 92 raw PNG/group",
+      "perf": "3 x (45+60 s) warm cache"
+    },
+    "B": {
+      "label": "Continued 1.1.3 dev default lighting (12d7104e45eb-20261228114439)",
+      "runs": [
+        "smoke",
+        "explore",
+        "vis",
+        "vis2",
+        "p1",
+        "p2",
+        "p3",
+        "s18a",
+        "s18b"
+      ],
+      "visual": "23-stage exterior route, 92 raw PNG; s18 arms separate",
+      "perf": "3 x (45+60 s) warm cache"
+    }
+  },
+  "metrics": {
+    "perf_3x60s_warm": {
+      "A": {
+        "runs": [
+          "A-p1",
+          "A-p2",
+          "A-p3"
+        ],
+        "fps": [
+          22.3,
+          21.31,
+          21.64
+        ],
+        "fps_mean": 21.75,
+        "fps_min": 21.31,
+        "fps_max": 22.3,
+        "fps_1pct_low": [
+          20.46,
+          17.7,
+          15.3
+        ],
+        "fps_1pct_low_mean": 17.82,
+        "median_ms_mean": 45.84,
+        "p99_ms_mean": 48.97,
+        "vram_local_median_mean_mib": 6450.2,
+        "total_frames_ge_50ms": 27,
+        "total_frames_ge_100ms": 2,
+        "total_frames_ge_200ms": 1,
+        "in_window_hitch_warn": 2,
+        "all_gpu_bvh_absent": true
+      },
+      "B": {
+        "runs": [
+          "B-p1",
+          "B-p2",
+          "B-p3"
+        ],
+        "fps": [
+          22.25,
+          21.97,
+          21.88
+        ],
+        "fps_mean": 22.03,
+        "fps_min": 21.88,
+        "fps_max": 22.25,
+        "fps_1pct_low": [
+          20.82,
+          20.54,
+          20.49
+        ],
+        "fps_1pct_low_mean": 20.62,
+        "median_ms_mean": 45.4,
+        "p99_ms_mean": 47.89,
+        "vram_local_median_mean_mib": 6454.9,
+        "total_frames_ge_50ms": 0,
+        "total_frames_ge_100ms": 0,
+        "total_frames_ge_200ms": 0,
+        "in_window_hitch_warn": 0,
+        "all_gpu_bvh_absent": true
+      },
+      "delta_B_vs_A_pct": {
+        "fps_mean_pct": 1.29,
+        "fps_1pct_low_mean_pct": 15.71,
+        "median_ms_mean_pct": -0.96,
+        "p99_ms_mean_pct": -2.21
+      },
+      "frame_generation": "off; multiplier 1.0; generated_fps 0.0 in all six runs"
+    },
+    "visual_same_stage_absdiff_mean_rgb_0_255": {
+      "t20": [
+        3.59,
+        3.27,
+        3.03
+      ],
+      "t40": [
+        4.45,
+        4.15,
+        3.88
+      ],
+      "t60": [
+        3.57,
+        3.24,
+        2.96
+      ]
+    },
+    "s18_exterior_w3_luma": {
+      "s18a_unset_mean": 95.3,
+      "s18b_preserve_mean": 112.1,
+      "B_default_mean": 104.5,
+      "p10": [
+        15,
+        29,
+        19
+      ],
+      "p25": [
+        24,
+        53,
+        38
+      ],
+      "p50": [
+        80,
+        102,
+        97
+      ]
+    },
+    "s18_exterior_street_luma": {
+      "s18a_unset_mean": 88.4,
+      "s18b_preserve_mean": 110.0,
+      "B_default_mean": 96.9
+    }
+  },
+  "acceptance": {
+    "bedroom_bed_daytime": "uncovered",
+    "interior_window_sill": "uncovered",
+    "interior_night_wet_reflection": "uncovered",
+    "exterior_visual_route_A_vs_B": "pass_on_covered_stages",
+    "phone_ui": "pass",
+    "crash_free_and_clean_exit": "pass",
+    "frame_generation_off_multiplier_1_0": "pass",
+    "fps_no_regression_vs_A": "pass (B mean fps +1.29%, 1% low +15.71%, P99 -2.21%)",
+    "C_D_controls": "not_executed (not triggered; bed unobservable)",
+    "s18_probe_limit": "exterior-only mode confirmed by log in preserve arm; bedroom evaluation uncovered"
+  },
+  "verdicts": {
+    "package_integrity_and_isolation": {
+      "status": "pass",
+      "evidence": "Outer artifact zip sha256 3895f452...30bc and inner source/dist/vodka-continued-win64.zip sha256 661a9f44...700 both match the owner-given hashes; BUILD-ID 12d7104e45eb-20261228114439 matches build-info/play/BUILD-ID.txt; 354 shader files in shader-replace; launcher 21616128 B + runtime assembled by package scripts/get-runtimes.ps1 and used together with the matching runtime (banner build VODKA-BUILD-ID:12d7104e45eb-20261228114439 in every B log). Separate play dir + separate cache B (cold-started by B-smoke) + fresh per-run save copy; A untouched, A used its own existing install with cache override cache/A; no old/new file mixing; no source change, no tag, no release, no main change."
+    },
+    "runs_enter_world_and_exit_cleanly": {
+      "status": "pass",
+      "evidence": "All 13 runs (A-vis, A-p1..p3, B-smoke, B-explore, B-vis, B-vis2, B-p1..p3, B-s18a, B-s18b) returned rc=0; 0 ERROR, 0 panic, 0 device-removed/DRED lines in every log; GPU process exited cleanly (WM_CLOSE, close 2.1-2.2 s on measured runs)."
+    },
+    "visual_exterior_A_vs_B_route": {
+      "status": "pass_on_covered_stages",
+      "evidence": "A-vis and B-vis2 both completed the identical 23-stage route on the same save copy and same daytime street spawn: 92 raw 1920x1080 PNG each. Covered: pre1 (Key Lenta sign), t0/t20/t40/t60 (porch bench fixed view; no input, GI not reset), up/down, stand, turn1..turn8 (360 deg), door, sill (storefront window sill/glass), street, w1..w3 (parking lot / building), phone_scene + desktop phone UI. Frames are published for owner judgement. Measured same-stage differences A vs B: t20 absdiff mean RGB [3.59,3.27,3.03]/255 rms ~11.9; t40 [4.45,4.15,3.88] rms ~12.6; t60 [3.57,3.24,2.96] rms ~11.7; luma percentiles essentially identical (t60 mean luma 71.8 vs 71.6). Differences include NPC/traffic randomness and slight framing; no gross difference between A and B was measured on these views. AI visual notes (not a lighting-fix claim): no black ground/black hole, no blown-out or glowing surfaces, no torn/glitched geometry observed in the exterior day frames; phone UI opens with DpadUp to the home screen (app grid, 提醒事项 7条通知); BACKSPACE opens the Chinese notification list (提醒事项 7: 乔伊/唐尼/布莱恩/突发新闻/@THE_DONDIDDLER)."
+    },
+    "visual_bedroom_bed_jason_house_daytime": {
+      "status": "uncovered",
+      "evidence": "Authorized save copy 7952987A (single slot 0009000000000001) spawns the player seated on the porch bench outside the house/storefront in the Key Lenta street. Exploration (B-explore + A/B-vis routes) could not enter any interior: door/windows do not respond to E, SHIFT, F, ENTER, BACKSPACE (no interaction/prompt); W only stands up and walks; ESC pause menu (map/missions/progress/phone) has no load/switch-save entry; only one save slot exists. No bedroom or bed view was ever on screen. Per instruction the porch route is NOT accepted as substitute -> bedroom bed glow, interior window-sill flicker and interior/night lighting are UNCOVERED (not passed, not failed)."
+    },
+    "visual_interior_and_night_wet_reflections": {
+      "status": "uncovered",
+      "evidence": "Only daytime exterior frames were reachable (one game time of day at spawn, no weather/time control found). Interior/night wet-surface reflections were not observable. The exterior parking-lot asphalt and porch surfaces show ordinary dry-day shading in both A and B frames."
+    },
+    "experiment_C_D_bed_glow_controls": {
+      "status": "not_executed",
+      "evidence": "C = B + LARP_AMBIENT_REFLECTION_CONFIDENCE=1, LARP_NORT_GATHER_SPECULAR=off and D = C + LARP_NORT_GATHER_SPECULAR=rough (translated only if D failed) were conditional on \"B bed still glows\". The bed was not observable, so the trigger condition could not be established; no C/D run was made and no experimental switch was set in any A/B/perf run. The binary contains the switch strings (LARP_AMBIENT_REFLECTION_CONFIDENCE, LARP_NORT_GATHER_SPECULAR with rough primary lobe messages, LARP_NORT_ROUGH_SPECULAR_GUARD); none were exercised."
+    },
+    "experiment_s18_probe_limit_exterior": {
+      "status": "partially_executed_exterior_only",
+      "evidence": "Two arms on B with identical overrides LARP_AMBIENT=0.25; LARP_AMBIENT_FLOOR=0.01: s18a = LARP_AMBIENT_PROBE_LIMIT unset; s18b = LARP_AMBIENT_PROBE_LIMIT=preserve. Both entered world (+36.4 / +36.8 s), completed the same 23-stage route, rc=0, 0 ERROR. Log evidence: s18b log has exactly 1 line \"ambient #18: preserving title non-RT probe light (opt-in pipeline compiled; not a visual validation)\" (2026-12-28T14:20:50.396703Z); s18a log has 0 such lines. Exterior same-view statistics (first frame, luma 0-255): w3 mean 95.3 (s18a) vs 112.1 (s18b), p10 15 vs 29, p25 24 vs 53, p50 80 vs 102; street mean 88.4 vs 110.0, p10 26 vs 37, p25 35 vs 57, p50 55 vs 107; B-default reference w3 mean 104.5 (p10 19, p25 38, p50 97), street mean 96.9 (p10 27, p25 49, p50 78). So under the same reduced-ambient override the preserve arm renders brighter with lifted dark/shadow levels on the exterior. Caveats: camera/framing varies between separate launches (idle camera drift; t0-t60 pairs are not pixel-aligned), these are exterior daytime views only, and the log line itself states it is not a visual validation. Therefore this is log-level mode confirmation + exterior observation; the #18 bedroom/interior evaluation remains UNCOVERED and no claim is made that #18 fixes the bedroom."
+    },
+    "performance_A_vs_B_3x60s_warm": {
+      "status": "pass_no_regression",
+      "evidence": "3x (45 s warm + 60 s measure) each, warm cache, same spawn/route, identical env except build/paths. A fps 22.30/21.31/21.64 (mean 21.75), 1% low 20.46/17.70/15.30 (mean 17.82), P99 47.58/50.27/49.05 ms (mean 48.97), median 44.73/46.73/46.05 (mean 45.84), window frame counts >=50/>=100/>=200 ms = 3/0/0, 20/1/0, 4/1/1. B fps 22.25/21.97/21.88 (mean 22.03), 1% low 20.82/20.54/20.49 (mean 20.62), P99 47.16/48.10/48.42 (mean 47.89), median 44.87/45.56/45.76 (mean 45.40), >=50/>=100/>=200 = 0/0/0 in all three. B vs A mean: fps +1.29%, 1% low +15.71%, P99 -2.21%, median -0.96%. The 1% low / P99 gap comes from two one-off lazy-pipeline hitches inside A windows (A-p2 105.9 ms at 14:10:01.7Z, A-p3 236.3 ms at 14:11:58.6Z; pso_wait 73.5 / 330.5 ms), not present in B windows. Frame generation multiplier 1.0 and generated_fps 0.0 in all six runs. GPU util mean 96.3-97.1% (A) vs 97.4-97.5% (B); VRAM local median 6400.0/6373.9/6576.8 (A) vs 6354.6/6585.7/6424.3 (B); GPU power busy-sample mean 92.3-93.0 W (A) vs 92.7-93.7 W (B). Mesh: direct median 5425-5694 (A) vs 5257.5-5573 (B), indirect 23540-24099.5 (A) vs 23272-24098 (B), flushes 1329-1380.5 vs 1354.5-1420, hwm 368.5-389 vs 371.5-387.5; A reports prep_root_elided ~16.7-17.1k while B reports 0 for that field but extra_root_elided ~38.6-40.3k in both; B logs mixed PREP_FAST reduction (n=12, dispatches/frame medians 5015-5204, saved 17756-18423) while A logs n=0. No crash/freeze/ERROR in any of the six; in-window hitch WARN 0 for B, 1 each for A-p2/A-p3; in-window stall 0 for B, A-p2 1 (51 ms) and A-p3 2 (141/189 ms)."
+    },
+    "release_recommendation": "do not release",
+    "release_reasons": [
+      "Core acceptance target (Jason house daytime bedroom bed: bed not glowing, window sill no flicker, normal interior lighting) is UNCOVERED: the authorized save cannot reach the bedroom, so the gate \"bed not glowing + sill no flicker + normal lighting + no crash + no FPS regression\" cannot be fully satisfied.",
+      "Candidate is an unreleased 1.1.3 Continued migration dev build whose own README/CHANGELOG state no gameplay/lighting/FPS improvement is established yet and that publication requires the documented physical acceptance checks.",
+      "Only positive executions: exterior visual route A vs B, phone UI, 3x60 s performance (no regression), #18 exterior arm log/visual observation. C/D controls not executed."
+    ]
+  },
+  "uncovered": [
+    "Jason house daytime bedroom / bed (bed-glow check)",
+    "bedroom 0/20/40/60 s fixed-view raw captures",
+    "interior window-sill flicker",
+    "interior lighting / interior GI normalcy",
+    "night / interior wet reflections",
+    "C and D bed-glow control experiments",
+    "#18 probe-limit comparison on the bedroom (only exterior arms run)",
+    "C/D/#18 log-mode proof for bed scene (flags not set in any run)"
+  ],
+  "release_recommendation": "do not release",
+  "blocking_reason": "Jason house daytime bedroom/bed visual acceptance uncovered: authorized save 7952987A spawns on the porch bench outside the house; door/window not interactive; pause menu has no load-save; only one slot. Porch route not accepted as substitute per instruction. Bedroom-dependent checks (bed glow, interior sill flicker, interior lighting, C/D controls, #18 interior) therefore uncovered. Additionally the candidate is an unreleased dev migration whose own docs state no lighting/gameplay/FPS improvement is established.",
+  "disclosure": "A user GPU compute job (redacted, untouched) ran 13:24:30-13:31:26Z; first explore launch was discarded, all formal runs clean. Cold-cache compiles on first A/B launches and lazy-pipeline one-off hitches in A-p2/A-p3 windows are disclosed. Third-party desktop apps idle in gpu-procs.",
+  "limitations": [
+    "BEDROOM UNCOVERED: authorized save copy 7952987A (only slot 0009000000000001) spawns on the porch bench outside Jason's house/storefront on the Key Lenta street. Door/window are not interactive (E, SHIFT, F, ENTER, BACKSPACE all no reaction); W only stands/walks; ESC pause menu offers map/missions/progress/phone but no load/switch-save; no other save exists. No interior or bed was ever rendered. Porch route explicitly not a substitute per instruction.",
+    "C/D experiments were conditional on the bed still glowing in B; bed unobservable -> not triggered/not executed. No experimental flag (LARP_AMBIENT_REFLECTION_CONFIDENCE, LARP_NORT_GATHER_SPECULAR, LARP_NORT_ROUGH_SPECULAR_GUARD, LARP_AMBIENT_PROBE_LIMIT, LARP_AMBIENT, LARP_AMBIENT_FLOOR) was set in any A/B/visual/perf run; only the two isolated #18 arms set LARP_AMBIENT/FLOOR (+PROBE_LIMIT=preserve in s18b).",
+    "#18 arms (s18a/s18b) ran only on the exterior day route. s18b log prints \"ambient #18: preserving title non-RT probe light (opt-in pipeline compiled; not a visual validation)\"; s18a prints none. Exterior preserve arm is brighter with lifted shadows (w3 mean luma 95.3 -> 112.1; p10 15 -> 29; street 88.4 -> 110.0), but framing/camera varies between launches and no interior/bed reference exists, so this is a mode/visual observation on the exterior only, not a bedroom validation.",
+    "CAMERA/FRAMING: third-person idle camera drifts after the character sits. A-vis t0 is still the Key Lenta sign establishing shot while B-vis2 t0 is already the bench; A and B match closely at t20/t40/t60 (absdiff 3.0-4.5/255) and at sill/street/w1-w3. s18a vs s18b differ visibly in framing at t0-t60 (two separate launches) and align much better at w1-w3/street; all cross-run pixel statistics therefore include framing differences plus random NPC/traffic timing.",
+    "COLD CACHE: B-smoke (first ever B launch) took 668.8 s to world entry while compiling shaders on the title (frame freezes up to 1045 ms in its 20 s window, 2 frames >=100 ms; 403 frames, 19.47 fps) - not steady-state. A-vis (first A launch with new cache dir) took 512.0 s to world; its in-world window had 17 hitch WARN (max frame interval 4547.7 ms, pso_wait up to 18.3 s) and 3 stall/6 freeze log lines from first-time pipeline compilation - capture run only, not performance. Warm launches enter world in +35.8 to +38.4 s (A) and +35.8 to +37.9 s (B).",
+    "USER GPU CONTENTION: a user GPU compute job (redacted as <third-party-process>, not interrupted) was active 13:24:30-13:31:26Z (~14 GB, 37-41% util). The first B exploratory launch at 13:25:27Z ran at 3.5-7 s/frame and was closed (rc=0) and discarded; it was rerun at 13:32:18Z (B-explore). All formal runs (B-vis2, A-vis, B-p1..p3, A-p1..p3, s18a, s18b) ran with the GPU otherwise idle (gpu-procs: only idle desktop apps; game util 94-98%, total mem 6.3-6.6 GB, 92-94 W). B-vis (first standardized visual attempt, 13:39:59Z) was discarded because t0 was a black spawn-fade frame; its caps show the black frame; B-vis2 is the official B visual run.",
+    "A-p2/A-p3 IN-WINDOW HITCHES: A-p2 one hitch at 14:10:01.722Z (frame interval 105.9 ms; graphics_no_depth pipeline stall 51 ms, pso_wait 73.5 ms, thin_wait 66.1 ms, reflex 73.5 ms; first use of that state); A-p3 one hitch at 14:11:58.631Z (236.3 ms; two pipeline stalls 141 and 189 ms, pso_wait 330.5 ms, thin_wait 196.9 ms, reflex 102.5 ms). These are lazy-pipeline compiles (LARP_LAZY_PIPELINES=1) of first-seen shader states, not sustained load. B's three windows have 0 >=50 ms frames, 0 hitch WARN, 0 stall on draw inside window.",
+    "A-p1 window has 3 frames >=50 ms (max 51.75 ms) yet 0 hitch WARN (threshold higher than 51.75 ms); A-p1 also has 2 pre-world \"stall on draw\" compute-pipeline compile lines. B-p3 has 1 pre-window stall on draw (52 ms, frame 1329 at 14:03:35.669Z, before measure window). All pre-window hitch WARNs during load/warm-up: A-p1 6 (67.9/544.4/68.2/69.3/76.2/102.7 ms), A-p2 8 before window + 1 inside, A-p3 6 before window + 1 inside, B-p1 5 (136.4/569.3/67.9/85.2/71.0), B-p2 7 (509.7 etc. at load), B-p3 6 (499.1/110.8 etc. before window). None inside B windows.",
+    "SCREENSHOTS: raw PNG originals are published for the fixed-view stages t0/t20/t40/t60 + sill/street (A, B) and for w3/street (s18a, s18b); remaining stages are 1920x1080 JPG q92 first frames; contact sheets show all 4 frames per stage. All 92 raw PNG per group (and all 92 for A) stay on the test machine; nothing was altered except JPG transcoding for the non-listed stages. phone.jpg/phone_after.jpg are 1707x960 desktop window grabs (the game window is 1920x1080 borderless inside a 2560x1440 desktop).",
+    "SETTINGS: 1920x1080, XeSS Balanced (XeSS 2.0.2), FG off (title settings.ini requests 2x but LARP_FRAME_GENERATION=off keeps it off; presents generated=0, multiplier 1.0), GI High (settings.ini patched global_illumination_quality=high; out.txt \"global_illumination_quality high (the title's medium)\"), RT off (LARP_RT=off; \"lighting: intentionally using the non-DXR fallback; no hardware ray tracing build expected\"), NoMesh base env retained, LARP_ADAPTER=V100, borderless, zh-CN, LARP_LAZY_PIPELINES=1, --card-budget 14848. A and B env key sets identical (42 keys), values differ only in paths/build (evidence/env-diff-A-vs-B.txt).",
+    "ENV HYGIENE: each launch strips all LARP_*/LMB_* from the inherited process environment and applies only its recorded env.txt; runs are sequential (one game on the GPU at a time); the single other automation/workflow was not interrupted; own cache dirs per group (cache/A, cache/B); fresh copy of the authorized save per run from the existing data-master.",
+    "SCOPE LIMITS: single Tesla V100 16 GB, single save/spawn/time-of-day; 3 measured runs per group; no 1080 Ti / 128-slot test (explicitly out of scope); no DRED/GPU-timing/card-time instrumentation; no BVH/RT forced; no 1080 Ti spoofing; no source modification, no tag/release, no main-branch change.",
+    "QUEUE RELATION: this run was ordered directly by the owner for candidate e942f47 and written to workbuddy/results/vodka-113-v100-1228-e942f47/. There is no workbuddy/tasks JSON for it; the queue's ready task vodka-v100-20261228-fd5d2b8 is a different candidate (artifact 18016699705, BUILD-ID f66e97c77c70-20261228025317) and was not claimed, started or modified by this work; its task state is untouched."
+  ],
+  "notes": "No main/release/tag change; no source edit; no Codex. Queue task vodka-v100-20261228-fd5d2b8 (different candidate) untouched."
+}

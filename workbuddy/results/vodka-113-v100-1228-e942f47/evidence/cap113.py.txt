@@ -1,0 +1,295 @@
+#!/usr/bin/env python
+"""Standardised visual route for the 1.1.3 Continued (12d7104e45eb) compare.
+
+Groups: A (official v0.9.2-a), B (1.1.3 dev package default).
+Drives the same scripted route on both groups and saves raw PNG captures
+(LARP_CAPTURE scene plane, 4 frames per trigger) plus desktop JPEG shots.
+
+Route:
+  t0/t20/t40/t60 : untouched start pose (sitting on the bench), 20 s apart
+  phone          : UP opens the phone UI (desktop shot), BACKSPACE closes it
+  up/down        : look up (I) and down (K) for sky/roof and ground
+  stand          : W stands the character up
+  turn1..8       : 8 x 45 deg pan to the right (full 360) for bright spots
+  door           : W 1.2 to the closed door
+  sill           : mouse -900 (45 deg left) to the shop window sill
+  around         : mouse 1800 x2 (180 deg) from sill -> street side
+  w1/w2/w3       : W 3 s, W 3 s, mouse 1800 turn
+"""
+import argparse
+import csv
+import ctypes
+import ctypes.wintypes as wt
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+
+BASE = r'<game>\v100-work-113'
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUNNER = os.path.join(HERE, 'run113.py')
+sys.path.insert(0, r'<game>\test-1225\tools')
+import harness as H  # noqa: E402
+
+user32 = H.user32
+MOUSEEVENTF_MOVE = 0x0001
+
+
+def tail_rows(csvp, limit=120):
+    try:
+        with open(csvp, encoding='utf-8', errors='replace', newline='') as f:
+            r = list(csv.reader(f))
+    except OSError:
+        return []
+    out = []
+    for row in r[1:]:
+        if len(row) < 4:
+            continue
+        try:
+            out.append((int(row[0]), int(row[1]), int(row[2]) if row[2] else 0, int(row[3]) if row[3] else 0))
+        except ValueError:
+            continue
+    return out[-limit:]
+
+
+def desk(hwnd, outdir, name):
+    from PIL import ImageGrab
+    H.focus_game(hwnd)
+    time.sleep(0.15)
+    rect = wt.RECT()
+    if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        im = ImageGrab.grab(bbox=(rect.left, rect.top, rect.right, rect.bottom))
+    else:
+        im = ImageGrab.grab()
+    p = os.path.join(outdir, name + '.jpg')
+    im.convert('RGB').save(p, quality=90)
+    print(f'[vis] desk {name} {im.size[0]}x{im.size[1]} fg={H.focus_game(hwnd)}', flush=True)
+
+
+def mouse_rel(dx, steps=12, delay=0.025):
+    for _ in range(steps):
+        user32.mouse_event(MOUSEEVENTF_MOVE, dx, 0, 0, None)
+        time.sleep(delay)
+
+
+def key(vk, hold=0.1):
+    H.focus_game(0)
+    H.key(vk, hold)
+
+
+class Driver:
+    def __init__(self, rund):
+        self.rund = rund
+        self.frames = os.path.join(rund, 'frames')
+        self.caps = os.path.join(rund, 'caps')
+        os.makedirs(self.caps, exist_ok=True)
+        self.hwnd = 0
+        self.seq = 0
+
+    def trigger(self, name, wait=20):
+        before = set(os.listdir(self.frames))
+        tmp = os.path.join(self.frames, 'now.tmp')
+        with open(tmp, 'w') as f:
+            f.write('1')
+        os.replace(tmp, os.path.join(self.frames, 'now'))
+        t0 = time.time()
+        new = []
+        while time.time() - t0 < wait:
+            cur = set(os.listdir(self.frames))
+            new = sorted([f for f in cur - before if f.startswith('frame-') and f.endswith('.png')],
+                         key=lambda x: int(''.join(c for c in x if c.isdigit()) or 0))
+            # wait until the requested count arrived or a little grace passes
+            if new and (len(new) >= 4 or time.time() - t0 > 6):
+                break
+            time.sleep(0.15)
+        saved = []
+        for i, fn in enumerate(new):
+            self.seq += 1
+            dst = os.path.join(self.caps, f'{self.seq:02d}-{name}-{i + 1}.png')
+            try:
+                shutil.move(os.path.join(self.frames, fn), dst)
+                saved.append(dst)
+            except OSError:
+                pass
+        print(f'[vis] stage {name}: {len(saved)} frames {[os.path.basename(x) for x in saved]}', flush=True)
+        return saved
+
+    def stage(self, name, count=1, gap=0.8):
+        got = []
+        for i in range(count):
+            got += self.trigger(name if count == 1 else f'{name}{i + 1}')
+            if i < count - 1:
+                time.sleep(gap)
+        return got
+
+    def press(self, vk, hold=0.12):
+        fg = H.focus_game(self.hwnd)
+        H.key(vk, hold)
+        return fg
+
+    def drive(self):
+        csvp = os.path.join(self.rund, 'bench.csv')
+        t0 = time.time()
+        world = False
+        while time.time() - t0 < 1800:
+            rows = tail_rows(csvp)
+            if len(rows) >= 60:
+                med = statistics.median([r[2] for r in rows[-40:]])
+                loc = rows[-1][3]
+                if med >= 28000 and loc >= 2_000_000_000:
+                    self.hwnd = rows[-1][1]
+                    world = True
+                    break
+            time.sleep(0.3)
+        if not world:
+            print('[vis] world not detected', flush=True)
+            return 1
+        print(f'[vis] world detected hwnd={self.hwnd} at +{time.time() - t0:.1f}s', flush=True)
+        # wait until the scene is actually visible (not the spawn fade-in black)
+        time.sleep(5)
+        for i in range(1, 11):
+            probe = self.stage(f'pre{i}')
+            try:
+                sz = os.path.getsize(probe[-1]) if probe else 0
+            except OSError:
+                sz = 0
+            print(f'[vis] probe {i} size={sz}', flush=True)
+            if sz > 300000:
+                break
+            time.sleep(5)
+        time.sleep(3)
+
+        # --- 0/20/40/60 s fixed start pose (no input at all) ---
+        self.stage('t0')
+        t_a = time.time()
+        time.sleep(20)
+        self.stage('t20')
+        time.sleep(20)
+        self.stage('t40')
+        time.sleep(20)
+        self.stage('t60')
+        print(f'[vis] t0..t60 span={time.time() - t_a:.1f}s', flush=True)
+
+        # --- look up / down ---
+        self.press(0x49, 0.30)  # I = LookUp
+        time.sleep(1.2)
+        self.stage('up')
+        self.press(0x4B, 0.55)  # K = LookDown
+        time.sleep(1.2)
+        self.stage('down')
+        self.press(0x49, 0.25)  # recover roughly level
+        time.sleep(1.0)
+
+        # --- stand up ---
+        self.press(0x57, 0.25)  # W
+        time.sleep(2.5)
+        self.stage('stand')
+
+        # --- 360 sweep, 8 x 45 deg ---
+        for i in range(1, 9):
+            H.focus_game(self.hwnd)
+            mouse_rel(900, steps=12, delay=0.02)
+            time.sleep(1.2)
+            self.stage(f'turn{i}')
+
+        # after 8 x 45 the view is back at the stand orientation
+        # --- walk to the closed door ---
+        self.press(0x57, 1.2)
+        time.sleep(1.5)
+        self.stage('door')
+
+        # --- 45 deg left: shop window / sill ---
+        H.focus_game(self.hwnd)
+        mouse_rel(-900, steps=12, delay=0.02)
+        time.sleep(1.2)
+        self.stage('sill')
+
+        # --- 180 deg: street side ---
+        H.focus_game(self.hwnd)
+        mouse_rel(1800, steps=20, delay=0.02)
+        time.sleep(0.6)
+        mouse_rel(1800, steps=20, delay=0.02)
+        time.sleep(1.2)
+        self.stage('street')
+
+        # --- walk out along the porch ---
+        self.press(0x57, 3.0)
+        time.sleep(1.5)
+        self.stage('w1')
+        self.press(0x57, 3.0)
+        time.sleep(1.5)
+        self.stage('w2')
+        H.focus_game(self.hwnd)
+        mouse_rel(1800, steps=20, delay=0.02)
+        time.sleep(1.2)
+        self.stage('w3')
+        # --- phone UI probe last (so any stuck UI cannot spoil the route) ---
+        self.press(0x26, 0.12)  # UP = DpadUp (phone)
+        time.sleep(2.0)
+        desk(self.hwnd, self.caps, 'phone')
+        self.stage('phone_scene')
+        self.press(0x08, 0.12)  # BACKSPACE = B (cancel)
+        time.sleep(1.5)
+        desk(self.hwnd, self.caps, 'phone_after')
+        print('[vis] route done', flush=True)
+        return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--group', required=True, choices=['A', 'B'])
+    ap.add_argument('--tag', required=True)
+    ap.add_argument('--cache', default='')
+    ap.add_argument('--extras', default='')
+    args = ap.parse_args()
+    root = os.path.join(BASE, {'A': 'grp-a', 'B': 'grp-b'}[args.group])
+    rund = os.path.join(root, 'runs', args.tag)
+    logdir = os.path.join(root, 'logs')
+    os.makedirs(logdir, exist_ok=True)
+    frames = os.path.join(rund, 'frames')
+    extra = f'LARP_CAPTURE={frames};LARP_CAPTURE_SCENE=1;LARP_CAPTURE_FRAMES=4;LARP_CAPTURE_FULLRES=1'
+    if args.extras:
+        extra += ';' + args.extras
+    cmd = [sys.executable, '-u', RUNNER, '--group', args.group, '--tag', args.tag,
+           '--warmup', '8', '--measure', '30', '--start-timeout', '1500', '--focus', '--no-close',
+           '--extras', extra]
+    if args.cache:
+        cmd += ['--cache', args.cache]
+    log = os.path.join(logdir, f'{args.group}-{args.tag}-run.log')
+    lf = open(log, 'w', encoding='utf-8', errors='replace')
+    print(f'[vis] {args.group}/{args.tag} launch', flush=True)
+    proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+    for _ in range(300):
+        if os.path.isdir(frames):
+            break
+        time.sleep(0.1)
+    d = Driver(rund)
+    rc = 1
+    try:
+        rc = d.drive()
+    except Exception as e:
+        print('[vis] drive error', repr(e), flush=True)
+    finally:
+        if d.hwnd:
+            try:
+                user32.PostMessageW(d.hwnd, 0x0010, 0, 0)
+                print('[vis] WM_CLOSE posted', flush=True)
+            except Exception as e:
+                print('[vis] close err', e, flush=True)
+        try:
+            proc.wait(timeout=180)
+        except subprocess.TimeoutExpired:
+            print('[vis] runner timeout, terminate', flush=True)
+            proc.terminate()
+            try:
+                proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        lf.close()
+    print(f'[vis] runner exited rc={proc.returncode} drive={rc} hwnd={d.hwnd}', flush=True)
+
+
+if __name__ == '__main__':
+    main()

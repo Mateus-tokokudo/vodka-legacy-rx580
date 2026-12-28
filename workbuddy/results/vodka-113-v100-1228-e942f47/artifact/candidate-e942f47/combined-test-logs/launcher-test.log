@@ -1,0 +1,77 @@
+warning: unused import: `history::previous_releases`
+  --> src\updater.rs:22:9
+   |
+22 | pub use history::previous_releases;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+  --> src\cpu.rs:62:15
+   |
+62 |     let max = unsafe { __cpuid(0x8000_0000) }.eax;
+   |               ^^^^^^ unnecessary `unsafe` block
+   |
+   = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+  --> src\cpu.rs:68:20
+   |
+68 |         let regs = unsafe { __cpuid(leaf) };
+   |                    ^^^^^^ unnecessary `unsafe` block
+
+warning: function `restart` is never used
+   --> src\instance.rs:260:8
+    |
+260 | pub fn restart(app: &AppHandle, exe: &Path) -> Result<()> {
+    |        ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `authorize_update` is never used
+  --> src\platform\mod.rs:26:15
+   |
+26 | pub(crate) fn authorize_update() -> Reply<()> {
+   |               ^^^^^^^^^^^^^^^^
+
+warning: function `emit_progress` is never used
+   --> src\updater.rs:329:4
+    |
+329 | fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, bytes: u64, total: Option<u64>) {
+    |    ^^^^^^^^^^^^^
+
+warning: function `download_verified_zip` is never used
+   --> src\updater.rs:373:4
+    |
+373 | fn download_verified_zip(
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `install_and_restart` is never used
+   --> src\updater.rs:821:8
+    |
+821 | pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, version: Option<&str>) -> Result<UpdateInfo> {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `rollback` is never used
+   --> src\updater\history.rs:158:15
+    |
+158 | pub(super) fn rollback(version: &str) -> Result<UpdateInfo> {
+    |               ^^^^^^^^
+
+warning: method `launcher` is never used
+  --> src\updater\install.rs:12:19
+   |
+11 | impl Package {
+   | ------------ method in this implementation
+12 |     pub(super) fn launcher(&self) -> Option<&[u8]> {
+   |                   ^^^^^^^^
+
+warning: `larp-launcher` (bin "larp-launcher" test) generated 10 warnings (run `cargo fix --bin "larp-launcher" -p larp-launcher --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running unittests src\main.rs (target\debug\deps\larp_launcher-707847c0dfad121c.exe)
+
+running 1 test
+test diagnostics::tests::a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 732 filtered out; finished in 0.06s
+

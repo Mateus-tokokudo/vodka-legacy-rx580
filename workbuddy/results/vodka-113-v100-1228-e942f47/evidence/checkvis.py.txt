@@ -1,0 +1,60 @@
+import csv, os, re, statistics as st
+from PIL import Image, ImageChops, ImageStat
+
+BASE = r'<game>\v100-work-113'
+
+def gpu(tag, grp):
+    p = os.path.join(BASE, 'grp-' + grp, 'runs', tag, 'gpu.csv')
+    rows = list(csv.DictReader(open(p, encoding='utf-8')))
+    u = [float(r['util_gpu_pct']) for r in rows]
+    m = [float(r['mem_used_mib']) for r in rows]
+    pw = [float(r['power_w']) for r in rows]
+    # exclude warm-up idle samples: take samples with util>50
+    busy = [(a, b, c) for a, b, c, r in zip(u, m, pw, rows) if a >= 50]
+    if busy:
+        print(f'{grp}-{tag}: samples={len(rows)} busy={len(busy)} util mean={st.mean(x[0] for x in busy):.1f} max={max(x[0] for x in busy):.0f} mem mean={st.mean(x[1] for x in busy):.0f} max={max(x[1] for x in busy):.0f} MiB power mean={st.mean(x[2] for x in busy):.1f} W')
+    else:
+        print(f'{grp}-{tag}: samples={len(rows)} util max={max(u)} mem max={max(m)}')
+    # first/last samples
+    print('   first:', rows[0], ' last:', rows[-1])
+
+def timing(tag, grp):
+    p = os.path.join(BASE, 'grp-' + grp, 'runs', tag, 'bench.csv')
+    rows = list(csv.reader(open(p, encoding='utf-8', errors='replace')))[1:]
+    out = []
+    for r in rows:
+        try:
+            out.append((int(r[0]), int(r[2])))
+        except Exception:
+            pass
+    print(f'{grp}-{tag}: bench rows={len(out)} span={(out[-1][0]-out[0][0])/1e6:.1f}s' if out else f'{grp}-{tag}: no rows')
+
+def cmp(grp1, tag1, grp2, tag2, stage):
+    def first(g, t, s):
+        d = os.path.join(BASE, 'grp-' + g, 'runs', t, 'caps')
+        fs = sorted(f for f in os.listdir(d) if re.match(r'\d+-' + re.escape(s) + r'-1\.png$', f))
+        return os.path.join(d, fs[0]) if fs else None
+    a = first(grp1, tag1, stage)
+    b = first(grp2, tag2, stage)
+    if not a or not b:
+        print('missing', stage, a, b)
+        return
+    ia = Image.open(a).convert('RGB')
+    ib = Image.open(b).convert('RGB')
+    d = ImageChops.difference(ia, ib)
+    s = ImageStat.Stat(d)
+    print(f'cmp {stage}: meanA={[round(x,1) for x in ImageStat.Stat(ia).mean]} meanB={[round(x,1) for x in ImageStat.Stat(ib).mean]} absdiff mean={[round(x,2) for x in s.mean]} rms={[round(x,2) for x in s.rms]} bbox={d.getbbox()}')
+
+if __name__ == '__main__':
+    for t in ['vis', 'p1', 'p2', 'p3']:
+        if os.path.exists(os.path.join(BASE, 'grp-a', 'runs', t, 'gpu.csv')):
+            gpu(t, 'a')
+    for t in ['smoke', 'explore', 'vis', 'vis2', 'p1', 'p2', 'p3']:
+        if os.path.exists(os.path.join(BASE, 'grp-b', 'runs', t, 'gpu.csv')):
+            gpu(t, 'b')
+    for grp, tags in [('a', ['vis', 'p1', 'p2', 'p3']), ('b', ['smoke', 'explore', 'vis', 'vis2', 'p1', 'p2', 'p3'])]:
+        for t in tags:
+            if os.path.exists(os.path.join(BASE, 'grp-' + grp, 'runs', t, 'bench.csv')):
+                timing(t, grp)
+    for s in ['t20', 't40', 't60']:
+        cmp('a', 'vis', 'b', 'vis2', s)

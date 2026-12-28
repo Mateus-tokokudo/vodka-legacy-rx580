@@ -1,0 +1,59 @@
+{
+  "candidate_B": {
+    "label": "Vodka Legacy Continued 1.1.3 migration candidate (not released)",
+    "branch": "vodka-continued-dev",
+    "head_sha": "e942f477fbcc1267b20e9a10c5d6783f7f026cb0",
+    "workflow_run_id": 52286518488,
+    "workflow_conclusion": "success",
+    "workflow_jobs": [
+      "verify-combined (success)"
+    ],
+    "artifact_id": 18046988133,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52286518488/artifacts/18046988133",
+    "artifact_zip_bytes": 59951451,
+    "artifact_zip_sha256": "3895f4527e996c1aacf3a1ed3058c86dfc9389f4bba76244108d52a9646330bc",
+    "inner_zip": "source/dist/vodka-continued-win64.zip",
+    "inner_zip_bytes": 60054274,
+    "inner_zip_sha256": "661a9f44c2c7abeb8f2a4674a7f9e96ecbfd44a824ff6bedb5647266533e6700",
+    "build_id": "12d7104e45eb-20261228114439",
+    "exe": "vodka-continued.exe",
+    "exe_bytes": 39988736,
+    "exe_sha256": "40361805e8c87e50c50b4b55e710d0e819a0a9c4ca3dcd8c42576e2df61d4f20",
+    "launcher": "vodka-continued-launcher.exe",
+    "launcher_bytes": 21616128,
+    "launcher_sha256": "146aba719148fef46e70dc59abfdb41891e4781db2ce2a62e65556d452af6b7d",
+    "shader_replace_files": 354,
+    "combined_source_tree_hashes": [
+      "12d7104e45eb60c1e200038d6072418da5adfd22",
+      "f78aab734cdb57947ab4f6f2c4aae023efeeb32a"
+    ],
+    "binary_banner": "vodka build version=\"0.10.0\"",
+    "changelog_0_10_0": "Continued 1.1.3 migration candidate (not released); remove the experimental software BVH scene-capture and query path; does not establish a gameplay, lighting or FPS improvement; publication requires physical acceptance checks",
+    "readme_warning": "Experimental source migration, not a stable release. Do not install this candidate over a verified Legacy installation. No physical old-GPU gameplay or FPS improvement is established yet."
+  },
+  "baseline_A": {
+    "label": "official v0.9.2-a",
+    "exe_path_group": "pre-existing official install (play + separate cache dir used for this task)",
+    "build_id": "65a06186a950-20261225110622",
+    "exe_bytes": 39665664,
+    "exe_sha256": "d6f5f3dadb72b83b13fa7e206fb50b464778d4e1b8e0fd56737584a9aabda08c",
+    "launcher_bytes": 21280768,
+    "launcher_sha256": "9b5874d0ae9753c0033990cc17e8623470121d89dbff611426ac2afb74050729",
+    "shader_replace_files": 342
+  },
+  "install": {
+    "B_root": "<game>/v100-work-113/play (fresh extraction of inner zip; own cache <game>/v100-work-113/cache/B)",
+    "A_root": "<work>/grp-a/play (existing official install, untouched; A runs used cache override <game>/v100-work-113/cache/A)",
+    "run_data": "<game>/v100-work-113/grp-{a,b}/runs/<tag>/data = fresh copy of existing authorized save copy (slot 7952987A / 0009000000000001) per run",
+    "runtimes_B": "package scripts/get-runtimes.ps1 (log: logs/get-runtimes.log): D3D12 Agility 1.620.2, DLSS 310.9.16, Streamline 2.14.16, MFG-Unlocker 1.8.1, FSR 2.4.0, XeSS 3.0.2, SDL3 3.4.20",
+    "no_mixing": "B never used A files; separate play dir, separate cache, fresh per-run data copy. A binary not modified."
+  },
+  "host": {
+    "gpu": "NVIDIA Tesla V100-SXM2-16GB",
+    "resolution": "1920x1080",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off (env LARP_FRAME_GENERATION=off; measured present multiplier 1.0, generated frames 0)",
+    "display_mode": "borderless",
+    "language": "zh-CN"
+  }
+}

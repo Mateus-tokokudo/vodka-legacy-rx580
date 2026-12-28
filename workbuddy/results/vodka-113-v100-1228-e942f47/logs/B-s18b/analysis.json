@@ -1,0 +1,458 @@
+{
+  "rundir": "grp-b/runs/s18b",
+  "timeline": {
+    "group": "B",
+    "label": "Continued 1.1.3 dev 12d7104e45eb-20261228114439 default",
+    "build_id": "12d7104e45eb-20261228114439",
+    "title_seconds": 3.4,
+    "world_seconds": 36.8,
+    "world_elapsed_us": 34592097,
+    "warmup": 8,
+    "measure": 30,
+    "total_seconds": 159.4,
+    "returncode": 0,
+    "enters": 9
+  },
+  "csv_rows": 3857,
+  "window": {
+    "start_s": 42.59,
+    "end_s": 72.59,
+    "rows": 662
+  },
+  "pipeline": {
+    "rows_before_world": 1236,
+    "rows_entire": 3857,
+    "last_elapsed_s": 155.3
+  },
+  "frames": {
+    "n": 662,
+    "span_s": 29.956,
+    "mean_us": 45323.5,
+    "fps_inverse_mean": 22.06,
+    "fps_count_over_span": 22.1,
+    "median_ms": 45.34,
+    "min_ms": 16.67,
+    "p95_ms": 47.12,
+    "p99_ms": 51.64,
+    "max_ms": 90.94,
+    "ge33ms": 660,
+    "ge50ms": 9,
+    "ge100ms": 0,
+    "ge200ms": 0,
+    "slowest_1pct_n": 6,
+    "slowest_1pct_mean_ms": 62.53,
+    "fps_1pct_low": 15.99
+  },
+  "vram_mib": {
+    "local_min": 6382.1,
+    "local_median": 6451.7,
+    "local_max": 6466.1
+  },
+  "presents": {
+    "native_present_ok_total": [
+      1381,
+      2042
+    ],
+    "generated_present_ok_total": [
+      0,
+      0
+    ],
+    "present_nonzero_total": [
+      0,
+      0
+    ],
+    "native_fps": 22.07,
+    "generated_fps": 0.0,
+    "effective_fps": 22.07,
+    "multiplier": 1.0
+  },
+  "bench_columns": {
+    "submission_prepare_us": {
+      "n": 662,
+      "mean_ms_per_s": 2.62,
+      "median_ms_per_s": 2.57,
+      "p95_ms_per_s": 3.39,
+      "max_ms_per_s": 4.31
+    },
+    "submission_pre_prepare_us": {
+      "n": 662,
+      "mean_ms_per_s": 0.53,
+      "median_ms_per_s": 0.27,
+      "p95_ms_per_s": 0.82,
+      "max_ms_per_s": 35.96
+    },
+    "submission_wait_us": {
+      "n": 662,
+      "mean_ms_per_s": 1.19,
+      "median_ms_per_s": 0.0,
+      "p95_ms_per_s": 11.39,
+      "max_ms_per_s": 40.07
+    },
+    "present_call_us": {
+      "n": 662,
+      "mean_ms_per_s": 0.56,
+      "median_ms_per_s": 0.54,
+      "p95_ms_per_s": 0.74,
+      "max_ms_per_s": 4.96
+    },
+    "framegen_call_us": {
+      "n": 662,
+      "mean_ms_per_s": 0.0,
+      "median_ms_per_s": 0.0,
+      "p95_ms_per_s": 0.0,
+      "max_ms_per_s": 0.0
+    },
+    "thin_wait_us": {
+      "n": 662,
+      "mean_ms_per_s": 7.04,
+      "median_ms_per_s": 7.6,
+      "p95_ms_per_s": 8.95,
+      "max_ms_per_s": 27.97
+    },
+    "reflex_wait_us": {
+      "n": 662,
+      "mean_ms_per_s": 31.32,
+      "median_ms_per_s": 33.85,
+      "p95_ms_per_s": 35.03,
+      "max_ms_per_s": 66.64
+    },
+    "pacer_wait_us": {
+      "n": 662,
+      "mean_ms_per_s": 0.94,
+      "median_ms_per_s": 0.0,
+      "p95_ms_per_s": 12.84,
+      "max_ms_per_s": 15.94
+    },
+    "heapfeed_us": {
+      "n": 662,
+      "mean_ms_per_s": 0.26,
+      "median_ms_per_s": 0.17,
+      "p95_ms_per_s": 0.75,
+      "max_ms_per_s": 1.65
+    },
+    "pso_wait_us": {
+      "n": 662,
+      "mean_ms_per_s": 0.0,
+      "median_ms_per_s": 0.0,
+      "p95_ms_per_s": 0.0,
+      "max_ms_per_s": 0.0
+    }
+  },
+  "evidence": {
+    "gpu_blas_landed": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "tlas_snapshot_landed": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "tlas_copy_recorded": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "join_query_dispatched": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "packed_readback": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "gpu_input_readback_decoded": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "gpu_input_receipt": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "input_refused": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "instance_snapshot_landed": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "opaque_geometry_landed": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "diffuse_receipts": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "query_readback": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "query_stats": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "ssgi_partial_dispatch": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "screen_fallback": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "disabled_screen_fallback": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "join_unavailable": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "blas_builder_unavailable": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "grouped_prep_unavailable": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "mixed_prep_unavailable": {
+      "count": 0,
+      "first": null,
+      "last": null
+    },
+    "error": {
+      "count": 0,
+      "examples": []
+    },
+    "warn": {
+      "count": 82,
+      "examples": [
+        "2026-12-28T14:20:15.786415Z  WARN larp_hle::settings: settings: <game>\\v100-work-113\\grp-b\\runs\\s18b\\data\\7952987A\\settings.ini line 15: unknown key `language`, ignored",
+        "2026-12-28T14:20:15.786420Z  WARN larp_hle::settings: settings: <game>\\v100-work-113\\grp-b\\runs\\s18b\\data\\7952987A\\settings.ini line 19: resolution is given at the launch (LARP_RESOLUTION), not in this file; ignored",
+        "2026-12-28T14:20:15.786426Z  WARN larp_hle::settings: settings: <game>\\v100-work-113\\grp-b\\runs\\s18b\\data\\7952987A\\settings.ini line 39: unknown key `hud_placement`, ignored"
+      ]
+    },
+    "device_removed": {
+      "count": 0,
+      "examples": []
+    },
+    "card_wait": {
+      "count": 0,
+      "examples": []
+    },
+    "stall": {
+      "count": 0,
+      "examples": []
+    },
+    "freeze": {
+      "count": 0,
+      "examples": []
+    },
+    "unhandled": {
+      "count": 0,
+      "examples": []
+    },
+    "panic": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  "fields": {
+    "blas_landed": {},
+    "tlas_snapshot_landed": {},
+    "tlas_copy_recorded": {},
+    "join_dispatched": {},
+    "packed_readback": {},
+    "gpu_input_readback_decoded": {},
+    "gpu_input_receipt": {},
+    "input_refused": {},
+    "diffuse_receipts": {},
+    "query_readback_rows": {}
+  },
+  "hitch_window": {
+    "n": 3,
+    "dt_ms": {
+      "n": 3,
+      "median": 74.2,
+      "mean": 77.4,
+      "p95": 90.9,
+      "max": 90.9
+    },
+    "gpu_wait_ms": {
+      "n": 3,
+      "median": 24.7,
+      "mean": 21.6,
+      "p95": 40.1,
+      "max": 40.1
+    },
+    "thin_wait_ms": {
+      "n": 3,
+      "median": 7.8,
+      "mean": 17.3,
+      "p95": 44.2,
+      "max": 44.2
+    },
+    "reflex_ms": {
+      "n": 3,
+      "median": 66.2,
+      "mean": 51.3,
+      "p95": 87.7,
+      "max": 87.7
+    },
+    "prep_ms": {
+      "n": 3,
+      "median": 3.3,
+      "mean": 3.4,
+      "p95": 5.1,
+      "max": 5.1
+    },
+    "present_ms": {
+      "n": 3,
+      "median": 0.6,
+      "mean": 0.6,
+      "p95": 0.6,
+      "max": 0.6
+    },
+    "frame_wait_ms": {
+      "n": 3,
+      "median": 0.0,
+      "mean": 4.8,
+      "p95": 14.5,
+      "max": 14.5
+    },
+    "pso_wait_ms": {
+      "n": 3,
+      "median": 0.0,
+      "mean": 12.0,
+      "p95": 35.9,
+      "max": 35.9
+    }
+  },
+  "mesh_prep_window": {
+    "mesh_lines": 6,
+    "mesh": {
+      "direct": {
+        "n": 6,
+        "median": 5304.0,
+        "mean": 5480.83,
+        "max": 8243.0
+      },
+      "indirect": {
+        "n": 6,
+        "median": 23491.5,
+        "mean": 23859.33,
+        "max": 34324.0
+      },
+      "fast_direct": {
+        "n": 6,
+        "median": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "fast_indirect": {
+        "n": 6,
+        "median": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "prep_skipped": {
+        "n": 6,
+        "median": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "prep_root_elided": {
+        "n": 6,
+        "median": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "direct_groups": {
+        "n": 6,
+        "median": 30748.5,
+        "mean": 30992.67,
+        "max": 43870.0
+      },
+      "flushes": {
+        "n": 6,
+        "median": 1383.5,
+        "mean": 1398.83,
+        "max": 1992.0
+      },
+      "direct_Mverts": {
+        "n": 6,
+        "median": 11.81,
+        "mean": 11.9,
+        "max": 16.85
+      },
+      "hwm_seen": {
+        "n": 6,
+        "median": 370.0,
+        "mean": 356.17,
+        "max": 373.0
+      },
+      "extra_root_elided": {
+        "n": 6,
+        "median": 39078.0,
+        "mean": 39859.67,
+        "max": 58120.0
+      }
+    },
+    "grouped": {
+      "n": 0
+    },
+    "mixed": {
+      "n": 6,
+      "dispatches_per_frame": {
+        "median": 5063.341,
+        "mean": 5154.372,
+        "max": 7469.353
+      },
+      "saved_dispatches_per_frame": {
+        "median": 17953.545,
+        "mean": 18282.155,
+        "max": 26501.294
+      }
+    }
+  },
+  "mesh_prep_all": {
+    "mesh_lines": 25,
+    "grouped_lines": 0,
+    "mixed_lines": 24
+  },
+  "card_lines": 0,
+  "card_window_lines": [],
+  "card_all_lines": [],
+  "extra": {
+    "crashes_log": {
+      "bytes": 250381
+    },
+    "stalls_log": {
+      "bytes": 2742
+    },
+    "vram_observed": {
+      "bytes": null
+    }
+  },
+  "err_bytes": 286816,
+  "out_bytes": 5947
+}

@@ -1,0 +1,32 @@
+[vis] B/s18a launch
+[vis] world detected hwnd=47780876 at +36.5s
+[vis] stage pre1: 4 frames ['01-pre1-1.png', '02-pre1-2.png', '03-pre1-3.png', '04-pre1-4.png']
+[vis] probe 1 size=4725688
+[vis] stage t0: 4 frames ['05-t0-1.png', '06-t0-2.png', '07-t0-3.png', '08-t0-4.png']
+[vis] stage t20: 4 frames ['09-t20-1.png', '10-t20-2.png', '11-t20-3.png', '12-t20-4.png']
+[vis] stage t40: 4 frames ['13-t40-1.png', '14-t40-2.png', '15-t40-3.png', '16-t40-4.png']
+[vis] stage t60: 4 frames ['17-t60-1.png', '18-t60-2.png', '19-t60-3.png', '20-t60-4.png']
+[vis] t0..t60 span=61.4s
+[vis] stage up: 4 frames ['21-up-1.png', '22-up-2.png', '23-up-3.png', '24-up-4.png']
+[vis] stage down: 4 frames ['25-down-1.png', '26-down-2.png', '27-down-3.png', '28-down-4.png']
+[vis] stage stand: 4 frames ['29-stand-1.png', '30-stand-2.png', '31-stand-3.png', '32-stand-4.png']
+[vis] stage turn1: 4 frames ['33-turn1-1.png', '34-turn1-2.png', '35-turn1-3.png', '36-turn1-4.png']
+[vis] stage turn2: 4 frames ['37-turn2-1.png', '38-turn2-2.png', '39-turn2-3.png', '40-turn2-4.png']
+[vis] stage turn3: 4 frames ['41-turn3-1.png', '42-turn3-2.png', '43-turn3-3.png', '44-turn3-4.png']
+[vis] stage turn4: 4 frames ['45-turn4-1.png', '46-turn4-2.png', '47-turn4-3.png', '48-turn4-4.png']
+[vis] stage turn5: 4 frames ['49-turn5-1.png', '50-turn5-2.png', '51-turn5-3.png', '52-turn5-4.png']
+[vis] stage turn6: 4 frames ['53-turn6-1.png', '54-turn6-2.png', '55-turn6-3.png', '56-turn6-4.png']
+[vis] stage turn7: 4 frames ['57-turn7-1.png', '58-turn7-2.png', '59-turn7-3.png', '60-turn7-4.png']
+[vis] stage turn8: 4 frames ['61-turn8-1.png', '62-turn8-2.png', '63-turn8-3.png', '64-turn8-4.png']
+[vis] stage door: 4 frames ['65-door-1.png', '66-door-2.png', '67-door-3.png', '68-door-4.png']
+[vis] stage sill: 4 frames ['69-sill-1.png', '70-sill-2.png', '71-sill-3.png', '72-sill-4.png']
+[vis] stage street: 4 frames ['73-street-1.png', '74-street-2.png', '75-street-3.png', '76-street-4.png']
+[vis] stage w1: 4 frames ['77-w1-1.png', '78-w1-2.png', '79-w1-3.png', '80-w1-4.png']
+[vis] stage w2: 4 frames ['81-w2-1.png', '82-w2-2.png', '83-w2-3.png', '84-w2-4.png']
+[vis] stage w3: 4 frames ['85-w3-1.png', '86-w3-2.png', '87-w3-3.png', '88-w3-4.png']
+[vis] desk phone 1707x960 fg=True
+[vis] stage phone_scene: 4 frames ['89-phone_scene-1.png', '90-phone_scene-2.png', '91-phone_scene-3.png', '92-phone_scene-4.png']
+[vis] desk phone_after 1707x960 fg=True
+[vis] route done
+[vis] WM_CLOSE posted
+[vis] runner exited rc=0 drive=0 hwnd=47780876
