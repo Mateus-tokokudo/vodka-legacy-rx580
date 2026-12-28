@@ -1,4 +1,4 @@
-name: Unpublished post-release cumulative 348 and 347 candidate
+name: Unpublished RX5700 and Polaris post-release cumulative candidate
 on:
   workflow_dispatch:
   push:
@@ -7,6 +7,7 @@ on:
       - '.github/workflows/postrelease-348-347.yml'
       - 'research/rdna1-348/scalar-prep.patch'
       - 'research/vram-target-347/vram-label.patch'
+      - 'research/postrelease-348-347/polaris-extension.patch'
 permissions:
   contents: read
   actions: read
@@ -26,6 +27,7 @@ jobs:
           sparse-checkout: |
             research/rdna1-348
             research/vram-target-347
+            research/postrelease-348-347
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -62,7 +64,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $patches = @(
             @{ Path='research/rdna1-348/scalar-prep.patch'; Sha='8448255a70e4a1eb9c7a23a53da4da92c4be20e30cff632a047892adc06a0d6d'; Tree='9b2f1b351f458a3fd5e07caf07514462a72eb756' },
-            @{ Path='research/vram-target-347/vram-label.patch'; Sha='b84714475d050237646ae4c418806e6ae325b9f9338295bfe059dcef286492c0'; Tree='a27f39246ccdbb472455d60c8d75b47c8828ffee' }
+            @{ Path='research/vram-target-347/vram-label.patch'; Sha='b84714475d050237646ae4c418806e6ae325b9f9338295bfe059dcef286492c0'; Tree='a27f39246ccdbb472455d60c8d75b47c8828ffee' },
+            @{ Path='research/postrelease-348-347/polaris-extension.patch'; Sha='9f6fabe2a6df5b6e440f1bc19cdc6d413c2fedaad62bca3153c5128bec5071e7'; Tree='0cea3bc023187457d9533c17513aceccff467399' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -93,7 +96,7 @@ jobs:
         run: |
           cargo test --locked -p larp-overlay 2>&1 | Tee-Object -FilePath ../overlay-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($test in @('vendor::rx5700_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings')) {
+          foreach ($test in @('vendor::legacy_amd_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings')) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath ../runtime-test.log -Append
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             if (-not (Select-String -Path ../runtime-test.log -SimpleMatch "test $test ... ok")) { throw "Exact test missing: $test" }
