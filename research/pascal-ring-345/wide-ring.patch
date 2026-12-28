@@ -1,0 +1,702 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index 4bf642fa38fe5b429e3da6375b744405fe48508c..ebe59cbfb5aa2cac2e9632a78dca230734378cdc 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -10941,7 +10941,7 @@ struct Deferred {
+     ends_at_write: bool,
+     /// Work owed once the submission's fence value is known ([`HostList::after_signal`]).
+     after_signal: Vec<AfterSignal>,
+-    /// Bitmasks of `mesh_emu` ring slots (0..64) currently left in
++    /// Bitmasks of `mesh_emu` ring slots (0..128) currently left in
+     /// `NON_PIXEL_SHADER_RESOURCE` (`output`, `slot_map`) or
+     /// `INDIRECT_ARGUMENT` (`indirect`) on this command list so we never
+     /// emit per-draw `-> COMMON` full-pipeline drains; transitioned back to
+@@ -10951,11 +10951,11 @@ struct Deferred {
+     mesh_emu_arena_idx: usize,
+     mesh_emu_arena_cursor: u64,
+     mesh_emu_hwm_uav: bool,
+-    mesh_emu_ind_arg: u64,
+-    mesh_emu_map_srv: u64,
+-    mesh_emu_compact_read: u64,
++    mesh_emu_ind_arg: u128,
++    mesh_emu_map_srv: u128,
++    mesh_emu_compact_read: u128,
+     mesh_emu_batch: Vec<crate::mesh_emu::PendingMeshDraw>,
+-    mesh_emu_batch_mask: u64,
++    mesh_emu_batch_mask: u128,
+     mesh_emu_arena_probe: Option<Box<crate::mesh_emu::arena_probe::Probe>>,
+     mesh_emu_om_tail: crate::mesh_emu::OmChanges,
+ }
+@@ -20782,14 +20782,14 @@ impl HostList {
+         let Some(bufs) = crate::mesh_emu::buffers() else {
+             return;
+         };
+-        let bit = 1u64 << item.slot_index;
++        let bit = 1u128 << item.slot_index;
+         let local_slots = bufs.local_batch_slots() && item.fused_index_param.is_none();
+         let needed = item.output_bytes.max(crate::mesh_emu::ARENA_ALIGN);
+         let mut d = self.deferred();
+         if crate::mesh_emu::arena_probe::enabled() && crate::mesh_emu::batch_enabled() {
+             let probe = d.mesh_emu_arena_probe.get_or_insert_with(||
+                 Box::new(crate::mesh_emu::arena_probe::Probe::new(bufs.arena_bytes)));
+-            probe.push(item.slot_index, needed, crate::mesh_emu::batch_limit());
++            probe.push(item.slot_index, needed, crate::mesh_emu::batch_limit(bufs.slot_count()));
+         }
+         if d.mesh_emu_batch.is_empty() {
+             d.mesh_emu_arena_idx = bufs.next_arena();
+@@ -20799,7 +20799,7 @@ impl HostList {
+         if let Some(reason)=crate::mesh_emu::capacity_flush_reason(
+             !d.mesh_emu_batch.is_empty(),
+             !local_slots && (d.mesh_emu_batch_mask & bit)!=0,
+-            d.mesh_emu_batch.len()>=crate::mesh_emu::batch_limit()
++            d.mesh_emu_batch.len()>=crate::mesh_emu::batch_limit(bufs.slot_count())
+                 || (local_slots && crate::mesh_emu::spare_batch_slot(d.mesh_emu_batch_mask, bufs.slot_count()).is_none()),
+             overflow,
+         ) {
+@@ -20834,7 +20834,7 @@ impl HostList {
+             static SAID: std::sync::Once = std::sync::Once::new();
+             SAID.call_once(|| tracing::info!(slots=bufs.slot_count(),"mesh: noncompact batch-local slot allocation enabled"));
+         }
+-        let bit = 1u64 << item.slot_index;
++        let bit = 1u128 << item.slot_index;
+         let arena = bufs.arena(d.mesh_emu_arena_idx);
+         item.arena_index = d.mesh_emu_arena_idx;
+         item.output_va = arena.output_va + d.mesh_emu_arena_cursor;
+@@ -20895,7 +20895,7 @@ impl HostList {
+     }
+ 
+     // One deferred-state lock per batch. mesh_emu_push flushes before reusing a slot.
+-    pub(crate) fn mesh_batch_states(&self, arena_idx: usize, uses_indirect: bool, compact: u64, uses_hwm: bool) -> (bool, bool, u64, bool) {
++    pub(crate) fn mesh_batch_states(&self, arena_idx: usize, uses_indirect: bool, compact: u128, uses_hwm: bool) -> (bool, bool, u128, bool) {
+         self.mesh_emu_used.store(true, Ordering::Relaxed);
+         let arena_bit = 1u8 << arena_idx;
+         let mut d = self.deferred();
+@@ -20943,7 +20943,7 @@ impl HostList {
+     /// buffer on this list (`COMMON` on first use, else `INDIRECT_ARGUMENT`)
+     /// and marks it as `INDIRECT_ARGUMENT`.
+     pub(crate) fn mesh_emu_take_indirect(&self, idx: usize) -> D3D12_RESOURCE_STATES {
+-        let bit = 1u64 << idx;
++        let bit = 1u128 << idx;
+         let mut d = self.deferred();
+         if (d.mesh_emu_ind_arg & bit) != 0 {
+             D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
+@@ -20957,7 +20957,7 @@ impl HostList {
+     /// buffer on this list (`COMMON` on first use, else `NON_PIXEL_SHADER_RESOURCE`)
+     /// and marks it as `NON_PIXEL_SHADER_RESOURCE`.
+     pub(crate) fn mesh_emu_take_slot_map(&self, idx: usize) -> D3D12_RESOURCE_STATES {
+-        let bit = 1u64 << idx;
++        let bit = 1u128 << idx;
+         let mut d = self.deferred();
+         if (d.mesh_emu_map_srv & bit) != 0 {
+             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
+@@ -20971,7 +20971,7 @@ impl HostList {
+     /// buffer on this list (`COMMON` on first use, else `INDEX_BUFFER | INDIRECT_ARGUMENT`)
+     /// and marks it as `INDEX_BUFFER | INDIRECT_ARGUMENT`.
+     pub(crate) fn mesh_emu_take_compact(&self, idx: usize) -> D3D12_RESOURCE_STATES {
+-        let bit = 1u64 << idx;
++        let bit = 1u128 << idx;
+         let mut d = self.deferred();
+         if (d.mesh_emu_compact_read & bit) != 0 {
+             D3D12_RESOURCE_STATE_INDEX_BUFFER | D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
+@@ -21051,7 +21051,7 @@ impl HostList {
+         let mut used = ind_mask | map_mask | compact_mask;
+         while used != 0 {
+             let i = used.trailing_zeros() as usize;
+-            let bit = 1u64 << i;
++            let bit = 1u128 << i;
+             used &= !bit;
+             if i >= bufs.slot_count() { break; }
+             let slot = bufs.slot(i);
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 249b9dcc00fafe2d8572d20bb52ca743412153eb..16e5cca0763843449277236eb4a53441bd2fbfac 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -56,22 +56,22 @@ pub(crate) enum FlushReason { SlotReuse, ItemLimit, ArenaFull, Ordering }
+ /// Opt-in vega64-inspired selection in the existing ring, not an
+ /// enlargement of VRAM. Only use when the actual initialized pipelines
+ /// never consume per-global-slot compaction/index resources.
+-pub(crate) fn spare_batch_slot(used: u64, slots: usize) -> Option<usize> {
++pub(crate) fn spare_batch_slot(used: u128, slots: usize) -> Option<usize> {
+     let i = (!used).trailing_zeros() as usize;
+-    (i < slots.min(RING)).then_some(i)
++    (i < slots.min(RING_MAX)).then_some(i)
+ }
+ fn batch_local_slots_allowed(asked: bool, batch: bool, global_resources: bool, probe: bool) -> bool {
+     asked && batch && !global_resources && !probe
+ }
+ #[test]
+ fn batch_local_slots_never_alias_or_exceed_allocated_ring() {
+-    for slots in [8usize,16,32,64] {
+-        let mut used=0u64;
++    for slots in [8usize,16,32,64,128] {
++        let mut used=0u128;
+         for i in 0..slots {
+             let slot=spare_batch_slot(used,slots).unwrap();
+             assert_eq!(slot,i);
+-            assert_eq!(used & (1u64<<slot),0);
+-            used |= 1u64<<slot;
++            assert_eq!(used & (1u128<<slot),0);
++            used |= 1u128<<slot;
+         }
+         assert_eq!(spare_batch_slot(used,slots),None);
+         assert_eq!(spare_batch_slot(0,slots),Some(0));
+@@ -323,6 +323,9 @@ use crate::host::{Host, host};
+ 
+ /// Maximum number of output buffer slots in the ring.
+ pub(crate) const RING: usize = 64;
++/// Maximum admitted only by the explicit guarded GTX 1080 Ti experiment.
++/// Keep the ordinary default and rejection semantics at 64.
++pub(crate) const RING_MAX: usize = 128;
+ 
+ /// Maximum number of mesh groups tracked in `slot_map` per indirect batch.
+ pub(crate) const MAX_GROUP_CAP: u32 = 4096;
+@@ -1434,9 +1437,20 @@ fn root_delta_enabled_for(value: Option<&str>, default: bool) -> bool {
+     value.map(|v| v == "1").unwrap_or(default)
+ }
+ 
+-pub(crate) fn batch_limit() -> usize {
+-    static LIMIT: OnceLock<usize> = OnceLock::new();
+-    *LIMIT.get_or_init(|| batch_limit_for(std::env::var("LARP_MESH_EMU_BATCH_LIMIT").ok().as_deref()))
++pub(crate) fn batch_limit(actual_slots: usize) -> usize {
++    static LIMIT: OnceLock<Option<String>> = OnceLock::new();
++    effective_batch_limit(LIMIT.get_or_init(||std::env::var("LARP_MESH_EMU_BATCH_LIMIT").ok()).as_deref(),actual_slots)
++}
++
++fn effective_batch_limit(value: Option<&str>, actual_slots: usize) -> usize {
++    // The default remains 64 even when a larger ring was allocated. Values
++    // above 64 are honored only when explicitly requested and actually fit.
++    if actual_slots > RING {
++        if let Some(n)=value.and_then(|v|v.parse::<usize>().ok()).filter(|n|*n>RING && *n<=actual_slots.min(RING_MAX)) {
++            return n;
++        }
++    }
++    batch_limit_for(value)
+ }
+ 
+ fn batch_enabled_for(value: Option<&str>) -> bool {
+@@ -1628,22 +1642,22 @@ pub(crate) fn skip_draw() -> bool {
+     *ON.get_or_init(|| std::env::var_os("LARP_MESH_EMU_SKIP_DRAW").is_some_and(|v| v == "1"))
+ }
+ 
+-fn batch_before(mask: u64, slot: usize, used: D3D12_RESOURCE_STATES) -> D3D12_RESOURCE_STATES {
+-    if mask & (1u64 << slot) != 0 { used } else { D3D12_RESOURCE_STATE_COMMON }
++fn batch_before(mask: u128, slot: usize, used: D3D12_RESOURCE_STATES) -> D3D12_RESOURCE_STATES {
++    if mask & (1u128 << slot) != 0 { used } else { D3D12_RESOURCE_STATE_COMMON }
+ }
+ 
+ #[test]
+ fn mesh_batch_before_tracks_high_slots_and_fresh_resources() {
+     let used = D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT;
+-    assert_eq!(batch_before(1u64 << 63, 63, used), used);
+-    assert_eq!(batch_before(1u64 << 63, 31, used), D3D12_RESOURCE_STATE_COMMON);
++    assert_eq!(batch_before(1u128 << 63, 63, used), used);
++    assert_eq!(batch_before(1u128 << 63, 31, used), D3D12_RESOURCE_STATE_COMMON);
+     assert_eq!(batch_before(0, 0, used), D3D12_RESOURCE_STATE_COMMON);
+ }
+ 
+-fn mesh_batch_masks(items: impl Iterator<Item = (usize, bool, bool, bool)>, legacy: bool) -> (u64, u64, u64, u64, u64) {
+-    let (mut output, mut indirect, mut fits, mut ordered) = (0u64, 0u64, 0u64, 0u64);
++fn mesh_batch_masks(items: impl Iterator<Item = (usize, bool, bool, bool)>, legacy: bool) -> (u128, u128, u128, u128, u128) {
++    let (mut output, mut indirect, mut fits, mut ordered) = (0u128, 0u128, 0u128, 0u128);
+     for (slot, is_indirect, fit, ordered_candidate) in items {
+-        let bit = 1u64 << slot;
++        let bit = 1u128 << slot;
+         debug_assert_eq!(output & bit, 0);
+         output |= bit;
+         if is_indirect { indirect |= bit; }
+@@ -1667,7 +1681,7 @@ fn mesh_batch_masks_match_previous_selection() {
+             let (out, source, ordered, compact, prep) = mesh_batch_masks(items.into_iter(), legacy);
+             let legacy_all = legacy && items.iter().all(|item| item.2);
+             for (slot, indirect, fits, candidate) in items {
+-                let bit = 1u64 << slot;
++                let bit = 1u128 << slot;
+                 let is_ordered = fits && candidate;
+                 let is_compact = is_ordered || legacy_all;
+                 assert_ne!(out & bit, 0);
+@@ -1682,7 +1696,7 @@ fn mesh_batch_masks_match_previous_selection() {
+ 
+ // PREP_FAST updates the adaptive HWM, PREP_COMPACT does not. The
+ // latter owns only its indirect command and compact-index destinations.
+-fn batch_writes_hwm(indirect_source: u64, compact: u64) -> bool {
++fn batch_writes_hwm(indirect_source: u128, compact: u128) -> bool {
+     indirect_source & !compact != 0
+ }
+ 
+@@ -1692,7 +1706,7 @@ fn hwm_only_for_actual_fast_indirect_preparations() {
+     assert!(!batch_writes_hwm(0b10,0b10)); // all indirect draws compact
+     assert!(batch_writes_hwm(0b10,0)); // ordinary indirect
+     assert!(batch_writes_hwm(0b110,0b10)); // mixed
+-    assert!(batch_writes_hwm(1u64<<63,1u64<<62));
++    assert!(batch_writes_hwm(1u128<<63,1u128<<62));
+ }
+ 
+ /// Native same-source and mixed-source PREP_FAST preserve exact original
+@@ -1705,7 +1719,7 @@ fn try_grouped_fast_preps(l: &ID3D12GraphicsCommandList, bufs: &Buffers, arena:
+     if !same && !mixed { return false; }
+     let indirect = || items.iter().filter(|item| item.direct_groups == 0);
+     let Some((mode,groups))=grouped_prep::plan(indirect().map(|item|item.args_base),same,mixed) else {return false;};
+-    let mut storage=[grouped_prep::PrepRecord::default();RING];
++    let mut storage=[grouped_prep::PrepRecord::default();RING_MAX];
+     let mut n=0usize;
+     for item in indirect() {
+         if n>=storage.len() { return false; }
+@@ -1718,7 +1732,7 @@ fn try_grouped_fast_preps(l: &ID3D12GraphicsCommandList, bufs: &Buffers, arena:
+     let records=&storage[..n];
+     // Both modes validate the full batch: no zero/unaligned source,
+     // out-of-range offset, repeated output or slot outside the arena.
+-    let Some(same_groups)=grouped_prep::group_count(records) else {return false;};
++    let Some(same_groups)=grouped_prep::group_count(records, bufs.slot_count()) else {return false;};
+     let expected=match mode {Mode::Same=>same_groups,Mode::Mixed=>n.div_ceil(grouped_prep::MIXED_LANES)};
+     if groups!=expected || groups==0 || groups*2>n {return false;}
+     let (pipeline,output_param,hwm_param)=match mode {
+@@ -1823,9 +1837,9 @@ pub(crate) fn flush_batch(
+     let writes_hwm = batch_writes_hwm(indirect_source, compact);
+     let use_compact = compact != 0;
+     let has_compact_prep = compact & indirect != 0;
+-    let ordered = |item: &PendingMeshDraw| ordered_mask & (1u64 << item.slot_index) != 0;
+-    let indexed_draw = |item: &PendingMeshDraw| compact & (1u64 << item.slot_index) != 0;
+-    let needs_compact_prep = |item: &PendingMeshDraw| (compact & indirect) & (1u64 << item.slot_index) != 0;
++    let ordered = |item: &PendingMeshDraw| ordered_mask & (1u128 << item.slot_index) != 0;
++    let indexed_draw = |item: &PendingMeshDraw| compact & (1u128 << item.slot_index) != 0;
++    let needs_compact_prep = |item: &PendingMeshDraw| (compact & indirect) & (1u128 << item.slot_index) != 0;
+     let arena_index = items[0].arena_index;
+     let arena = bufs.arena(arena_index);
+     let needs_any_prep = indirect != 0;
+@@ -1842,14 +1856,14 @@ pub(crate) fn flush_batch(
+ 
+     if use_compact {
+         let mut to_prep_uav = MeshTransitions::new();
+-        if writes_hwm && !hwm_before_uav && to_prep_uav.len() < RING * 2 {
++        if writes_hwm && !hwm_before_uav && to_prep_uav.len() < RING_MAX * 2 {
+             to_prep_uav.push(
+                 &bufs.hwm_gpu,
+                 D3D12_RESOURCE_STATE_COMMON,
+                 D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+             );
+         }
+-        if needs_any_prep && to_prep_uav.len() < RING * 2 {
++        if needs_any_prep && to_prep_uav.len() < RING_MAX * 2 {
+             let ind_before = if arena_ind_before_arg {
+                 D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
+             } else {
+@@ -1864,7 +1878,7 @@ pub(crate) fn flush_batch(
+         for item in items.iter().filter(|item| indexed_draw(item)) {
+             let slot = bufs.slot(item.slot_index);
+             let comp_before = batch_before(compact_before_mask, item.slot_index, D3D12_RESOURCE_STATE_INDEX_BUFFER | D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+-            if comp_before != D3D12_RESOURCE_STATE_UNORDERED_ACCESS && to_prep_uav.len() < RING * 2 {
++            if comp_before != D3D12_RESOURCE_STATE_UNORDERED_ACCESS && to_prep_uav.len() < RING_MAX * 2 {
+                 to_prep_uav.push(
+                     &slot.compact,
+                     comp_before,
+@@ -1923,7 +1937,7 @@ pub(crate) fn flush_batch(
+             }
+         }
+ 
+-        if needs_any_prep && pre_cs_buf.len() < RING * 2 {
++        if needs_any_prep && pre_cs_buf.len() < RING_MAX * 2 {
+             pre_cs_buf.push(
+                 &arena.indirect,
+                 D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+@@ -1932,7 +1946,7 @@ pub(crate) fn flush_batch(
+         }
+     } else if has_indirect {
+         let mut to_ind_uav = MeshTransitions::new();
+-        if !hwm_before_uav && to_ind_uav.len() < RING * 2 {
++        if !hwm_before_uav && to_ind_uav.len() < RING_MAX * 2 {
+             to_ind_uav.push(
+                 &bufs.hwm_gpu,
+                 D3D12_RESOURCE_STATE_COMMON,
+@@ -1982,7 +1996,7 @@ pub(crate) fn flush_batch(
+             }
+         }
+ 
+-        if pre_cs_buf.len() < RING * 2 {
++        if pre_cs_buf.len() < RING_MAX * 2 {
+             pre_cs_buf.push(
+                 &arena.indirect,
+                 D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+@@ -1997,7 +2011,7 @@ pub(crate) fn flush_batch(
+     } else {
+         D3D12_RESOURCE_STATE_COMMON
+     };
+-    if pre_cs_buf.len() < RING * 2 {
++    if pre_cs_buf.len() < RING_MAX * 2 {
+         pre_cs_buf.push(
+             &arena.output,
+             out_before,
+@@ -2187,7 +2201,7 @@ pub(crate) fn flush_batch(
+ 
+         for item in items.iter().filter(|item| indexed_draw(item)) {
+             let slot = bufs.slot(item.slot_index);
+-            if pre_cs_buf.len() < RING {
++            if pre_cs_buf.len() < RING_MAX {
+                 pre_cs_buf.push(
+                     &slot.compact,
+                     D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+@@ -2336,14 +2350,14 @@ pub(crate) fn flush_batch(
+ }
+ 
+ struct MeshTransitions<'a> {
+-    stack: [std::mem::MaybeUninit<D3D12_RESOURCE_BARRIER>; RING * 2],
++    stack: [std::mem::MaybeUninit<D3D12_RESOURCE_BARRIER>; RING_MAX * 2],
+     count: usize,
+     resources: std::marker::PhantomData<&'a ID3D12Resource>,
+ }
+ 
+ impl<'a> MeshTransitions<'a> {
+     fn new() -> Self {
+-        Self { stack: [const { std::mem::MaybeUninit::uninit() }; RING * 2], count: 0, resources: std::marker::PhantomData }
++        Self { stack: [const { std::mem::MaybeUninit::uninit() }; RING_MAX * 2], count: 0, resources: std::marker::PhantomData }
+     }
+ 
+     fn len(&self) -> usize { self.count }
+@@ -2378,7 +2392,7 @@ impl<'a> MeshTransitions<'a> {
+ }
+ 
+ fn scoped_uav_barriers<'a>(list: &ID3D12GraphicsCommandList, resources: impl Iterator<Item = &'a ID3D12Resource>) {
+-    let mut stack = [const { std::mem::MaybeUninit::<D3D12_RESOURCE_BARRIER>::uninit() }; RING];
++    let mut stack = [const { std::mem::MaybeUninit::<D3D12_RESOURCE_BARRIER>::uninit() }; RING_MAX];
+     let mut n = 0;
+     for resource in resources {
+         stack[n].write(D3D12_RESOURCE_BARRIER {
+@@ -2889,8 +2903,8 @@ fn mesh_ring_size(memory: u64) -> usize {
+ fn mesh_ring_candidates(preferred: usize) -> impl Iterator<Item = usize> {
+     // The native replay/ring policy supports at least eight slots. A
+     // smaller accepted override must not yield an empty candidate list.
+-    let preferred = preferred.clamp(8, RING);
+-    [RING, 32, 16, 8].into_iter().filter(move |&count| count <= preferred)
++    let preferred = preferred.clamp(8, RING_MAX);
++    [RING_MAX, RING, 32, 16, 8].into_iter().filter(move |&count| count <= preferred)
+ }
+ 
+ #[cfg(test)]
+@@ -3071,6 +3085,63 @@ fn pascal_large_arena_requires_safe_headroom_and_explicit_preference() {
+     assert_eq!(fallback,Some((64,64*mib,4)));
+ }
+ 
++// Wide ring is an explicit, hardware-scoped experiment. Account for the
++// preferred whole pool, not just the extra argument storage. Preserve an
++// extra 1.25 GiB beyond the calculated pool and at least 3 GiB headroom.
++// The normal candidate allocator can still fall back to 64/32/16/8.
++fn large_pascal_ring_allowed(requested: Option<usize>, exact_native: bool, plain_paths: bool,
++    arch_known: bool, uma: bool, dedicated: u64, local: Option<(u64,u64)>,
++    preferred_arena: u64, compact: u64) -> bool {
++    requested == Some(RING_MAX) && exact_native && plain_paths && arch_known && !uma
++        && ((10u64<<30)..(12u64<<30)).contains(&dedicated)
++        && local.is_some_and(|(budget,used)| budget>=9<<30
++            && arena_pool_allowed(preferred_arena,4,compact,RING_MAX,budget.min(dedicated))
++            && budget.saturating_sub(used)>=(3u64<<30).max(
++                arena_pool_bytes(preferred_arena,4,compact,RING_MAX).saturating_add(1280<<20)))
++}
++
++#[test]
++fn wide_mesh_ring_requires_exact_adapter_headroom_and_explicit_batch_limit() {
++    let gib=1u64<<30;let mib=1u64<<20;
++    assert!(large_pascal_ring_allowed(Some(128),true,true,true,false,11*gib,Some((10*gib,6*gib)),128*mib,2*mib));
++    assert!(!large_pascal_ring_allowed(Some(128),true,true,true,false,11*gib,Some((10*gib,7*gib+1)),128*mib,2*mib));
++    assert!(!large_pascal_ring_allowed(Some(128),true,true,true,false,11*gib,Some((10*gib,7*gib)),256*mib,8*mib));
++    for requested in [None,Some(64),Some(127),Some(129),Some(256)] {
++        assert!(!large_pascal_ring_allowed(requested,true,true,true,false,11*gib,Some((10*gib,0)),128*mib,2*mib));
++    }
++    for (native,known,uma,dedicated,local) in [(false,true,false,11*gib,Some((10*gib,0))),
++        (true,false,false,11*gib,Some((10*gib,0))),(true,true,true,11*gib,Some((10*gib,0))),
++        (true,true,false,8*gib,Some((10*gib,0))),(true,true,false,11*gib,None)] {
++        assert!(!large_pascal_ring_allowed(Some(128),native,true,known,uma,dedicated,local,128*mib,2*mib));
++    }
++    assert!(!large_pascal_ring_allowed(Some(128),true,false,true,false,11*gib,Some((10*gib,0)),128*mib,2*mib));
++    assert_eq!(mesh_ring_candidates(128).collect::<Vec<_>>(),[128,64,32,16,8]);
++    assert_eq!(effective_batch_limit(None,128),64);
++    assert_eq!(effective_batch_limit(Some("128"),128),128);
++    assert_eq!(effective_batch_limit(Some("128"),64),64);
++    assert_eq!(effective_batch_limit(Some("129"),128),64);
++    assert_eq!(effective_batch_limit(Some("65"),64),64);
++    assert_eq!(effective_batch_limit(Some("32"),128),32);
++    let sizes=[128*mib,64*mib]; let counts=[4,2];
++    assert_eq!(arena_pool_candidates(&sizes,&counts,2*mib,128,10*gib).next(),Some((128,128*mib,4)));
++    assert!(arena_pool_candidates(&sizes,&counts,2*mib,128,10*gib).any(|(ring,_,_)|ring==64));
++}
++
++#[test]
++fn wide_mesh_slot_masks_distinguish_both_halves() {
++    let high=1u128<<127;let middle=1u128<<64;let low=1u128;
++    let (out,indirect,ordered,compact,prep)=mesh_batch_masks(
++        [(0,false,true,false),(64,true,true,true),(127,true,false,false)].into_iter(),false);
++    assert_eq!(out,high|middle|low);
++    assert_eq!(indirect,high|middle);
++    assert_eq!(ordered,middle);assert_eq!(compact,middle);assert_eq!(prep,high|middle);
++    assert!(batch_writes_hwm(indirect,compact));
++    assert_eq!(batch_before(high,127,D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT),D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
++    assert_eq!(batch_before(high,63,D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT),D3D12_RESOURCE_STATE_COMMON);
++    assert_eq!(spare_batch_slot(u64::MAX as u128,128),Some(64));
++    assert_eq!(spare_batch_slot(u128::MAX,128),None);
++}
++
+ fn create_buffers(h: &Host) -> Option<Buffers> {
+     let custom_bytes = mesh_output_size_for(std::env::var("LARP_MESH_EMU_MB").ok().as_deref());
+ 
+@@ -3132,10 +3203,18 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+         }
+     }
+ 
+-    let custom_ring = std::env::var("LARP_MESH_EMU_RING").ok()
+-        .and_then(|v| v.parse::<usize>().ok())
+-        .filter(|&v| v > 0 && v <= RING);
+-    let target_ring = custom_ring.unwrap_or(RING);
++    let ring_mode = std::env::var("LARP_MESH_EMU_RING").ok();
++    let requested_ring = ring_mode.as_deref().and_then(|v|v.parse::<usize>().ok());
++    // First hardware experiment is plain batched meshes only. Indexed,
++    // compact, fused and fast recompute retain the ordinary ring until
++    // their full high-slot geometry paths have real hardware coverage.
++    let plain_wide_ring = batch_enabled() && !fast && !compact_enabled()
++        && !indexed_unpack_enabled() && !fused_index_enabled();
++    let wide_ring = large_pascal_ring_allowed(requested_ring, crate::vendor::gtx1080ti_large_arena(),
++        plain_wide_ring, arch_known, uma, dedicated, local, arena_candidates[0], preferred_compact_size);
++    let target_ring = if wide_ring {RING_MAX} else {
++        requested_ring.filter(|&v|v>0 && v<=RING).unwrap_or(RING)
++    };
+ 
+     let (compact_size, (ring_budget, arena_bytes, arenas, slots)) = try_compact_pool(
+         preferred_compact_size, |compact_size| {
+@@ -3150,7 +3229,7 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+                         ok = false;
+                         break;
+                     };
+-                    let Some(indirect) = h.uav_buffer_now((RING as u64) * ARENA_INDIRECT_STRIDE) else {
++                    let Some(indirect) = h.uav_buffer_now((ring_budget.max(RING) as u64) * ARENA_INDIRECT_STRIDE) else {
+                         ok = false;
+                         break;
+                     };
+@@ -3292,6 +3371,8 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+         output_mb = output_bytes >> 20,
+         compact_kb = compact_size >> 10,
+         ring = slots.len(),
++        wide_ring_requested = requested_ring == Some(RING_MAX),
++        wide_ring_admitted = wide_ring,
+         pool_mb,
+         balanced_arena_requested = balanced,
+         pascal_large_arena_requested = balanced_mode.as_deref() == Some("128"),
+@@ -3301,7 +3382,7 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+         adaptive_wide = adaptive_wide_enabled(),
+         max_group_cap = MAX_GROUP_CAP,
+         batch = batch_enabled(),
+-        batch_limit = batch_limit(),
++        batch_limit = batch_limit(slots.len()),
+         compact = compact_enabled(),
+         root_delta = root_delta_enabled(),
+         grouped_prep = grouped_prep.is_some(),
+@@ -3874,16 +3955,18 @@ mod tests {
+                 let buf=make(256,D3D12_HEAP_TYPE_UPLOAD,D3D12_RESOURCE_STATE_GENERIC_READ,D3D12_RESOURCE_FLAG_NONE);
+                 fill(&buf,&words);buf
+             });
+-            let src_indices:Vec<_>=(0..61).map(|i| if i<17 || i>=33 { 0usize } else {1}).collect();
++            for slots in [64usize,128] {
++            let record_count=slots-3;
++            let src_indices:Vec<_>=(0..record_count).map(|i| if i<17 || i>=33 { 0usize } else {1}).collect();
+             let records:Vec<_>=src_indices.iter().enumerate().map(|(i,&source)| grouped_prep::PrepRecord {
+-                source:sources[source].GetGPUVirtualAddress(),slot:i*31%64,
++                source:sources[source].GetGPUVirtualAddress(),slot:i*31%slots,
+                 words:[(i%8+1) as u32*17,128,(i%4) as u32*4,(i/3) as u32,
+                     [0,1,2,16383,16384][i%5],if i%7==0 {65535} else {4}],
+             }).collect();
+-            let groups=grouped_prep::group_count(&records).unwrap();
+-            assert_eq!(groups,10);
++            let groups=grouped_prep::group_count(&records,slots).unwrap();
++            assert_eq!(groups,if slots==64 {10} else {20});
+             assert!(groups*2<=records.len());
+-            let out_bytes=4096u64;let hwm_bytes=65536u64;
++            let out_bytes=slots as u64*ARENA_INDIRECT_STRIDE;let hwm_bytes=65536u64;
+             let poison=make(out_bytes,D3D12_HEAP_TYPE_UPLOAD,D3D12_RESOURCE_STATE_GENERIC_READ,D3D12_RESOURCE_FLAG_NONE);
+             let zero=make(hwm_bytes,D3D12_HEAP_TYPE_UPLOAD,D3D12_RESOURCE_STATE_GENERIC_READ,D3D12_RESOURCE_FLAG_NONE);
+             let mut expected=vec![0xa5a5a5a5u32;(out_bytes/4) as usize];
+@@ -3944,6 +4027,8 @@ mod tests {
+                 assert_eq!(got,expected.as_slice(),"coalesced={coalesced}");
+                 back.Unmap(0,None);
+             }
++            eprintln!("{} WARP {} slots: {} exact indirect records + HWM readback per mode", "warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes",slots,record_count);
++            }
+             if let Ok(info)=device.cast::<ID3D12InfoQueue>() {
+                 for i in 0..info.GetNumStoredMessages() {
+                     let mut size=0;if info.GetMessage(i,None,&mut size).is_err() || size==0 {continue;}
+@@ -3997,18 +4082,20 @@ mod tests {
+                 let buf=make(256,D3D12_HEAP_TYPE_UPLOAD,D3D12_RESOURCE_STATE_GENERIC_READ,D3D12_RESOURCE_FLAG_NONE);
+                 fill(&buf,&words);buf
+             });
+-            let src_indices:Vec<_>=(0..61).map(|i| (i*3)%7).collect();
++            for slots in [64usize,128] {
++            let record_count=slots-3;
++            let src_indices:Vec<_>=(0..record_count).map(|i| (i*3)%7).collect();
+             let records:Vec<_>=src_indices.iter().enumerate().map(|(i,&source)| grouped_prep::PrepRecord {
+-                source:sources[source].GetGPUVirtualAddress(),slot:i*31%64,
++                source:sources[source].GetGPUVirtualAddress(),slot:i*31%slots,
+                 words:[(i%8+1) as u32*17,128,(i%4) as u32*4,(i/3) as u32,
+                     [0,1,2,16383,16384][i%5],if i%7==0 {65535} else {4}],
+             }).collect();
+-            assert_eq!(grouped_prep::group_count(&records),Some(61));
++            assert_eq!(grouped_prep::group_count(&records,slots),Some(record_count));
+             let (mode,groups)=grouped_prep::plan(records.iter().map(|r|r.source),true,true).unwrap();
+             assert_eq!(mode,grouped_prep::Mode::Mixed);
+-            assert_eq!(groups,13);
++            assert_eq!(groups,record_count.div_ceil(grouped_prep::MIXED_LANES));
+             assert!(groups*2<=records.len());
+-            let out_bytes=4096u64;let hwm_bytes=65536u64;
++            let out_bytes=slots as u64*ARENA_INDIRECT_STRIDE;let hwm_bytes=65536u64;
+             let poison=make(out_bytes,D3D12_HEAP_TYPE_UPLOAD,D3D12_RESOURCE_STATE_GENERIC_READ,D3D12_RESOURCE_FLAG_NONE);
+             let zero=make(hwm_bytes,D3D12_HEAP_TYPE_UPLOAD,D3D12_RESOURCE_STATE_GENERIC_READ,D3D12_RESOURCE_FLAG_NONE);
+             let mut expected=vec![0xa5a5a5a5u32;(out_bytes/4) as usize];
+@@ -4067,6 +4154,8 @@ mod tests {
+                 assert_eq!(got,expected.as_slice(),"coalesced={coalesced}");
+                 back.Unmap(0,None);
+             }
++            eprintln!("{} WARP {} slots: {} exact indirect records + HWM readback per mode", "warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes",slots,record_count);
++            }
+             if let Ok(info)=device.cast::<ID3D12InfoQueue>() {
+                 for i in 0..info.GetNumStoredMessages() {
+                     let mut size=0;if info.GetMessage(i,None,&mut size).is_err() || size==0 {continue;}
+@@ -4139,11 +4228,11 @@ mod tests {
+             let mut cache = PrepBindings::<6>::new();
+             let mut skipped = 0;
+             let mut expected = Vec::new();
+-            let mut occupied=0u64;
++            let mut occupied=0u128;
+             for i in 0..32usize {
+                 let slot=spare_batch_slot(occupied,32).unwrap();
+                 assert_eq!(slot,i);
+-                occupied|=1u64<<slot;
++                occupied|=1u128<<slot;
+                 if i % 8 == 0 {
+                     list.SetComputeRootSignature(&root);
+                     list.SetPipelineState(&pso);
+@@ -4570,7 +4659,7 @@ mod tests {
+             return;
+         };
+         let bufs = buffers().expect("mesh_emu buffers");
+-        assert!((8..=RING).contains(&bufs.slot_count()));
++        assert!((8..=RING_MAX).contains(&bufs.slot_count()));
+ 
+         let emu = larp_shader::emit::MeshEmu {
+             threads: 128,
+diff --git a/crates/larp-gpu/src/mesh_emu/arena_probe.rs b/crates/larp-gpu/src/mesh_emu/arena_probe.rs
+index 0795175d165cef8613df030563ad04d9b2f9c1b9..4157bb9be84a1edf4754a191a981be630db57856 100644
+--- a/crates/larp-gpu/src/mesh_emu/arena_probe.rs
++++ b/crates/larp-gpu/src/mesh_emu/arena_probe.rs
+@@ -35,13 +35,13 @@ impl Counts {
+ 
+ #[derive(Default)]
+ struct Batch {
+-    mask: u64,
++    mask: u128,
+     count: usize,
+     cursor: u64,
+     counts: Counts,
+ }
+ impl Batch {
+-    fn push(&mut self, bit: u64, bytes: u64, limit: usize, capacity: u64) {
++    fn push(&mut self, bit: u128, bytes: u64, limit: usize, capacity: u64) {
+         if let Some(reason) = capacity_flush_reason(self.count != 0, self.mask & bit != 0,
+             self.count >= limit, self.cursor.saturating_add(bytes) > capacity)
+         {
+@@ -82,7 +82,7 @@ impl Probe {
+         Self { capacity: [actual, actual.max(EXTRA[0]), actual.max(EXTRA[1])], batches: Default::default() }
+     }
+     pub(crate) fn push(&mut self, slot: usize, bytes: u64, limit: usize) {
+-        let bit = 1u64 << slot;
++        let bit = 1u128 << slot;
+         for (batch, capacity) in self.batches.iter_mut().zip(self.capacity) {
+             batch.push(bit, bytes, limit, capacity);
+         }
+@@ -145,3 +145,13 @@ fn arena_probe_larger_configs_never_shrink_actual_capacity() {
+     assert_eq!(a, b); assert_eq!(b, c);
+     assert_eq!(a.reasons, [0, 0, 0, 1]);
+ }
++
++#[test]
++fn arena_probe_does_not_treat_slot_64_as_slot_0() {
++    let mut p=Probe::new(128*MIB);
++    for slot in [0,64,127,64] {p.push(slot,MIB,128);}
++    for case in p.close() {
++        assert_eq!(case.reasons,[1,0,0,1]);
++        assert_eq!(case.items,4);
++    }
++}
+diff --git a/crates/larp-gpu/src/mesh_emu/grouped_prep.rs b/crates/larp-gpu/src/mesh_emu/grouped_prep.rs
+index 1578c71b5f32efd2bcde407fec703c4ab539389e..19f501af3cd82fcc46553de48dae7f26d6b78626 100644
+--- a/crates/larp-gpu/src/mesh_emu/grouped_prep.rs
++++ b/crates/larp-gpu/src/mesh_emu/grouped_prep.rs
+@@ -2,7 +2,6 @@
+ //! are disjoint (64-byte stride), and the sole shared write is atomic max.
+ pub(super) const GROUP_LANES: usize = 7;
+ pub(super) const GROUP_DWORDS: usize = GROUP_LANES * 8 + 1;
+-const SLOT_COUNT: usize = 64;
+ const SLOT_STRIDE: u32 = 64;
+ 
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+@@ -14,13 +13,13 @@ pub(super) struct PrepRecord {
+ 
+ /// Every record must be an exact original SRV and a unique arena slot.
+ /// No changed base address, offset, read range or execution order is needed.
+-pub(super) fn group_count(records: &[PrepRecord]) -> Option<usize> {
+-    let mut seen = 0u64;
++pub(super) fn group_count(records: &[PrepRecord], slots: usize) -> Option<usize> {
++    let mut seen = 0u128;
+     for r in records {
+-        if r.source == 0 || r.source & 15 != 0 || r.slot >= SLOT_COUNT || r.words[2] >= 16 || r.words[2] & 3 != 0 {
++        if r.source == 0 || r.source & 15 != 0 || r.slot >= slots.min(super::RING_MAX) || r.words[2] >= 16 || r.words[2] & 3 != 0 {
+             return None;
+         }
+-        let bit = 1u64 << r.slot;
++        let bit = 1u128 << r.slot;
+         if seen & bit != 0 { return None; }
+         seen |= bit;
+     }
+@@ -92,7 +91,7 @@ fn grouped_prep_record_partition_and_constants_are_exact() {
+         slot: (i*31)%64,
+         words: [1+i as u32, 16, (i as u32%4)*4, (i/9) as u32, (i%3) as u32, (i%5) as u32],
+     }).collect();
+-    assert_eq!(group_count(&records),Some(11));
++    assert_eq!(group_count(&records,64),Some(11));
+     assert!(worthwhile(records.iter().map(|r|r.source)));
+     assert!(!worthwhile(0..64));
+     assert!(!worthwhile([1,1,2,3].into_iter()));
+@@ -117,11 +116,11 @@ fn grouped_prep_record_partition_and_constants_are_exact() {
+     assert_eq!(reproduced,records);
+     let mut refuse=records.clone();
+     refuse[15].slot=refuse[0].slot;
+-    assert_eq!(group_count(&refuse),None);
+-    refuse[15].slot=64; assert_eq!(group_count(&refuse),None);
+-    refuse[15]=records[15];refuse[15].source=1; assert_eq!(group_count(&refuse),None);
+-    refuse[15]=records[15];refuse[15].words[2]=16; assert_eq!(group_count(&refuse),None);
+-    assert_eq!(group_count(&[]),Some(0));
++    assert_eq!(group_count(&refuse,64),None);
++    refuse[15].slot=64; assert_eq!(group_count(&refuse,64),None);
++    refuse[15]=records[15];refuse[15].source=1; assert_eq!(group_count(&refuse,64),None);
++    refuse[15]=records[15];refuse[15].words[2]=16; assert_eq!(group_count(&refuse,64),None);
++    assert_eq!(group_count(&[],64),Some(0));
+     assert_eq!(GROUP_DWORDS + 3*2,63); // <= D3D12 64 DWORD root cost
+ }
+ // The mixed shader binds one exact original SRV per lane. It never rebases
+@@ -224,7 +223,7 @@ fn mixed_prep_selects_better_plan_and_packs_exact_sources() {
+     let records:Vec<_>=mixed.iter().enumerate().map(|(i,&source)|PrepRecord {
+         source,slot:i*31%64,words:[i as u32,128,(i%4) as u32*4,16,(i%3) as u32,255],
+     }).collect();
+-    assert_eq!(group_count(&records),Some(64));
++    assert_eq!(group_count(&records,64),Some(64));
+     let mut replay=Vec::new();
+     for batch in records.chunks(MIXED_LANES) {
+         let (w,s)=mixed_arguments(batch);
+@@ -239,3 +238,16 @@ fn mixed_prep_selects_better_plan_and_packs_exact_sources() {
+     assert_eq!(replay,records);
+     assert_eq!(MIXED_DWORDS + (MIXED_LANES+2)*2,55);
+ }
++
++#[test]
++fn grouped_prep_high_slot_range_does_not_alias_low_slots() {
++    let records=[0,63,64,127].map(|slot|PrepRecord{source:0x1000,slot,words:[1,16,0,0,1,0]});
++    assert_eq!(group_count(&records,64),None);
++    assert_eq!(group_count(&records,128),Some(1));
++    let words=constants(&records);
++    assert_eq!([words[6],words[14],words[22],words[30]],[0,4032,4096,8128]);
++    let mut bad=records;bad[3].slot=64;
++    assert_eq!(group_count(&bad,128),None);
++    bad[3].slot=128;
++    assert_eq!(group_count(&bad,256),None);
++}
