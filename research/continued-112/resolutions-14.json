@@ -72,7 +72,13 @@
       "raw_sha256": "9f76ab90ca9cb68da341d39a9138ec82cccc5f062ee8ac8d270db597ec1f704f",
       "gzip_sha256": "8c87be61ef7cd8d79c4692f97c58215542643e4638bc3f135c405257cf4693d4",
       "result_tree": "360518b03d4c03ca6cdf3186d19f2cf78b63d017"
+    },
+    {
+      "file": "stage14-gather-primary-specular.patch.gz",
+      "raw_sha256": "e84a1f246e23f7e58882fb6cecebd79a9819f4938e79a4e0a3ec4a94e412a8e0",
+      "gzip_sha256": "27da29d4cca4262b9cc969dc032203c2f147a3a9e73f2006b66eb63e37e4a352",
+      "result_tree": "f26689d31c7463919f2fa70c9954c19f2b13033e"
     }
   ],
-  "tree": "360518b03d4c03ca6cdf3186d19f2cf78b63d017"
+  "tree": "f26689d31c7463919f2fa70c9954c19f2b13033e"
 }
