@@ -1,0 +1,46 @@
+name: Full packaged Navi10 LUT358 WARP readback
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/lut358-warp/**'
+      - '.github/workflows/lut358-warp-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-lut-readback:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/lut358-warp
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: vodka-legacy-continued-112-source-key-test-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: candidate
+      - name: Check exact ordinary candidate package and extract
+        run: |
+          $zip = Resolve-Path candidate/vodka-continued-win64.zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'd9eca4d54df608fb213639311c18ab88a8b74e1c1fd438d47ed172118e8765bf') { throw 'Candidate zip mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath candidate/unpacked
+          if ((Get-Content candidate/unpacked/BUILD-ID.txt -Raw).Trim() -cne 'f66e97c77c70-20261228025317') { throw 'Build ID mismatch' }
+      - name: Build the full shader WARP fixture
+        run: |
+          $vs = (& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
+          $command = 'call "{0}\Common7\Tools\VsDevCmd.bat" -arch=x64 && cl /nologo /O2 /std:c++17 /EHsc /W4 research\lut358-warp\lut358-full-warp.cpp /Fe:lut358-full-warp.exe /link d3d12.lib dxgi.lib' -f $vs
+          cmd.exe /d /c $command
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run actual packaged standard and wide LUT shaders with readback
+        run: |
+          .\lut358-full-warp.exe candidate/unpacked/shader-replace/358af4aa959a170b.compute.dxil candidate/unpacked/shader-replace/heap-2097152/358af4aa959a170b.compute.dxil 2>&1 | Tee-Object lut358-warp.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path lut358-warp.log -SimpleMatch '2 layouts, 8 cases each, 574992 texels, 2299968 channel reads')) { throw 'Missing full readback receipt' }
