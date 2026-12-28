@@ -1,0 +1,196 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index 2bbe78ed7405b0b611fc34501b23cbdd06b60c31..69f4ac8d5f9b483a699f07ec4117663679ab8276 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -31084,6 +31084,8 @@ mod removal_report_tests {
+         }
+         // (late, LARP_D3D12_DRED markers, a diagnostics build)
+         assert_eq!(carriers_refused(true, false, false), None);
++        assert_eq!(carriers_refused(true, dred_mode_of(Some("hw")) == DredMode::Full, false), None);
++        assert!(carriers_refused(true, dred_mode_of(Some("1")) == DredMode::Full, false).is_some());
+         for (late, dred, diagnostics) in [
+             (false, false, false), (true, true, false), (true, false, true), (false, true, true),
+         ] {
+diff --git a/launcher/src-tauri/src/diagnostics.rs b/launcher/src-tauri/src/diagnostics.rs
+index 06253a4fc09c35ae0d0a0e55d20da5ca0108a493..bcfef75aa0b92774e46b4cbfd17f7dc2cf40e739 100644
+--- a/launcher/src-tauri/src/diagnostics.rs
++++ b/launcher/src-tauri/src/diagnostics.rs
+@@ -205,6 +205,8 @@ struct Attempt {
+     overrides: Option<String>,
+     /// Changes the launcher made to this launch alone.
+     adjusted: Vec<&'static str>,
++    /// An allow-listed child launch plan, not proof of runtime admission.
++    carrier_plan: Option<&'static str>,
+     outcome: Outcome,
+     runtime: RuntimeEvidence,
+ }
+@@ -241,6 +243,7 @@ impl History {
+             launch: None,
+             overrides: None,
+             adjusted: Vec::new(),
++            carrier_plan: None,
+             outcome: Outcome::Running,
+             runtime: RuntimeEvidence::NotSeen,
+         });
+@@ -274,6 +277,12 @@ impl History {
+         }
+     }
+ 
++    pub(crate) fn carrier_plan(&mut self, number: u32, plan: &'static str) {
++        if let Some(attempt) = self.current(number) {
++            attempt.carrier_plan = Some(plan);
++        }
++    }
++
+     /// Ends the attempt, once: a later end leaves it as it ended. A failed
+     /// one is kept until the next failure.
+     pub(crate) fn end(&mut self, number: u32, outcome: Outcome) {
+@@ -451,6 +460,9 @@ impl Attempt {
+             };
+             let _ = writeln!(report, "  {name}: {text}");
+         }
++        if let Some(plan) = self.carrier_plan {
++            let _ = writeln!(report, "  Performance mode (launcher plan): {plan}");
++        }
+         if !self.adjusted.is_empty() {
+             let _ = writeln!(
+                 report,
+diff --git a/launcher/src-tauri/src/diagnostics/tests.rs b/launcher/src-tauri/src/diagnostics/tests.rs
+index 93d2a10689d1607ca8a94b95f3c5d7e964f693ab..f98735cb222adec1b5df74acaeef8754041736c1 100644
+--- a/launcher/src-tauri/src/diagnostics/tests.rs
++++ b/launcher/src-tauri/src/diagnostics/tests.rs
+@@ -503,6 +503,7 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
+     let mut launch = config.launch.clone();
+     launch.console = "series-x".into();
+     history.snapshot(a, &launch, Some(&overrides("dlss")));
++    history.carrier_plan(a, "Command-list consolidation requested; full GPU crash diagnostics block it.");
+     play_line(
+         &mut history,
+         "launcher",
+@@ -530,6 +531,7 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
+     // B is stopped from the launcher as a Series S with TAA, mouse adjusted.
+     let b = history.begin(Kind::Play);
+     history.snapshot(b, &config.launch, Some(&overrides("taa")));
++    history.carrier_plan(b, "Command-list consolidation requested; hardware-only GPU crash details permit it; runtime admission not yet verified.");
+     history.adjusted(b, "LARP_MOUSE_RAW_THREAD=0 (TrueKeys)");
+     play_line(&mut history, "stderr", "frame 120 ok", None);
+     history.end(b, Outcome::Stopped);
+@@ -553,6 +555,8 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
+     assert!(b_part.contains("  Launch settings: same as current\n"));
+     assert!(b_part.contains(r#"  Game overrides: as current except upscaler="taa""#));
+     assert!(b_part.contains("  Adjusted for this launch: LARP_MOUSE_RAW_THREAD=0 (TrueKeys)\n"));
++    assert!(b_part.contains("Performance mode (launcher plan): Command-list consolidation requested; hardware-only"));
++    assert!(!b_part.contains("full GPU crash diagnostics block it"));
+     let a_head = a_part.lines().next().unwrap();
+     assert!(
+         a_head.ends_with(", failed: The game closed unexpectedly (0xC0000005)"),
+@@ -561,6 +565,8 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
+     assert!(a_part.contains("  Launch settings: as current except console=\"series-x\"\n"));
+     assert!(a_part.contains(r#"  Game overrides: as current except upscaler="dlss""#));
+     assert!(!a_part.contains("Adjusted for this launch"));
++    assert!(a_part.contains("Performance mode (launcher plan): Command-list consolidation requested; full GPU crash diagnostics block it."));
++    assert!(!a_part.contains("hardware-only GPU crash details"));
+     assert!(text.contains("Attempts (current session): 2\n"));
+     assert!(text.contains("Last Play failure (current session, attempt #1): {"));
+ 
+diff --git a/launcher/src-tauri/src/process/runner.rs b/launcher/src-tauri/src/process/runner.rs
+index 42a14eaee2316a55516c5c23c4304645eb1a109a..19f1c6fc1ec58e9a6f3cc7bdcbf8282ec831eb55 100644
+--- a/launcher/src-tauri/src/process/runner.rs
++++ b/launcher/src-tauri/src/process/runner.rs
+@@ -26,6 +26,75 @@ fn clarify_umu_probe(line: &mut Line, core: &Path) {
+     }
+ }
+ 
++// #345: record the planned child mode without exposing free-form
++// environment values. The runtime is still the authority on admission.
++fn planned_env_value(
++    child: &Command,
++    key: &str,
++    inherited: impl FnOnce(&str) -> Option<std::ffi::OsString>,
++) -> Option<std::ffi::OsString> {
++    match child.get_envs().find(|(name, _)| {
++        if cfg!(windows) { name.eq_ignore_ascii_case(key) } else { *name == key }
++    }) {
++        Some((_, value)) => value.map(ToOwned::to_owned),
++        None => inherited(key),
++    }
++}
++
++fn carrier_launch_plan(
++    carriers: Option<&std::ffi::OsStr>,
++    dred: Option<&std::ffi::OsStr>,
++    timing: bool,
++) -> Option<&'static str> {
++    let carriers = carriers.map(|v| v.to_string_lossy().trim().to_ascii_lowercase());
++    if !carriers.as_deref().is_some_and(|v| matches!(v, "1" | "true" | "on" | "yes")) {
++        return None;
++    }
++    let dred = dred.map(|v| v.to_string_lossy().trim().to_ascii_lowercase());
++    // Mirror the runtime's refusal order: per-list timing precedes full
++    // DRED. Hardware-only DRED is not full DRED. A diagnostic executable
++    // or other runtime limitation may still refuse the request.
++    if timing {
++        Some("Command-list consolidation requested; per-list GPU timing blocks it.")
++    } else {
++        match dred.as_deref() {
++            None | Some("" | "0" | "off") =>
++                Some("Command-list consolidation requested; full GPU crash diagnostics off; runtime admission not yet verified."),
++            Some("hw") =>
++                Some("Command-list consolidation requested; hardware-only GPU crash details permit it; runtime admission not yet verified."),
++            Some(_) =>
++                Some("Command-list consolidation requested; full GPU crash diagnostics block it."),
++        }
++    }
++}
++
++#[test]
++fn carrier_plan_respects_explicit_overrides_and_hardware_only_dred() {
++    use std::ffi::{OsStr, OsString};
++    let mut child = Command::new("fixture");
++    let inherited = |key: &str| -> Option<OsString> {
++        match key {
++            "LARP_CARRIERS" | "LARP_D3D12_DRED" => Some("1".into()),
++            _ => None,
++        }
++    };
++    let car = |child: &Command| planned_env_value(child,"LARP_CARRIERS",inherited);
++    let dred = |child: &Command| planned_env_value(child,"LARP_D3D12_DRED",inherited);
++    let note = |child: &Command, timing| carrier_launch_plan(car(child).as_deref(),dred(child).as_deref(),timing);
++    assert!(note(&child,false).unwrap().contains("full GPU crash diagnostics block"));
++    child.env("LARP_D3D12_DRED"," Hw ");
++    assert!(note(&child,false).unwrap().contains("hardware-only"));
++    assert!(note(&child,true).unwrap().contains("per-list GPU timing"));
++    child.env_remove("LARP_D3D12_DRED");
++    assert!(note(&child,false).unwrap().contains("diagnostics off"));
++    child.env("LARP_CARRIERS","0");
++    assert!(note(&child,false).is_none());
++    child.env_remove("LARP_CARRIERS");
++    assert!(note(&child,false).is_none());
++    assert!(carrier_launch_plan(Some(OsStr::new(" YES ")),Some(OsStr::new("secret")),false)
++        .is_some_and(|n| !n.contains("secret")));
++}
++
+ const MAX_LAUNCHER_LOG_BYTES: u64 = 5 * 1024 * 1024;
+ 
+ fn open_launcher_log(logs: &Path) -> std::io::Result<File> {
+@@ -290,6 +359,20 @@ impl Runner {
+                 .unwrap()
+                 .adjusted(attempt, "LARP_D3D12_DRED=hw (after a graphics failure)");
+         }
++        if kind == Kind::Play {
++            let value = |key: &str| planned_env_value(&first, key, |key| {
++                ctx.inherited(key).map(ToOwned::to_owned).or_else(|| {
++                    if cfg!(windows) { std::env::var_os(key) } else { None }
++                })
++            });
++            if let Some(note) = carrier_launch_plan(
++                value("LARP_CARRIERS").as_deref(), value(gpu_details::SWITCH).as_deref(),
++                value("LARP_GPU_TIMING").is_some(),
++            ) {
++                output.note(note);
++                output.history.lock().unwrap().carrier_plan(attempt, note);
++            }
++        }
+         let runner = self.clone();
+         let operation = slot.take().expect("start reserved the operation");
+         output.message(format!("Starting {}", kind.label()));

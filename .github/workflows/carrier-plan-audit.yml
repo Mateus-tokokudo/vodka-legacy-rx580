@@ -1,0 +1,84 @@
+name: Pascal carrier launch-plan diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/carrier-plan-audit/**'
+      - '.github/workflows/carrier-plan-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-carrier-plan:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact patch bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/carrier-plan-audit
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Apply isolated launch-plan diagnostics
+        run: |
+          $patch = (Resolve-Path research/carrier-plan-audit/carrier-launch-plan.patch).Path
+          if ((Get-FileHash $patch -Algorithm SHA256).Hash.ToLowerInvariant() -cne '879522cf977304f898f86154f00774f492f2833fdeb693dc48cce863f167edd9') { throw 'Patch digest mismatch' }
+          git clone --branch continued-ci-source audited-artifact/continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'f26689d31c7463919f2fa70c9954c19f2b13033e') { throw 'Unexpected source tree' }
+          git -C source apply --index $patch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne '575f84566dd2fc8b9608f247643990eb8902f8af') { throw 'Patched tree mismatch' }
+      - name: Use pinned FidelityFX source and Windows SDK compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Release DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exact runtime carrier admission regression
+        working-directory: source
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          $filters = @('host::removal_report_tests::carriers_are_opt_in_and_refused_where_lists_are_looked_at_singly')
+          foreach ($test in $filters) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath audit-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path audit-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path audit-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact test was not executed: $test" }
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build unmodified launcher frontend
+        working-directory: source/launcher
+        run: |
+          npm install --global pnpm@11.21.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify exact launcher launch-plan precedence and retained history
+        working-directory: source/launcher/src-tauri
+        env:
+          RUST_TEST_THREADS: 1
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          foreach ($test in @('process::runner::carrier_plan_respects_explicit_overrides_and_hardware_only_dred','diagnostics::tests::a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones')) {
+            cargo test --locked $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath launcher-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path launcher-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path launcher-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact launcher test was not executed: $test" }
+          }
