@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261228-fd5d2b8",
+  "kind": "vodka_v100_benchmark",
+  "state": "ready",
+  "candidate": {
+    "branch": "vodka-continued-dev",
+    "wrapper_commit": "fd5d2b8a13736650fc008ae3c11caf684e479d38",
+    "source_tree": "f26689d31c7463919f2fa70c9954c19f2b13033e",
+    "artifact_id": 18016699705,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52210093984/artifacts/18016699705",
+    "artifact_sha256": "afb512ea9887b23e39f63a991779c3cd8677634e801ac8288ddcbde77a698f46",
+    "zip_sha256": "d9eca4d54df608fb213639311c18ab88a8b74e1c1fd438d47ed172118e8765bf",
+    "build_id": "f66e97c77c70-20261228025317",
+    "status": "All 7 CI jobs passed, exact FinalGather WARP 16 cases/64 channel reads and packaged ABI contract passed, inner/outer ZIP CRC/SHA and BUILD-ID verified. Unpublished developer source-key ordinary candidate, not diagnostic nor release. Experimental BVH removed; physical lighting and performance unverified."
+  },
+  "baseline": "v0.9.2-a",
+  "test": {
+    "resolution": "1920x1080",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "route": "Priority: existing owner-authorized Jason house daytime save copy, reach bedroom and capture exactly same bed, not exterior porch. With GI High, RT off, stable camera take 0/20/40/60+ second images without GI reset; move camera and assess bed, window sill, buildings; check black ground, normal interior lighting and wet reflection if safely reachable. If bedroom cannot be reached, mark blocked, not pass. Use separate ordinary per-build test package and save/cache isolation; no original-save edits.",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 3,
+    "groups": [
+      "A official 0.9.2-a comparable warmed baseline",
+      "B exact candidate default FinalGather (control, off)",
+      "C exact candidate rough primary specular lobe",
+      "D exact candidate translated original 940c control (if C fails visual, or to distinguish cause)"
+    ],
+    "B_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_AMBIENT_REFLECTION_CONFIDENCE": "1",
+      "LARP_AMBIENT_ONCE": "0",
+      "LARP_NORT_ROUGH_SPECULAR_GUARD": "0",
+      "LARP_NORT_GATHER_SPECULAR": "off",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0"
+    },
+    "C_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_AMBIENT_REFLECTION_CONFIDENCE": "1",
+      "LARP_AMBIENT_ONCE": "0",
+      "LARP_NORT_ROUGH_SPECULAR_GUARD": "0",
+      "LARP_NORT_GATHER_SPECULAR": "rough",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0"
+    },
+    "D_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_AMBIENT_REFLECTION_CONFIDENCE": "1",
+      "LARP_AMBIENT_ONCE": "0",
+      "LARP_NORT_ROUGH_SPECULAR_GUARD": "0",
+      "LARP_NORT_GATHER_SPECULAR": "translated",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0"
+    },
+    "metrics": [
+      "native FPS",
+      "1% low",
+      "P99",
+      "50/100ms frame counts",
+      "GPU utilization/memory and concurrent load status",
+      "normal exit/ERROR/device removal",
+      "exact settings and BUILD-ID"
+    ],
+    "proof": [
+      "actual log `experimental no-RT FinalGather rough primary lobe selected` for C; translated marker for D",
+      "actual fixed same-scene bedroom images, comparison to control, no GI resets",
+      "brown blanket/bed frame stay natural with no silver overbrightening, no loss of normal direct/diffuse light, 60+ sec and camera motion",
+      "separate 60-second warmed frame-time comparison of visual-passing group against 0.9.2-a under idle GPU, no measurable regression"
+    ],
+    "visual_targets": [
+      "Jason's house bed (mandatory)",
+      "window sill bright patches",
+      "building brightness while turning",
+      "night/indoor normal lighting if reachable",
+      "black ground",
+      "wet reflection if reachable"
+    ],
+    "rules": [
+      "WorkBuddy only, never call Codex, do not interrupt unrelated GPU/CPU processes or user activities; wait for GPU idle for 60 seconds before testing.",
+      "Verify outer and inner SHA256, BUILD-ID, exact bundled adjacent shader-replace directory; no diagnostic archive or custom shader packs. Preserve original game data and owner-approved NoMesh configuration. Use existing authorized project-only save copy; no save downloads, no broad FS search.",
+      "Prioritize C versus B same bed scene; if C is clearly visually failing, D may be tested once. Do not spend time on extensive benchmark before successful bed visual proof. Do not claim that WARP equals game validation.",
+      "At least 1 GiB free space on each relevant drive; use only existing trusted project directories, do not delete originals, old caches, data or user files. Do not duplicate large caches unnecessarily; if storage insufficient, report blocked. Avoid actual recorder/F8, DRED, GPU_TIMING, forced BVH or unrelated diagnostics.",
+      "Stop a crashing/hanging group, preserve logs, no repeated retries; report any missing coverage with reasons. Upload only project screenshots/log summary and relevant redacted metrics to result folder; do not upload assets/saves or unrelated data.",
+      "Do not release, tag, edit main, or change builds/settings beyond these controlled project-only groups."
+    ]
+  },
+  "report_path": "workbuddy/results/vodka-v100-20261228-fd5d2b8/REPORT.md"
+}
