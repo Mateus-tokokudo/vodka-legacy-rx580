@@ -14,7 +14,7 @@ index 328b2bd9a5af4c240550beeddfbb87193d271c2b..cf5dfca32ecd1089a77799329f4583ca
              }
          }
 diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
-index 653252dd20529762a5434cd3db48281982606e59..b4fcdc69fc1e099b732bb003a56c8b4a33a0cc2a 100644
+index 653252dd20529762a5434cd3db48281982606e59..e5b77de5b87925617a5a1eab563ae13e5fe53428 100644
 --- a/crates/larp-gpu/src/mesh_emu.rs
 +++ b/crates/larp-gpu/src/mesh_emu.rs
 @@ -1474,6 +1474,26 @@ fn fast_override() -> Option<&'static str> {
@@ -51,7 +51,7 @@ index 653252dd20529762a5434cd3db48281982606e59..b4fcdc69fc1e099b732bb003a56c8b4a
 -        let enabled = fast_enabled_for(value, crate::host::on_wine(),
 -            std::env::var_os("LARP_MESH_EMU_CLEAR").is_some_and(|v| v == "1"), auto);
 -        tracing::info!(enabled, auto = enabled && value.is_none(), dedicated_mb = dedicated >> 20,
-+        let wine = crate::host::on_wine();
++        let wine = crate::vendor::runs_under_wine();
 +        let clear = std::env::var_os("LARP_MESH_EMU_CLEAR").is_some_and(|v| v == "1");
 +        let low = fast_low_vram_requested();
 +        let enabled = if low { low_vram_fast_profile(amd, wave64, dedicated, wine, clear) }
@@ -132,3 +132,15 @@ index 653252dd20529762a5434cd3db48281982606e59..b4fcdc69fc1e099b732bb003a56c8b4a
      #[test]
      fn mesh_switch_matrix() {
          for batch in [false, true] {
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 96cbcb7891526d219e0245a35084fffca4c00bb1..43210b8b238822ed52d51da3b6a615350a882a04 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -2029,7 +2029,6 @@ mod tests {
+                 "batch_enabled(), crate::host::on_wine(), std::env::var_os(\"LARP_MESH_EMU_CLEAR\").is_some_and(|v| v == \"1\")))",
+             ),
+             ("mesh_emu.rs", "let amd = larp_shader::emit::host_is_amd();"),
+-            ("mesh_emu.rs", "let enabled = fast_enabled_for(value, crate::host::on_wine(),"),
+             ("rt.rs", "larp_shader::emit::host_is_amd(),"),
+             ("rt.rs", "larp_shader::emit::host_is_rdna2(),"),
+             ("shader_cache.rs", "u8::from(larp_shader::emit::host_is_rdna2()),"),

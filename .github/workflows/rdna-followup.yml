@@ -21,8 +21,8 @@ jobs:
             patch_sha: e4f504d8fd9756573885465fea823a61eb943790e96c90b80a652baa83f87ea9
             tree: ee99c688a3faf0fa818a26926f1b3b2f38d74dac
           - mode: low-vram
-            patch_sha: c5c8e40f874e990b1181b752d50af75cd42d100f69c5c4434d38fbbfe084cbdd
-            tree: 23d748d04f7750ec35b2e72dd2b7c4586bacc949
+            patch_sha: 7a25b4faf8d3df00c3724fa6e39c1b501330f5ce3f1e986f931c09ad7fef7f2f
+            tree: 288f7a29c6e8f73aaf7858905d131cd4fc4fb613
     defaults:
       run:
         shell: pwsh
