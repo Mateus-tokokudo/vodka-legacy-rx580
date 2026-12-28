@@ -1,0 +1,12 @@
+{"resolution":"1920x1080","mode":"quality","texture_detail":"default","estimateMiB":5910,"budgetMiB":3136,"verdict":"over","trim":[{"key":"texture_detail","value":"1 level down"},{"key":"texture_detail","value":"2 levels down"}]}
+{"resolution":"1920x1080","mode":"quality","texture_detail":"2 levels down","estimateMiB":5660,"budgetMiB":3136,"verdict":"over","trim":[]}
+{"resolution":"1920x1080","mode":"performance","texture_detail":"default","estimateMiB":5805,"budgetMiB":3136,"verdict":"over","trim":[{"key":"texture_detail","value":"1 level down"},{"key":"texture_detail","value":"2 levels down"}]}
+{"resolution":"1920x1080","mode":"performance","texture_detail":"2 levels down","estimateMiB":5555,"budgetMiB":3136,"verdict":"over","trim":[]}
+{"resolution":"1920x1080","mode":"ultra performance","texture_detail":"default","estimateMiB":5730,"budgetMiB":3136,"verdict":"over","trim":[{"key":"texture_detail","value":"1 level down"},{"key":"texture_detail","value":"2 levels down"}]}
+{"resolution":"1920x1080","mode":"ultra performance","texture_detail":"2 levels down","estimateMiB":5480,"budgetMiB":3136,"verdict":"over","trim":[]}
+{"resolution":"1280x720","mode":"quality","texture_detail":"default","estimateMiB":5657,"budgetMiB":3136,"verdict":"over","trim":[{"key":"texture_detail","value":"1 level down"},{"key":"texture_detail","value":"2 levels down"}]}
+{"resolution":"1280x720","mode":"quality","texture_detail":"2 levels down","estimateMiB":5407,"budgetMiB":3136,"verdict":"over","trim":[]}
+{"resolution":"1280x720","mode":"performance","texture_detail":"default","estimateMiB":5610,"budgetMiB":3136,"verdict":"over","trim":[{"key":"texture_detail","value":"1 level down"},{"key":"texture_detail","value":"2 levels down"}]}
+{"resolution":"1280x720","mode":"performance","texture_detail":"2 levels down","estimateMiB":5360,"budgetMiB":3136,"verdict":"over","trim":[]}
+{"resolution":"1280x720","mode":"ultra performance","texture_detail":"default","estimateMiB":5610,"budgetMiB":3136,"verdict":"over","trim":[{"key":"texture_detail","value":"1 level down"},{"key":"texture_detail","value":"2 levels down"}]}
+{"resolution":"1280x720","mode":"ultra performance","texture_detail":"2 levels down","estimateMiB":5360,"budgetMiB":3136,"verdict":"over","trim":[]}
