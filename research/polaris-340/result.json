@@ -1,0 +1,148 @@
+{
+  "attempt": {
+    "elapsed_minutes": 1438,
+    "number": 5,
+    "stopped_from_launcher": true
+  },
+  "cadence_samples": [
+    {
+      "frames": 102.0,
+      "max_ms": 50.0,
+      "median_ms": 50.0,
+      "min_ms": 50.0,
+      "p95_ms": 50.0,
+      "p99_ms": 50.0
+    },
+    {
+      "frames": 103.0,
+      "max_ms": 50.4,
+      "median_ms": 50.0,
+      "min_ms": 49.6,
+      "p95_ms": 50.0,
+      "p99_ms": 50.1
+    },
+    {
+      "frames": 104.0,
+      "max_ms": 50.1,
+      "median_ms": 50.0,
+      "min_ms": 49.9,
+      "p95_ms": 50.0,
+      "p99_ms": 50.1
+    }
+  ],
+  "driver": "31.0.21924.61",
+  "fps_samples": [
+    {
+      "copies_mb": 4.8,
+      "copies_ms": 1.8,
+      "draws": 343.0,
+      "fps": 20.0,
+      "frame_ms": 50.0,
+      "gpu_ms": 0.0,
+      "indirect_drops": 0.0,
+      "pipeline_drops": 0.0,
+      "prepare_ms": 3.0
+    },
+    {
+      "copies_mb": 4.5,
+      "copies_ms": 1.8,
+      "draws": 343.0,
+      "fps": 20.0,
+      "frame_ms": 50.0,
+      "gpu_ms": 0.0,
+      "indirect_drops": 0.0,
+      "pipeline_drops": 0.0,
+      "prepare_ms": 3.1
+    },
+    {
+      "copies_mb": 4.6,
+      "copies_ms": 1.9,
+      "draws": 343.0,
+      "fps": 20.0,
+      "frame_ms": 50.0,
+      "gpu_ms": 0.0,
+      "indirect_drops": 0.0,
+      "pipeline_drops": 0.0,
+      "prepare_ms": 3.3
+    }
+  ],
+  "gpu": "Radeon RX 570 Series",
+  "launch_settings": {
+    "asyncCompute": false,
+    "cardBudget": null,
+    "console": "series-s",
+    "gpuCrashDiagnostics": false,
+    "resolution": "default",
+    "rt": "hardware",
+    "streamBudget": null,
+    "vsync": false
+  },
+  "limitations": "A launcher diagnostic excerpt, not a full telemetry log or matched FSR/TAAU run. Settings are requests, not proof of actual hardware RT/upscaler. FPS is capped; no sustained gameplay throughput or full-session crash rate can be inferred.",
+  "memory_samples": [
+    {
+      "at_budget_samples": 900,
+      "budget_mb": 7367,
+      "budget_samples": 900,
+      "card_mb": 7488,
+      "dropped": 7194,
+      "evicted_held": 0,
+      "min_headroom_mb": -141,
+      "moved": 230758,
+      "moved_mb": 48267,
+      "no_room": 235277,
+      "over_target_samples": 900,
+      "paged": 2639283,
+      "paging_refused": 0,
+      "pc_commit_free_mb": 58064,
+      "pc_ram_free_mb": 1815,
+      "stream_target_mb": 6999,
+      "target_mb": 7137,
+      "window_refused": 0
+    }
+  ],
+  "mesh_samples": [
+    {
+      "arena_ovf": 0,
+      "direct": 117,
+      "fast_direct": 0,
+      "fast_indirect": 0,
+      "fast_wide": 0.0,
+      "flushes": 20,
+      "indexed_unpack": 0,
+      "indirect": 0
+    },
+    {
+      "arena_ovf": 0,
+      "direct": 113,
+      "fast_direct": 0,
+      "fast_indirect": 0,
+      "fast_wide": 0.0,
+      "flushes": 20,
+      "indexed_unpack": 0,
+      "indirect": 0
+    },
+    {
+      "arena_ovf": 0,
+      "direct": 114,
+      "fast_direct": 0,
+      "fast_indirect": 0,
+      "fast_wide": 0.0,
+      "flushes": 20,
+      "indexed_unpack": 0,
+      "indirect": 0
+    }
+  ],
+  "prior_failure": {
+    "confidence": "unknown",
+    "exit_code": 2147483651,
+    "faulting_offset": 58028079,
+    "id": "breakpoint"
+  },
+  "runtime": "0.9.2 (build 65a06186a950-20261225110622)",
+  "source": {
+    "bytes": 24120,
+    "lines": 154,
+    "sha256": "097aa30890e38f77f1cab1c07d0b7fc84bf30c7e724e51efc06cfa1b9e409984"
+  },
+  "vram_mib": 8135
+}
