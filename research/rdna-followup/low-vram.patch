@@ -1,0 +1,134 @@
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index 328b2bd9a5af4c240550beeddfbb87193d271c2b..cf5dfca32ecd1089a77799329f4583caff9e1016 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -13153,7 +13153,9 @@ impl State {
+             && emu.batch_safe
+         {
+             let fast_cap = bufs.fast_group_cap(&emu.info);
+-            if fast_cap != 0 {
++            if crate::mesh_emu::low_vram_fast_direct_allowed(
++                crate::mesh_emu::fast_low_vram_requested(), total, cap, fast_cap,
++            ) {
+                 return self.dispatch_mesh_fast(list, p, emu, fast, bufs, total, fast_cap);
+             }
+         }
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 653252dd20529762a5434cd3db48281982606e59..b4fcdc69fc1e099b732bb003a56c8b4a33a0cc2a 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -1474,6 +1474,26 @@ fn fast_override() -> Option<&'static str> {
+     VALUE.get_or_init(|| std::env::var("LARP_MESH_FAST").ok()).as_deref()
+ }
+ 
++// #344: keep the default unchanged. A developer-only low-memory
++// experiment requests only the indexed recomputation pair and keeps the
++// per-slot index allocation small. No validation or coverage guard is relaxed.
++fn low_vram_fast_profile(amd: bool, wave64: bool, dedicated: u64, wine: bool, clear: bool) -> bool {
++    amd && wave64 && !wine && !clear && ((3u64 << 30)..=(5u64 << 30)).contains(&dedicated)
++}
++
++pub(crate) fn fast_low_vram_requested() -> bool {
++    fast_override() == Some("low-vram")
++}
++
++// Avoid multiplying direct dispatches on CPU-bound low-end hardware.
++pub(crate) fn low_vram_fast_direct_allowed(low: bool, total: u32, baseline: u32, fast: u32) -> bool {
++    fast != 0 && (!low || fast >= baseline.min(total))
++}
++
++fn low_vram_fast_pool(compact: bool, indexed_unpack: bool, fast: bool, requested: bool) -> Option<u64> {
++    (fast && requested && !compact && !indexed_unpack).then_some(512 << 10)
++}
++
+ pub(crate) fn fast_enabled() -> bool {
+     static ON: OnceLock<bool> = OnceLock::new();
+     *ON.get_or_init(|| {
+@@ -1482,9 +1502,12 @@ pub(crate) fn fast_enabled() -> bool {
+         let wave64 = larp_shader::emit::host_wave64_only();
+         let dedicated = if amd && wave64 { host().map_or(0, |h| h.adapter_memory()) } else { 0 };
+         let auto = gcn_fast_default(amd, wave64, dedicated);
+-        let enabled = fast_enabled_for(value, crate::host::on_wine(),
+-            std::env::var_os("LARP_MESH_EMU_CLEAR").is_some_and(|v| v == "1"), auto);
+-        tracing::info!(enabled, auto = enabled && value.is_none(), dedicated_mb = dedicated >> 20,
++        let wine = crate::host::on_wine();
++        let clear = std::env::var_os("LARP_MESH_EMU_CLEAR").is_some_and(|v| v == "1");
++        let low = fast_low_vram_requested();
++        let enabled = if low { low_vram_fast_profile(amd, wave64, dedicated, wine, clear) }
++            else { fast_enabled_for(value, wine, clear, auto) };
++        tracing::info!(enabled, auto = enabled && value.is_none(), low_vram = low && enabled, dedicated_mb = dedicated >> 20,
+             "mesh fast: indexed vertex recomputation profile");
+         enabled
+     })
+@@ -1492,11 +1515,12 @@ pub(crate) fn fast_enabled() -> bool {
+ 
+ pub(crate) fn fast_wide_enabled() -> bool {
+     static ON: OnceLock<bool> = OnceLock::new();
+-    *ON.get_or_init(|| std::env::var_os("LARP_MESH_FAST_WIDE").is_none_or(|v| v == "1"))
++    *ON.get_or_init(|| !fast_low_vram_requested()
++        && std::env::var_os("LARP_MESH_FAST_WIDE").is_none_or(|v| v == "1"))
+ }
+ 
+ pub(crate) fn fast_requires_minimal() -> bool {
+-    fast_override().is_none()
++    fast_override().is_none() || fast_low_vram_requested()
+ }
+ 
+ fn mesh_output_size_for(value: Option<&str>) -> Option<u64> {
+@@ -3021,7 +3045,11 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+     let wide_fast = fast && fast_wide_enabled() && wide_mb() == 32
+         && !compact_enabled() && !indexed_unpack_enabled();
+ 
+-    let preferred_compact_size = if !compact_enabled() && !fast && !indexed_unpack_enabled() {
++    let preferred_compact_size = if let Some(bytes) = low_vram_fast_pool(
++        compact_enabled(), indexed_unpack_enabled(), fast, fast_low_vram_requested(),
++    ) {
++        bytes
++    } else if !compact_enabled() && !fast && !indexed_unpack_enabled() {
+         64 << 10
+     } else if wide_fast {
+         wide_fast_index_pool_size(true, 32 << 20, COMPACT_FALLBACK_SIZES[0])
+@@ -4336,6 +4364,43 @@ mod tests {
+         assert!(fast_enabled_for(Some("1"), false, false, false));
+     }
+ 
++    #[test]
++    fn low_vram_fast_profile_is_opt_in_and_bounded() {
++        for memory in [3u64 << 30, 4u64 << 30, 5u64 << 30] {
++            assert!(low_vram_fast_profile(true, true, memory, false, false));
++        }
++        for memory in [0, 2u64 << 30, 6u64 << 30, 8u64 << 30] {
++            assert!(!low_vram_fast_profile(true, true, memory, false, false));
++        }
++        assert!(!low_vram_fast_profile(false, true, 4 << 30, false, false));
++        assert!(!low_vram_fast_profile(true, false, 4 << 30, false, false));
++        assert!(!low_vram_fast_profile(true, true, 4 << 30, true, false));
++        assert!(!low_vram_fast_profile(true, true, 4 << 30, false, true));
++        assert!(!gcn_fast_default(true, true, 4 << 30));
++        let small = low_vram_fast_pool(false, false, true, true).unwrap();
++        assert_eq!(small, 512 << 10);
++        assert_eq!(low_vram_fast_pool(false, false, true, false), None);
++        assert_eq!(low_vram_fast_pool(false, false, false, true), None);
++        assert_eq!(low_vram_fast_pool(true, false, true, true), None);
++        assert_eq!(low_vram_fast_pool(false, true, true, true), None);
++        // 4x32MiB shared arenas with 64 slots: 168MiB including fixed
++        // per-slot maps vs 648MiB for explicit wide-fast (8MiB per slot).
++        assert_eq!(arena_pool_bytes(32 << 20, 4, small, 64), 168 << 20);
++        assert_eq!(arena_pool_bytes(32 << 20, 4, 8 << 20, 64), 648 << 20);
++        assert!(low_vram_fast_direct_allowed(false, 1000, 512, 64));
++        assert!(low_vram_fast_direct_allowed(true, 64, 512, 64));
++        assert!(low_vram_fast_direct_allowed(true, 1000, 512, 512));
++        assert!(!low_vram_fast_direct_allowed(true, 1000, 512, 64));
++        assert!(!low_vram_fast_direct_allowed(true, 1000, 512, 0));
++        // If the narrowed allocation cannot cover the original group
++        // range, retain the ordinary pipeline, never truncate geometry.
++        for primitives in [1, 32, 64, 128, 256] {
++            let cap = fast_index_capacity(small, primitives, 4096);
++            assert!(u64::from(cap) * u64::from(primitives) * 12 <= small);
++            assert_eq!(indirect_fast_cap(cap + 1, cap), None);
++        }
++    }
++
+     #[test]
+     fn mesh_switch_matrix() {
+         for batch in [false, true] {

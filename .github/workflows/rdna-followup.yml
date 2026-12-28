@@ -1,0 +1,96 @@
+name: Isolated RDNA color and low-VRAM mesh experiments
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/rdna-followup/**'
+      - '.github/workflows/rdna-followup.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: composite
+            patch_sha: e4f504d8fd9756573885465fea823a61eb943790e96c90b80a652baa83f87ea9
+            tree: ee99c688a3faf0fa818a26926f1b3b2f38d74dac
+          - mode: low-vram
+            patch_sha: c5c8e40f874e990b1181b752d50af75cd42d100f69c5c4434d38fbbfe084cbdd
+            tree: 23d748d04f7750ec35b2e72dd2b7c4586bacc949
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact patch bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/rdna-followup
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Apply only selected independent patch
+        run: |
+          $patch = (Resolve-Path "research/rdna-followup/${{ matrix.mode }}.patch").Path
+          if ((Get-FileHash $patch -Algorithm SHA256).Hash.ToLowerInvariant() -cne '${{ matrix.patch_sha }}') { throw 'Patch digest mismatch' }
+          git clone --branch continued-ci-source audited-artifact/continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'f26689d31c7463919f2fa70c9954c19f2b13033e') { throw 'Unexpected source tree' }
+          git -C source apply --index $patch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne '${{ matrix.tree }}') { throw 'Patched tree mismatch' }
+      - name: Use pinned FidelityFX source and Windows SDK compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Release DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Build and run exact runtime policy tests
+        working-directory: source
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          $filters = if ('${{ matrix.mode }}' -eq 'composite') {
+            @('shader_replace::tests::be9c_color_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','shader_replace::tests::be9c_color_strips_exemption_preserves_custom_and_unrelated_shaders','shader_replace::tests::be9c_color_disabled_bundled_replacement_does_not_change_warm_identity','pipeline::offline_and_gameplay_share_replacement_and_fallback_rules')
+          } else {
+            @('mesh_emu::tests::low_vram_fast_profile_is_opt_in_and_bounded','mesh_emu::tests::gcn_fast_profile_preserves_low_memory_and_non_gcn_defaults','mesh_emu::tests::mesh_switch_matrix','pipeline::host::fast_mesh_pair_fallback_never_mixes_index_bias_or_cull_sentinel')
+          }
+          foreach ($test in $filters + @('vendor::tests::only_vendor_module_selects_host_policy')) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath audit-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path audit-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path audit-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact test was not executed: $test" }
+          }
+      - name: Compile both actual color shader variants
+        if: matrix.mode == 'composite'
+        working-directory: source
+        run: |
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Release DXC unavailable' }
+          $variants = @('shaders/replace/be9c4e3519c1360a.pixel.hlsl','shaders/nomesh-variants/heap-2097152/be9c4e3519c1360a.pixel.hlsl')
+          $hashes = @()
+          for ($i=0; $i -lt $variants.Count; $i++) {
+            $out = "be9c-$i.dxil"
+            & $compiler.FullName -nologo -T ps_6_6 -E main -HV 2021 -O3 -Qstrip_reflect $variants[$i] -Fo $out
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $compiler.FullName -dumpbin $out | Set-Content "be9c-$i.txt"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $hashes += (Get-FileHash $out -Algorithm SHA256).Hash
+            Write-Host "Compiled $out sha256=$($hashes[-1])"
+          }
+          if ($hashes[0] -eq $hashes[1]) { throw 'Heap variants unexpectedly identical' }
+          python ../research/rdna-followup/inspect_dxil.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
