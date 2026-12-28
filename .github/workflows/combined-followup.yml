@@ -173,7 +173,7 @@ jobs:
           $env:GIT_COMMITTER_DATE = '2026-12-28T09:30:00Z'
           git -C source commit --no-gpg-sign -m "Combined optional follow-up developer test"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'b24365196b4d4b2b3121fea003a3fe5c97913a1d') { throw 'Combined source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '4212726aaea4ec7542d58ad39ba7897d9e739aa2') { throw 'Combined source tree mismatch' }
           if (git -C source status --porcelain=v1 --untracked-files=all) { throw 'Unclean combined source; do not bypass packaging guard' }
           git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content combined-source.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
