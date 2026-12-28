@@ -1,0 +1,24 @@
+name: Ordered FinalGather capture checks
+on:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/ordered-gather/**'
+      - 'research/continued-112/probe-lineage.py'
+      - 'research/continued-112/reflection-audit.py'
+      - '.github/workflows/ordered-gather.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/continued-112
+            research/ordered-gather
+      - run: python3 research/continued-112/probe-lineage.py --self-test
+      - run: python3 research/ordered-gather/test_ordered.py -v
