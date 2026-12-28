@@ -1,0 +1,182 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 653252dd20529762a5434cd3db48281982606e59..08843bc96418259ae65c89310ed8cc7aab6c1e05 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -3002,6 +3002,51 @@ fn balanced_arena_tier_preserves_small_and_pressure_sensitive_cards() {
+     assert!(!yes(true, true, false, 11*gib, Some((10*gib, 7*gib)), true));
+ }
+ 
++// #345: safely test the reported 128 MiB arena size without changing the
++// global defaults. Four arenas cost 512 MiB; even the widest 64-slot index
++// pool is bounded by the existing allocation policy. Require fresh DXGI
++// headroom and retain at least 1.25 GiB above the whole preferred pool.
++fn large_pascal_arena_tier(value: Option<&str>, exact_native_adapter: bool, arch_known: bool,
++    uma: bool, dedicated: u64, local: Option<(u64, u64)>, explicit_size: bool,
++    preferred_compact_size: u64) -> bool {
++    if value != Some("128") || !exact_native_adapter || !arch_known || uma || explicit_size
++        || !((10u64 << 30)..(12u64 << 30)).contains(&dedicated) { return false; }
++    let pool = arena_pool_bytes(128 << 20, 4, preferred_compact_size, RING);
++    local.is_some_and(|(budget, used)| budget >= 9 << 30
++        && arena_pool_allowed(128 << 20, 4, preferred_compact_size, RING, budget.min(dedicated))
++        && budget.saturating_sub(used) >= (2560u64 << 20).max(pool.saturating_add(1280 << 20)))
++}
++
++#[test]
++fn pascal_large_arena_requires_safe_headroom_and_explicit_preference() {
++    let gib = 1u64 << 30;
++    let mib = 1u64 << 20;
++    let check = |value, live, known, uma, dedicated, local, explicit, compact|
++        large_pascal_arena_tier(value, live, known, uma, dedicated, local, explicit, compact);
++    assert!(check(Some("128"), true, true, false, 11*gib, Some((10*gib, 7392*mib)), false, 8*mib));
++    assert!(!check(Some("128"), true, true, false, 11*gib, Some((10*gib, 7681*mib)), false, 8*mib));
++    assert!(!check(Some("128"), true, true, false, 11*gib, Some((10*gib, 11*gib)), false, 2*mib));
++    assert!(!check(Some("128"), true, true, false, 11*gib, Some((8*gib, 0)), false, 2*mib));
++    assert!(!check(Some("128"), true, true, false, 11*gib, None, false, 2*mib));
++    for value in [None, Some(""), Some("1"), Some("0"), Some("128 ")] {
++        assert!(!check(value, true, true, false, 11*gib, Some((10*gib, 7*gib)), false, 2*mib));
++    }
++    for (live, known, uma, dedicated, explicit) in [
++        (false,true,false,11*gib,false),(true,false,false,11*gib,false),
++        (true,true,true,11*gib,false),(true,true,false,8*gib,false),
++        (true,true,false,12*gib,false),(true,true,false,11*gib,true),
++    ] {
++        assert!(!check(Some("128"),live,known,uma,dedicated,Some((10*gib,7*gib)),explicit,2*mib));
++    }
++    let candidates = [128*mib,96*mib,64*mib,32*mib];
++    let counts = [4,2];
++    assert_eq!(arena_pool_candidates(&candidates,&counts,2*mib,64,10*gib).next(),Some((64,128*mib,4)));
++    // Allocation failure can still walk the original fallback sequence.
++    let fallback = arena_pool_candidates(&candidates,&counts,2*mib,64,10*gib)
++        .find(|&(_,size,_)| size <= 64*mib);
++    assert_eq!(fallback,Some((64,64*mib,4)));
++}
++
+ fn create_buffers(h: &Host) -> Option<Buffers> {
+     let custom_bytes = mesh_output_size_for(std::env::var("LARP_MESH_EMU_MB").ok().as_deref());
+ 
+@@ -3044,10 +3089,15 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+         .and_then(|v| v.parse::<u64>().ok())
+         .filter(|&v| (8..=256).contains(&v))
+         .map(|v| v << 20);
+-    let balanced = balanced_arena_tier(std::env::var_os("LARP_MESH_ARENA_BALANCED").is_some_and(|v| v == "1"),
++    let balanced_mode = std::env::var("LARP_MESH_ARENA_BALANCED").ok();
++    let balanced = balanced_arena_tier(balanced_mode.as_deref() == Some("1"),
+         arch_known, uma, dedicated, local, custom_arena.is_some());
++    let large_pascal = large_pascal_arena_tier(balanced_mode.as_deref(),
++        crate::vendor::gtx1080ti_large_arena(), arch_known, uma, dedicated, local,
++        custom_arena.is_some(), preferred_compact_size);
+     let mut arena_candidates = Vec::new();
+-    for size in custom_arena.into_iter().chain(balanced.then_some(96 << 20))
++    for size in custom_arena.into_iter().chain(large_pascal.then_some(128 << 20))
++        .chain((balanced || large_pascal).then_some(96 << 20))
+         .chain(default_arena_sizes.iter().copied()) {
+         if !arena_candidates.contains(&size) {
+             arena_candidates.push(size);
+@@ -3216,6 +3266,10 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+         ring = slots.len(),
+         pool_mb,
+         balanced_arena_requested = balanced,
++        pascal_large_arena_requested = balanced_mode.as_deref() == Some("128"),
++        pascal_large_arena_admitted = large_pascal,
++        arena_budget_mb = budget >> 20,
++        arena_start_headroom_mb = ?local.map(|(total,used)| total.saturating_sub(used) >> 20),
+         adaptive_wide = adaptive_wide_enabled(),
+         max_group_cap = MAX_GROUP_CAP,
+         batch = batch_enabled(),
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 96cbcb7891526d219e0245a35084fffca4c00bb1..632419d04bf8b6390e628aabeb88146f7803c8be 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -522,6 +522,27 @@ pub(crate) fn skip_shadow_mesh_default() -> bool {
+     host.vendor == Vendor::Intel && host.translator.wine
+ }
+ 
++// #345: native Windows GTX 1080 Ti, as identified by NVIDIA's PCI ID list.
++// This is an admission guard for an explicit test mode, not a new default.
++fn gtx1080ti_large_arena_for(vendor: Vendor, device: u32, wine: bool) -> bool {
++    vendor == Vendor::Nvidia && device == 0x1b06 && !wine
++}
++
++pub(crate) fn gtx1080ti_large_arena() -> bool {
++    HOST.get().is_some_and(|host| gtx1080ti_large_arena_for(host.vendor, host.device_id, host.translator.wine))
++}
++
++#[test]
++fn gtx1080ti_large_arena_requires_exact_native_adapter() {
++    assert!(gtx1080ti_large_arena_for(Vendor::Nvidia, 0x1b06, false));
++    assert!(!gtx1080ti_large_arena_for(Vendor::Nvidia, 0x1b06, true));
++    for id in [0, 0x1b00, 0x1b02, 0x1b80, 0x1b81, 0x1b82, 0x1db1, 0x2484] {
++        assert!(!gtx1080ti_large_arena_for(Vendor::Nvidia, id, false));
++    }
++    assert!(!gtx1080ti_large_arena_for(Vendor::Amd, 0x1b06, false));
++    assert!(!gtx1080ti_large_arena_for(Vendor::Other(0), 0x1b06, false));
++}
++
+ pub(crate) fn selected() -> bool {
+     HOST.get().is_some()
+ }
+diff --git a/crates/larp-shader/src/emit/shader.rs b/crates/larp-shader/src/emit/shader.rs
+index 0902bbd5218ea409f0dd4a1c2ddb22cd3be67db5..8cd4811081ce5642889e041e706b1439e421308e 100644
+--- a/crates/larp-shader/src/emit/shader.rs
++++ b/crates/larp-shader/src/emit/shader.rs
+@@ -2627,9 +2627,31 @@ pub(crate) fn recording<T>(f: impl FnOnce() -> T) -> (T, Vec<String>) {
+     (out, all)
+ }
+ 
++// Keep the entire previous wave refusal surface. Report the precise DXIL
++// intrinsic family so future source-backed work can distinguish lane-layout
++// queries, uniform broadcasts, and genuine cross-lane reductions.
+ fn vertex_refusal(name: &str) -> Option<&'static str> {
+-    const PREFIXES: [(&str, &str); 12] = [
+-        ("wave", "mesh vertex mode: a wave operation"),
++    if name.starts_with("wave") {
++        let family = name.split('.').next().unwrap_or(name);
++        return Some(match family {
++            "waveReadLaneFirst" => "mesh vertex mode: a wave operation (waveReadLaneFirst)",
++            "waveReadLaneAt" => "mesh vertex mode: a wave operation (waveReadLaneAt)",
++            "waveGetLaneIndex" => "mesh vertex mode: a wave operation (waveGetLaneIndex)",
++            "waveGetLaneCount" => "mesh vertex mode: a wave operation (waveGetLaneCount)",
++            "waveIsFirstLane" => "mesh vertex mode: a wave operation (waveIsFirstLane)",
++            "waveActiveOp" => "mesh vertex mode: a wave operation (waveActiveOp)",
++            "waveActiveBit" => "mesh vertex mode: a wave operation (waveActiveBit)",
++            "waveActiveBallot" => "mesh vertex mode: a wave operation (waveActiveBallot)",
++            "waveActiveAllEqual" => "mesh vertex mode: a wave operation (waveActiveAllEqual)",
++            "wavePrefixOp" => "mesh vertex mode: a wave operation (wavePrefixOp)",
++            "waveAllBitCount" => "mesh vertex mode: a wave operation (waveAllBitCount)",
++            "waveAllOp" => "mesh vertex mode: a wave operation (waveAllOp)",
++            "waveAllTrue" => "mesh vertex mode: a wave operation (waveAllTrue)",
++            "waveAnyTrue" => "mesh vertex mode: a wave operation (waveAnyTrue)",
++            _ => "mesh vertex mode: a wave operation (other)",
++        });
++    }
++    const PREFIXES: [(&str, &str); 11] = [
+         ("quad", "mesh vertex mode: a quad operation"),
+         ("barrier", "mesh vertex mode: a group barrier"),
+         ("atomic", "mesh vertex mode: an atomic"),
+@@ -2644,3 +2666,26 @@ fn vertex_refusal(name: &str) -> Option<&'static str> {
+     ];
+     PREFIXES.iter().find(|(p, _)| name.starts_with(p)).map(|&(_, why)| why)
+ }
++
++#[test]
++fn vertex_wave_refusal_names_intrinsic_without_relaxing_guard() {
++    for family in ["waveReadLaneFirst","waveReadLaneAt","waveGetLaneIndex","waveGetLaneCount",
++        "waveIsFirstLane","waveActiveOp","waveActiveBit","waveActiveBallot","waveActiveAllEqual",
++        "wavePrefixOp","waveAllBitCount","waveAllOp","waveAllTrue","waveAnyTrue"] {
++        for suffix in ["", ".i32", ".f32", ".f64"] {
++            let name = format!("{family}{suffix}");
++            assert_eq!(vertex_refusal(&name), Some(format!("mesh vertex mode: a wave operation ({family})").as_str()));
++        }
++    }
++    for name in ["wave", "waveFutureIntrinsic.i32"] {
++        assert_eq!(vertex_refusal(name),Some("mesh vertex mode: a wave operation (other)"));
++    }
++    for name in ["quadReadLaneAt.i32", "barrier", "atomicBinOp.i32", "rawBufferStore.i32",
++        "bufferStore.i32","textureStore.f32","threadId.i32","groupId.i32","flattenedThreadIdInGroup.i32",
++        "emitIndices","setMeshOutputCounts"] {
++        assert!(vertex_refusal(name).is_some());
++    }
++    for name in ["rawBufferLoad.i32", "createHandle", "sample.f32"] {
++        assert_eq!(vertex_refusal(name),None);
++    }
++}

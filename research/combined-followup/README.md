@@ -16,8 +16,12 @@ Reconstruct `f26689d31c7463919f2fa70c9954c19f2b13033e` from the verified source 
 
 | `research/probe-limit-18/preserve-probe.patch` | `7fa8f05121b1b99e719bc9ee8cfdec55099c824f1e4a6cea9cfbd46aa32e79cd` | `eed105e3d446052e90bd4158f6fd798b134b7ef9` |
 
+| `research/pascal-345-followup/guarded-arena-wave.patch` | `b14ee054472429d9eabfcd8bc98c69345037e56858926f38d56d35c9c836c66d` | `f78aab734cdb57947ab4f6f2c4aae023efeeb32a` |
+
 The workflow reruns the runtime policy, cache identity, DXIL validation, WARP mesh/alias tests, signed optional runtime installer and launcher attempt history tests on the combined tree. It builds only an unpublished developer source-key Windows package from a clean local commit, with the normal build/pack coherence guard and pinned third-party Virage artifact. No release API is used; no main/default or stable tag is changed. The optional signed DXIL dependency remains process-local and is not bundled. Experimental color recovery, low-memory recompute and larger upload-span options remain off by default. There is no title imagery, FPS or hardware evidence, and the #339 workaround remains opt-in, not a proven color fix.
 
 The previously pinned physical test takes precedence. Do not queue this new build or activate any optional feature just because the combined package compiles. Once the actual bedroom and FPS acceptance are established and community source patches audited, integrate verified choices into the final replay and repeat the exact default build validation.
 
 The #18 follow-up integrates tenaviel's no-RT probe-cap experiment, explicitly opt-in and separate from the bedroom FinalGather specular experiment. The ordinary cap remains the default. See [probe-limit audit](../probe-limit-18/README.md).
+
+The second #345 report motivated a guarded **opt-in** GTX 1080 Ti arena tier at 128 MiB and precise wave refusal diagnostics. See [follow-up](../pascal-345-followup/README.md); original defaults and wave safety gates are retained.
