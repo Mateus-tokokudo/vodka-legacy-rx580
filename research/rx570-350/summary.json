@@ -1,0 +1,269 @@
+{
+  "source_sha256": "d01f921e314c07014e68ac25a255358e46b0d80af9909fa570ac6d5e573cc1f1",
+  "build_markers": 4,
+  "last_session": {
+    "dense_windows_all": {
+      "fps": {
+        "n": 62,
+        "min": 3.8,
+        "median": 5.1,
+        "max": 8.7
+      },
+      "frame_ms": {
+        "n": 62,
+        "min": 115.6,
+        "median": 194.3,
+        "max": 266.4
+      },
+      "prep_ms": {
+        "n": 62,
+        "min": 9.7,
+        "median": 19.4,
+        "max": 45.7
+      },
+      "gpu_ms": {
+        "n": 62,
+        "min": 93.6,
+        "median": 163.55,
+        "max": 222.1
+      },
+      "copyback_ms": {
+        "n": 62,
+        "min": 9.9,
+        "median": 41.75,
+        "max": 83.7
+      },
+      "draws": {
+        "n": 62,
+        "min": 1402.0,
+        "median": 3552.5,
+        "max": 4964.0
+      },
+      "drops": {
+        "n": 62,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 9.0
+      },
+      "pending": {
+        "n": 62,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 26.0
+      }
+    },
+    "dense_no_pending_or_drop": {
+      "fps": {
+        "n": 43,
+        "min": 3.9,
+        "median": 5.0,
+        "max": 8.7
+      },
+      "frame_ms": {
+        "n": 43,
+        "min": 115.6,
+        "median": 200.8,
+        "max": 259.5
+      },
+      "prep_ms": {
+        "n": 43,
+        "min": 9.7,
+        "median": 19.5,
+        "max": 45.7
+      },
+      "gpu_ms": {
+        "n": 43,
+        "min": 93.6,
+        "median": 166.3,
+        "max": 222.1
+      },
+      "copyback_ms": {
+        "n": 43,
+        "min": 15.5,
+        "median": 44.8,
+        "max": 77.0
+      },
+      "draws": {
+        "n": 43,
+        "min": 1402.0,
+        "median": 3677.0,
+        "max": 4808.0
+      },
+      "drops": {
+        "n": 43,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      },
+      "pending": {
+        "n": 43,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      }
+    },
+    "mesh_windows": {
+      "direct": {
+        "n": 75,
+        "min": 0.0,
+        "median": 2051.0,
+        "max": 4238.0
+      },
+      "indirect": {
+        "n": 75,
+        "min": 0.0,
+        "median": 11515.0,
+        "max": 19328.0
+      },
+      "flushes": {
+        "n": 75,
+        "min": 0.0,
+        "median": 668.0,
+        "max": 1117.0
+      },
+      "arena_ovf": {
+        "n": 75,
+        "min": 0.0,
+        "median": 284.0,
+        "max": 578.0
+      },
+      "avg_batch": {
+        "n": 75,
+        "min": 1.0,
+        "median": 18.7,
+        "max": 22.3
+      },
+      "fast_direct": {
+        "n": 75,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      },
+      "fast_indirect": {
+        "n": 75,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      },
+      "indexed_unpack": {
+        "n": 75,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      },
+      "global_barriers": {
+        "n": 75,
+        "min": 0.0,
+        "median": 866.0,
+        "max": 1414.0
+      }
+    },
+    "memory_windows": {
+      "card_mb": {
+        "n": 23,
+        "min": 788.0,
+        "median": 2399.0,
+        "max": 4847.0
+      },
+      "budget_mb": {
+        "n": 23,
+        "min": 3413.0,
+        "median": 3433.0,
+        "max": 3433.0
+      },
+      "target_mb": {
+        "n": 23,
+        "min": 3253.0,
+        "median": 3273.0,
+        "max": 3273.0
+      },
+      "pc_ram_free_mb": {
+        "n": 23,
+        "min": 2585.0,
+        "median": 8010.0,
+        "max": 9573.0
+      },
+      "budget_samples": {
+        "n": 23,
+        "min": 900.0,
+        "median": 900.0,
+        "max": 900.0
+      },
+      "over_target_samples": {
+        "n": 23,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 900.0
+      },
+      "at_budget_samples": {
+        "n": 23,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 900.0
+      },
+      "min_headroom_mb": {
+        "n": 23,
+        "min": -1480.0,
+        "median": 1034.0,
+        "max": 2644.0
+      },
+      "paged": {
+        "n": 23,
+        "min": 10.0,
+        "median": 85.0,
+        "max": 103.0
+      },
+      "paging_refused": {
+        "n": 23,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      },
+      "compiling": {
+        "n": 23,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 0.0
+      },
+      "no_room": {
+        "n": 23,
+        "min": 0.0,
+        "median": 0.0,
+        "max": 153.0
+      }
+    },
+    "memory_last": {
+      "card_mb": 4847.0,
+      "budget_mb": 3433.0,
+      "target_mb": 3273.0,
+      "pc_ram_free_mb": 2585.0,
+      "budget_samples": 900.0,
+      "over_target_samples": 900.0,
+      "at_budget_samples": 900.0,
+      "min_headroom_mb": -1480.0,
+      "paged": 103.0,
+      "paging_refused": 0.0,
+      "compiling": 0.0,
+      "no_room": 153.0
+    },
+    "mixed_prep_windows": {
+      "dispatches_per_frame": {
+        "n": 74,
+        "min": 9.95,
+        "median": 2466.5,
+        "max": 4125.75
+      },
+      "saved_dispatches_per_frame": {
+        "n": 74,
+        "min": 29.975,
+        "median": 8728.5,
+        "max": 14718.75
+      }
+    },
+    "translation_refusals": [
+      "6871d6e4b3ac9a10",
+      "926c46bab3b86bd6"
+    ],
+    "freeze_count": 1
+  }
+}
