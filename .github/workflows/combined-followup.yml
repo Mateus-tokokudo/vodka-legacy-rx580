@@ -60,7 +60,8 @@ jobs:
             @{ Path='research/probe-limit-18/preserve-probe.patch'; Sha='7fa8f05121b1b99e719bc9ee8cfdec55099c824f1e4a6cea9cfbd46aa32e79cd'; Tree='eed105e3d446052e90bd4158f6fd798b134b7ef9' },
             @{ Path='research/pascal-345-followup/guarded-arena-wave.patch'; Sha='b14ee054472429d9eabfcd8bc98c69345037e56858926f38d56d35c9c836c66d'; Tree='f78aab734cdb57947ab4f6f2c4aae023efeeb32a' },
             @{ Path='research/pascal-ring-345/wide-ring.patch'; Sha='415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056'; Tree='b24365196b4d4b2b3121fea003a3fe5c97913a1d' },
-            @{ Path='research/pascal-source-345/strict-mesh-output.patch'; Sha='f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d'; Tree='4212726aaea4ec7542d58ad39ba7897d9e739aa2' }
+            @{ Path='research/pascal-source-345/strict-mesh-output.patch'; Sha='f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d'; Tree='4212726aaea4ec7542d58ad39ba7897d9e739aa2' },
+            @{ Path='research/pascal-source-345/segmented-cache-key.patch'; Sha='a00d0b203339fddfc61f432a4838b19842869fcbd2042fef7afb497619869868'; Tree='bd92c294c5cd082a9435f7ef9127a6c89c74a486' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -117,6 +118,7 @@ jobs:
           $filters += @('ambient::tests::community_probe_limit_is_exact_opt_in_nonrt_estimate_only','ambient::tests::the_passes_compile')
           $filters += @('mesh_emu::pascal_large_arena_requires_safe_headroom_and_explicit_preference','vendor::gtx1080ti_large_arena_requires_exact_native_adapter','mesh_emu::balanced_arena_tier_preserves_small_and_pressure_sensitive_cards','mesh_emu::mesh_arena_budget_retries_actual_smaller_ring')
           $filters += @('mesh_emu::wide_mesh_ring_requires_exact_adapter_headroom_and_explicit_batch_limit','mesh_emu::wide_mesh_slot_masks_distinguish_both_halves','mesh_emu::batch_local_slots_never_alias_or_exceed_allocated_ring','mesh_emu::mesh_batch_masks_match_previous_selection','mesh_emu::mesh_batch_before_tracks_high_slots_and_fresh_resources','mesh_emu::hwm_only_for_actual_fast_indirect_preparations','mesh_emu::arena_probe::arena_probe_does_not_treat_slot_64_as_slot_0','mesh_emu::grouped_prep::grouped_prep_high_slot_range_does_not_alias_low_slots','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes')
+          $filters += @('shader_cache::tests::segmented_keys_match_the_original_byte_stream','shader_cache::tests::output_and_source_key_spaces_are_disjoint','shader_cache::tests::output_key_moves_iff_digest_moves')
           foreach ($test in $filters) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath runtime-test.log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -173,7 +175,7 @@ jobs:
           $env:GIT_COMMITTER_DATE = '2026-12-28T09:30:00Z'
           git -C source commit --no-gpg-sign -m "Combined optional follow-up developer test"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '4212726aaea4ec7542d58ad39ba7897d9e739aa2') { throw 'Combined source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'bd92c294c5cd082a9435f7ef9127a6c89c74a486') { throw 'Combined source tree mismatch' }
           if (git -C source status --porcelain=v1 --untracked-files=all) { throw 'Unclean combined source; do not bypass packaging guard' }
           git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content combined-source.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

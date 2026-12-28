@@ -1,0 +1,103 @@
+diff --git a/crates/larp-gpu/src/shader_cache.rs b/crates/larp-gpu/src/shader_cache.rs
+index b2c3a80..a042f6a 100644
+--- a/crates/larp-gpu/src/shader_cache.rs
++++ b/crates/larp-gpu/src/shader_cache.rs
+@@ -614,7 +614,7 @@ fn output_key(
+     rules: &[u8; 32],
+     container: &[u8],
+ ) -> CacheKey {
+-    let input = [
++    CacheKey::for_version_parts(id, 3, &[
+         b"vodka out\0".as_slice(),
+         &FORMAT.to_le_bytes(),
+         signature,
+@@ -622,9 +622,7 @@ fn output_key(
+         &[u8::from(wave32), u8::from(diagnostics)],
+         rules,
+         container,
+-    ]
+-    .concat();
+-    CacheKey::for_version(id, 3, &input)
++    ])
+ }
+ 
+ fn translation_key(state: &BuildState, container: &[u8], variant: Variant, strips: Strips) -> Lookup {
+@@ -945,16 +943,14 @@ fn cache_key(
+     container: &[u8],
+ ) -> CacheKey {
+     let _zone = larp_tracy::zone!("cache: look up");
+-    let input = [
++    // Version 2 distinguishes translations made for 32-lane hosts.
++    CacheKey::for_version_parts(id, 2, &[
+         &build[..],
+         &[u8::from(wave32)],
+         &[u8::from(diagnostics)],
+         &rules[..],
+         container,
+-    ]
+-    .concat();
+-    // Version 2 distinguishes translations made for 32-lane hosts.
+-    CacheKey::for_version(id, 2, &input)
++    ])
+ }
+ 
+ struct Opened {
+@@ -2359,6 +2355,33 @@ mod tests {
+         )
+     }
+ 
++    #[test]
++    fn segmented_keys_match_the_original_byte_stream() {
++        // Independent oracle: the old monolithic input including converter prefix.
++        let id = "shader.dxil";
++        let build = [0x15u8; 32];
++        let signature = [0x27u8; 16];
++        let rules = [0x39u8; 32];
++        let digest = 0x0123_4567_89ab_cdefu64;
++        for len in [0usize, 1, 63, 64, 955, 956, 957, 1023, 1024, 1025, 65537] {
++            let container: Vec<u8> = (0..len).map(|i| i as u8).collect();
++            for (wave, diag) in [(false, false), (true, false), (false, true), (true, true)] {
++                let flags = [u8::from(wave), u8::from(diag)];
++                let original = |version: u32, prefix: &[u8]| {
++                    let bytes = [id.as_bytes(), &[0], &version.to_le_bytes(), prefix,
++                        &flags, &rules, container.as_slice()].concat();
++                    blake3::hash(&bytes)
++                };
++                let source = cache_key(id, &build, wave, diag, &rules, &container);
++                assert_eq!(source.as_bytes(), original(2, &build).as_bytes());
++                let prefix = [b"vodka out\0".as_slice(), &FORMAT.to_le_bytes(),
++                    &signature, &digest.to_be_bytes()].concat();
++                let output = output_key(id, &signature, digest, wave, diag, &rules, &container);
++                assert_eq!(output.as_bytes(), original(3, &prefix).as_bytes());
++            }
++        }
++    }
++
+     #[test]
+     fn output_and_source_key_spaces_are_disjoint() {
+         assert_ne!(Fixture::key(), out([3; 16], 10, Variant::Base));
+diff --git a/crates/larp-pipeline/src/cache.rs b/crates/larp-pipeline/src/cache.rs
+index 1410e51..b46d9e0 100644
+--- a/crates/larp-pipeline/src/cache.rs
++++ b/crates/larp-pipeline/src/cache.rs
+@@ -16,11 +16,19 @@ impl CacheKey {
+ 
+     /// The same key for callers that consume their conversion in memory.
+     pub fn for_version(id: &str, version: u32, input: &[u8]) -> Self {
++        Self::for_version_parts(id, version, &[input])
++    }
++
++    /// Hash one logical input in slices, without copying the shader container.
++    /// Boundaries are not encoded. Callers must preserve the existing byte layout.
++    pub fn for_version_parts(id: &str, version: u32, parts: &[&[u8]]) -> Self {
+         let mut h = blake3::Hasher::new();
+         h.update(id.as_bytes());
+         h.update(&[0]);
+         h.update(&version.to_le_bytes());
+-        h.update(input);
++        for part in parts {
++            h.update(part);
++        }
+         CacheKey(h.finalize())
+     }
+ 

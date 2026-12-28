@@ -26,3 +26,11 @@ Adapt the contributor's isolated patch: carry semantic strictness during slot so
 Tests: contributor's two-lane fixture (strict position fmul/add remains unfused; non-position shading contracts), plus four-lane and written-mask fixture. CI requires each exact test result, previous actual WARP tests, launcher rebuild, and sealed package. Local replay and diff checks passed; compiler is unavailable on this cloud host, so Windows CI is authoritative. New patch SHA256 `f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d`, result tree `4212726aaea4ec7542d58ad39ba7897d9e739aa2`.
 
 The author's reported 27.86→18.42 ms mesh time, 76.71→63.63 ms graphics queue, indexed backend +19.1% native FPS, and 19.15 FPS measured median are historical contributor summaries, not verified results of this source-only export or our port. No external test invitation, release, or replacement of the current V100 internal candidate.
+
+## Supplement 00: bounded cache-key port
+
+[blazn56ace's engineering handoff](https://github.com/cgz12345/vodka-legacy/issues/345#issuecomment-8155009809) (archive SHA256 57b313490cc0789a083f1e8cfe473c0106adcc2aad5378850758b2acd94bc999) identifies the imported local root as 5b8b91e3998734acde885c89648f3939f6c7e6f2, tree 28b59a98609394d8e9d263c0adea6b3fae94688c. The optimized local 1807028 has tree 8abca1a98dcbda0530ab3a181bddcaa4512c6f71. These are contributor identifiers, not verified public baselines. The recovered LF patch 00 hashes to 179ba1f3fd57a27f43b1ad32c52275bd34183eaf422f4a277fcb111b3338db1d. The handoff references a separate 15-capture archive, which was not in the 44 supplied files. No third-party scripts were run.
+
+Adapt only the segmented hash input from the 17-file patch. The two shader key constructors now stream the original versioned byte sequence without allocating and copying a container-sized concatenation. No changes to cache trust, writer queues, ambient policy, GPU ownership or non-AMD barrier/root defaults. The new test compares source and output keys with independently concatenated inputs across both flags and 11 lengths. This is an allocation reduction, not a measured FPS improvement.
+
+The export applies on 4212726aaea4ec7542d58ad39ba7897d9e739aa2. Its SHA256 is a00d0b203339fddfc61f432a4838b19842869fcbd2042fef7afb497619869868 and its tree is bd92c294c5cd082a9435f7ef9127a6c89c74a486.

@@ -21,6 +21,7 @@ Reconstruct `f26689d31c7463919f2fa70c9954c19f2b13033e` from the verified source 
 | `research/pascal-ring-345/wide-ring.patch` | `415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056` | `b24365196b4d4b2b3121fea003a3fe5c97913a1d` |
 
 | `research/pascal-source-345/strict-mesh-output.patch` | `f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d` | `4212726aaea4ec7542d58ad39ba7897d9e739aa2` |
+| `research/pascal-source-345/segmented-cache-key.patch` | `a00d0b203339fddfc61f432a4838b19842869fcbd2042fef7afb497619869868` | `bd92c294c5cd082a9435f7ef9127a6c89c74a486` |
 
 The workflow reruns the runtime policy, cache identity, DXIL validation, WARP mesh/alias tests, signed optional runtime installer and launcher attempt history tests on the combined tree. It builds only an unpublished developer source-key Windows package from a clean local commit, with the normal build/pack coherence guard and pinned third-party Virage artifact. No release API is used; no main/default or stable tag is changed. The optional signed DXIL dependency remains process-local and is not bundled. Experimental color recovery, low-memory recompute and larger upload-span options remain off by default. There is no title imagery, FPS or hardware evidence, and the #339 workaround remains opt-in, not a proven color fix.
 
