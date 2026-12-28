@@ -147,7 +147,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ((git -C source rev-parse 'HEAD^{tree}') -cne '601770dc59ce16265d0b1fe9fd196dad777431a6') { throw 'Combined source tree mismatch' }
           if (git -C source status --porcelain=v1 --untracked-files=all) { throw 'Unclean combined source; do not bypass packaging guard' }
-          git -C source rev-parse HEAD HEAD^{tree} | Set-Content combined-source.txt
+          git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content combined-source.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build a developer source-key package only (no installer or release)
         working-directory: source
