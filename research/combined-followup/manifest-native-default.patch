@@ -1,5 +1,5 @@
 diff --git a/apps/larp/src/shader_manifest.rs b/apps/larp/src/shader_manifest.rs
-index fcca851..b5756a9 100644
+index fcca851438fa787194f08e55880e2d6a1b767aa6..b5756a91f0935e4c0ac1c1da053830f25a29c8af 100644
 --- a/apps/larp/src/shader_manifest.rs
 +++ b/apps/larp/src/shader_manifest.rs
 @@ -72,6 +72,8 @@ pub(crate) fn check_profile(
@@ -22,7 +22,7 @@ index fcca851..b5756a9 100644
          sidecar(&out, ".settings"),
          format!("{}\n{}", key::SOURCES_DIGEST, settings.text()),
 diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
-index a0d32d7..aec1623 100644
+index a0d32d790b6421d23a0670a4b6910ee55a4074ef..9e3314a6c806867abc19eaecf26005c718fbed1d 100644
 --- a/crates/larp-gpu/src/vendor.rs
 +++ b/crates/larp-gpu/src/vendor.rs
 @@ -1484,6 +1484,19 @@ mod tests {
@@ -45,8 +45,17 @@ index a0d32d7..aec1623 100644
              assert_eq!(simulated.facts.rdna3, matches!(profile, TranslationProfile::Amd | TranslationProfile::AmdWine));
              use TranslationProfile::*;
              assert_eq!(simulated.facts.join_edges, matches!(profile, Amd | AmdRdna2 | AmdRdna4));
+@@ -2099,7 +2112,7 @@ mod tests {
+                 "shader/emit/mod.rs",
+                 "NoLiveQuads::ByHost => host_amd.then(|| AMD_NO_LIVE_QUADS.iter().map(|h| format!(\"{h:016x}\")).collect::<Vec<_>>().join(\",\")),",
+             ),
+-            ("shader/emit/mod.rs", "lower::host_is_amd() && !on_wine()"),
++            ("shader/emit/mod.rs", "lower::host_is_amd() && !key::translator_facts().wine"),
+             (
+                 "shader/emit/mod.rs",
+                 "kills_go_on_key_of(no_live_quads() != &NoLiveQuads::None, kills_go_on(), lower::host_is_amd(), kills_go_on_default())",
 diff --git a/crates/larp-shader/src/emit/key.rs b/crates/larp-shader/src/emit/key.rs
-index da534e8..a47550d 100644
+index da534e8a6c9cdd7e3d10664872add949e8442f7e..a47550dee570e403c047560683dfac78fab0cdfb 100644
 --- a/crates/larp-shader/src/emit/key.rs
 +++ b/crates/larp-shader/src/emit/key.rs
 @@ -191,7 +191,11 @@ fn bytes(out: &mut Vec<u8>, v: &[u8]) {
@@ -63,7 +72,7 @@ index da534e8..a47550d 100644
              || !self.later.is_empty()
              || self.profile_file.is_some()
 diff --git a/crates/larp-shader/src/emit/mod.rs b/crates/larp-shader/src/emit/mod.rs
-index b9d4b6b..f21def4 100644
+index b9d4b6b201dd332cf8c0204f18e7b300e92d7d5a..f21def47652097e28dca556c3ba5e199aba65b83 100644
 --- a/crates/larp-shader/src/emit/mod.rs
 +++ b/crates/larp-shader/src/emit/mod.rs
 @@ -1190,7 +1190,7 @@ pub fn no_live_quads_key() -> Option<String> {

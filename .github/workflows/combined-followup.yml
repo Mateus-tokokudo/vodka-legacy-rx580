@@ -62,7 +62,7 @@ jobs:
             @{ Path='research/pascal-ring-345/wide-ring.patch'; Sha='415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056'; Tree='b24365196b4d4b2b3121fea003a3fe5c97913a1d' },
             @{ Path='research/pascal-source-345/strict-mesh-output.patch'; Sha='f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d'; Tree='4212726aaea4ec7542d58ad39ba7897d9e739aa2' },
             @{ Path='research/pascal-source-345/segmented-cache-key.patch'; Sha='a00d0b203339fddfc61f432a4838b19842869fcbd2042fef7afb497619869868'; Tree='bd92c294c5cd082a9435f7ef9127a6c89c74a486' },
-            @{ Path='research/combined-followup/manifest-native-default.patch'; Sha='ff8a8d9e5e46de97dd6986155e11152832ebe4bfe980950cf80d0be3724a8dc3'; Tree='42c662fd1be1906af30dde9b1fce36be1d3bffe0' }
+            @{ Path='research/combined-followup/manifest-native-default.patch'; Sha='0fc60b291d585562e6b0ca9a13e8c4d58fe2c3c445594cb8797cd4ba5b822bc8'; Tree='b4f5ace8be60c79b07c3b3a745bbed0e5d65b2e3' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -177,7 +177,7 @@ jobs:
           $env:GIT_COMMITTER_DATE = '2026-12-28T09:30:00Z'
           git -C source commit --no-gpg-sign -m "Combined optional follow-up developer test"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '42c662fd1be1906af30dde9b1fce36be1d3bffe0') { throw 'Combined source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'b4f5ace8be60c79b07c3b3a745bbed0e5d65b2e3') { throw 'Combined source tree mismatch' }
           if (git -C source status --porcelain=v1 --untracked-files=all) { throw 'Unclean combined source; do not bypass packaging guard' }
           git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content combined-source.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
