@@ -17,6 +17,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify sparse WARP harness inputs before source replay
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          workflow=Path('.github/workflows/continued-112-migration-audit.yml').read_text()
+          paths={p.replace(chr(92),'/') for p in re.findall(r'audit-harness\\(research\\continued-112\\[A-Za-z0-9-]+\.cpp)',workflow)}
+          sparse=workflow.split('\n          sparse-checkout: |',1)[1].split('\n          sparse-checkout-cone-mode:',1)[0]
+          declared={p.strip() for p in sparse.splitlines() if p.strip()}
+          assert paths and paths <= declared, (paths, declared)
+          assert all(Path(p).is_file() for p in paths), paths
+          print('WARP harness sparse inputs present:', sorted(paths))
+          PY
       - name: Independently replay pinned source merge and reviewed resolutions
         run: python3 research/continued-112/prepare_migration.py --out continued-migration-source --ledger continued-migration-ledger.json
       - name: Independent bounded re-entry cache policy model
@@ -111,6 +124,7 @@ jobs:
           sparse-checkout: |
             research/continued-112/reflection-camera-warp.cpp
             research/continued-112/rough-specular-guard-warp.cpp
+            research/continued-112/gather-primary-warp.cpp
           sparse-checkout-cone-mode: false
       - name: WARP readback of exact verified reflection confidence shader
         run: |
