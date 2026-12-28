@@ -1,6 +1,6 @@
 # Unpublished combined follow-up developer candidate
 
-The exact current physical acceptance package (fd5d2b8, run 52210093984) is unchanged. This is a separate coexistence/build exercise, not the 0.10.0 release or a replacement for the pending bedroom task. The Pascal contributor's source has not yet arrived.
+The current manual V100 acceptance package (e942f477, run 52286518488) remains unchanged. This separate coexistence/build exercise is not the 0.10.0 release or a replacement for the pending bedroom task. The Pascal contributor supplied a filtered source-review series on 2026-12-28.
 
 Reconstruct `f26689d31c7463919f2fa70c9954c19f2b13033e` from the verified source artifact and apply the existing independently tested patches in the following order. Every input and resulting tree is pinned, no hunks were changed or dropped. Local replay and git diff --check passed.
 
@@ -20,6 +20,8 @@ Reconstruct `f26689d31c7463919f2fa70c9954c19f2b13033e` from the verified source 
 
 | `research/pascal-ring-345/wide-ring.patch` | `415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056` | `b24365196b4d4b2b3121fea003a3fe5c97913a1d` |
 
+| `research/pascal-source-345/strict-mesh-output.patch` | `f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d` | `4212726aaea4ec7542d58ad39ba7897d9e739aa2` |
+
 The workflow reruns the runtime policy, cache identity, DXIL validation, WARP mesh/alias tests, signed optional runtime installer and launcher attempt history tests on the combined tree. It builds only an unpublished developer source-key Windows package from a clean local commit, with the normal build/pack coherence guard and pinned third-party Virage artifact. No release API is used; no main/default or stable tag is changed. The optional signed DXIL dependency remains process-local and is not bundled. Experimental color recovery, low-memory recompute and larger upload-span options remain off by default. There is no title imagery, FPS or hardware evidence, and the #339 workaround remains opt-in, not a proven color fix.
 
 The previously pinned physical test takes precedence. Do not queue this new build or activate any optional feature just because the combined package compiles. Once the actual bedroom and FPS acceptance are established and community source patches audited, integrate verified choices into the final replay and repeat the exact default build validation.
@@ -29,3 +31,5 @@ The #18 follow-up integrates tenaviel's no-RT probe-cap experiment, explicitly o
 The second #345 report motivated a guarded **opt-in** GTX 1080 Ti arena tier at 128 MiB and precise wave refusal diagnostics. See [follow-up](../pascal-345-followup/README.md); original defaults and wave safety gates are retained.
 
 The third #345 report shows slot collisions after arena pressure is reduced. See [guarded 128-slot experiment](../pascal-ring-345/README.md). The ordinary 64-slot allocation and batch limits remain unchanged.
+
+The first community-source port isolates strict mesh output arithmetic from the scheduler and dynamic arena work. See [source review](../pascal-source-345/README.md). No claim of title image or FPS improvement before internal hardware validation.

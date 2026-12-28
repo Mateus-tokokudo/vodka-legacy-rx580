@@ -1,0 +1,248 @@
+diff --git a/crates/larp-shader/src/emit/bitcode.rs b/crates/larp-shader/src/emit/bitcode.rs
+index 46662fa..ea72ca4 100644
+--- a/crates/larp-shader/src/emit/bitcode.rs
++++ b/crates/larp-shader/src/emit/bitcode.rs
+@@ -335,6 +335,11 @@ pub(crate) struct Module {
+     /// (`SV_Position`, `SV_Depth*`, `SV_ClipDistance`, `SV_CullDistance`) so
+     /// depth prepass and G-buffer passes match bit-for-bit (`DepthFunc = EQUAL`).
+     strict_outputs: Vec<u32>,
++    /// Emulated-mesh `rawBufferStore` instruction IDs and 4-bit lane masks
++    /// carrying strict outputs (`SV_Position`, `SV_Depth*`, `SV_ClipDistance`,
++    /// `SV_CullDistance`) so `mesh-emu-cs` stays bit-identical to `mesh-fast-gfx`
++    /// and native `vs_6_6` / `ms_6_6` across `DepthFunc = EQUAL` passes.
++    strict_stores: Vec<(u32, u8)>,
+     /// Allows contracting single-use same-block non-strict `fmul + fadd` into
+     /// `dx.op.tertiary.f32(FMad)` during optimisation (enabled by `Shader::finish`).
+     allow_fmad_contract: bool,
+@@ -573,6 +578,20 @@ impl Module {
+         self.strict_outputs = ids;
+     }
+ 
++    /// Marks an emulated-mesh `rawBufferStore` instruction whose selected
++    /// payload lanes (`lane_mask` bits 0..4 -> `args[4..=7]`, after the opcode) carry strict
++    /// geometry outputs (`SV_Position`, `SV_ClipDistance`, `SV_CullDistance`,
++    /// `SV_Depth*`), so these stores use the same strict arithmetic policy
++    /// as native output stores. This is not by itself a proof of image parity.
++    pub fn note_strict_store(&mut self, store: V, lane_mask: u8) {
++        let lane_mask = lane_mask & 0x0f;
++        if lane_mask != 0
++            && let V::Inst(id) = store
++        {
++            self.strict_stores.push((id, lane_mask));
++        }
++    }
++
+     /// `select` is the select of an exact legacy product whose factors pass
+     /// the host-multiply test, made exact only for a float class check
+     /// elsewhere in the program: [`Module::optimise`] takes the plain product
+@@ -1157,6 +1176,23 @@ impl Module {
+                 }
+             }
+         }
++        for &(store_id, lane_mask) in &self.strict_stores {
++            if let Some(inst) = self.insts.get(store_id as usize)
++                && let Op::Call(f, args) = &inst.op
++                && self.funcs[*f as usize].name == "dx.op.rawBufferStore.i32"
++            {
++                // The emitted write mask is constant; if that invariant ever
++                // changes, conservatively protect all selected payload lanes.
++                let written = args.get(8).and_then(|&mask| self.int_value(mask)).unwrap_or(0x0f);
++                for lane in 0..4usize {
++                    if (lane_mask & written as u8 & (1u8 << lane)) != 0
++                        && let Some(&val) = args.get(4 + lane)
++                    {
++                        mark(val, &mut strict, &mut work);
++                    }
++                }
++            }
++        }
+         let mut seeded_lds = false;
+         while let Some(i) = work.pop() {
+             if matches!(self.insts[i as usize].op, Op::Load(..)) && has_stores && !seeded_lds {
+diff --git a/crates/larp-shader/src/emit/bitcode/opt.rs b/crates/larp-shader/src/emit/bitcode/opt.rs
+index 1ef1bda..78e3ade 100644
+--- a/crates/larp-shader/src/emit/bitcode/opt.rs
++++ b/crates/larp-shader/src/emit/bitcode/opt.rs
+@@ -19541,6 +19541,100 @@ mod pr3145_tests {
+         let _ = i32t;
+     }
+ 
++    #[test]
++    fn mesh_emu_strict_store_preserves_sv_position_and_contracts_other_lanes() {
++        let mut s = crate::emit::shader::Shader::new(false);
++        let b = s.entry;
++        let i32t = s.t.i32;
++        let f32t = s.t.f32;
++        let cb = s.user_data_handle();
++        let uav = s.emu_uav_handle();
++        let k0 = s.m.i32(0);
++        let load = s.op(b, "cbufferLoadLegacy.f32", Attr::ReadOnly, s.t.cbuf_ret, 59, &[cb, k0]);
++        let rx = s.m.extract(b, load, 0);
++        let ry = s.m.extract(b, load, 1);
++        let rz = s.m.extract(b, load, 2);
++        // Bounded inputs (as in UNORM bone weights / normalized skinning math),
++        // matching production `fast_fp = false, allow_fmad_contract = true`.
++        let x = s.op(b, "unary.f32", Attr::ReadNone, f32t, 7, &[rx]);
++        let y = s.op(b, "unary.f32", Attr::ReadNone, f32t, 7, &[ry]);
++        let z = s.op(b, "unary.f32", Attr::ReadNone, f32t, 7, &[rz]);
++
++        let pos_mul = s.m.bin(b, Bin::Mul, x, y);
++        let pos_add = s.m.bin(b, Bin::Add, pos_mul, z);
++        let pos_bits = s.m.cast(b, Cast::Bitcast, pos_add, i32t);
++
++        let uv_mul = s.m.bin(b, Bin::Mul, y, z);
++        let uv_add = s.m.bin(b, Bin::Add, uv_mul, x);
++        let uv_bits = s.m.cast(b, Cast::Bitcast, uv_add, i32t);
++
++        let undef = s.m.undef(i32t);
++        let mask = s.m.i8(0b11);
++        let align4 = s.m.i32(4);
++        let store = s.op(
++            b,
++            "rawBufferStore.i32",
++            Attr::NoUnwind,
++            s.t.void,
++            140,
++            &[uav, k0, undef, pos_bits, uv_bits, undef, undef, mask, align4],
++        );
++        // Lane 0 is SV_Position (strict), lane 1 is a non-position attribute.
++        s.m.note_strict_store(store, 0b01);
++        s.m.terminate(b, Term::Ret);
++
++        s.m.set_fast_fp(false);
++        s.m.set_allow_fmad_contract(true);
++        s.m.optimise(FOLD | DEAD);
++
++        let strict = s.m.strict_fp_insts();
++        let V::Inst(pm) = pos_mul else { unreachable!() };
++        let V::Inst(pa) = pos_add else { unreachable!() };
++        let V::Inst(ua) = uv_add else { unreachable!() };
++        assert!(strict[pm as usize], "mesh-emu SV_Position fmul must be strict");
++        assert!(strict[pa as usize], "mesh-emu SV_Position fadd must be strict");
++        assert!(matches!(s.m.insts[pa as usize].op, Op::Bin(Bin::Add, ..)));
++        assert!(!strict[ua as usize], "non-position lane must remain non-strict");
++        assert!(matches!(
++            &s.m.insts[ua as usize].op,
++            Op::Call(f, args) if s.m.funcs[*f as usize].name == "dx.op.tertiary.f32"
++                && s.m.int_value(args[0]) == Some(46)
++        ));
++        let _ = f32t;
++    }
++
++    #[test]
++    fn mesh_emu_strict_store_honors_all_four_payload_lanes_and_written_mask() {
++        for (lane, written) in (0..4).flat_map(|lane| [(lane, 0x0f), (lane, 0x0f ^ (1u8 << lane))]) {
++            let mut s = crate::emit::shader::Shader::new(false);
++            let b = s.entry;
++            let cb = s.user_data_handle();
++            let uav = s.emu_uav_handle();
++            let k0 = s.m.i32(0);
++            let load = s.op(b, "cbufferLoadLegacy.f32", Attr::ReadOnly, s.t.cbuf_ret, 59, &[cb, k0]);
++            let mut values = [k0; 4];
++            let mut payload = [k0; 4];
++            for index in 0..4 {
++                let f = s.m.extract(b, load, index as u32);
++                let k1 = s.m.f32(1.0f32.to_bits());
++                values[index] = s.m.bin(b, Bin::Add, f, k1);
++                payload[index] = s.m.cast(b, Cast::Bitcast, values[index], s.t.i32);
++            }
++            let undef = s.m.undef(s.t.i32);
++            let align = s.m.i32(4);
++            let mask = s.m.i8(written);
++            let store = s.op(b, "rawBufferStore.i32", Attr::NoUnwind, s.t.void, 140,
++                &[uav, k0, undef, payload[0], payload[1], payload[2], payload[3], mask, align]);
++            s.m.note_strict_store(store, 1u8 << lane);
++            s.m.terminate(b, Term::Ret);
++            let strict = s.m.strict_fp_cone();
++            for (index, value) in values.iter().enumerate() {
++                let V::Inst(id) = *value else { unreachable!() };
++                assert_eq!(strict[id as usize], index == lane && (written & (1u8 << lane)) != 0);
++            }
++        }
++    }
++
+     #[test]
+     fn post_shift_fixed_table_offset_hoists_duplicate_t252_loads() {
+         let mut s = crate::emit::shader::Shader::new(false);
+diff --git a/crates/larp-shader/src/emit/lower.rs b/crates/larp-shader/src/emit/lower.rs
+index 1bde12d..ef3a912 100644
+--- a/crates/larp-shader/src/emit/lower.rs
++++ b/crates/larp-shader/src/emit/lower.rs
+@@ -19590,9 +19590,9 @@ impl<'a> Lower<'a> {
+             return Ok(());
+         }
+         if (primitive && self.vs.is_some()) || (MESH_INDEX_ONLY.get() && (!primitive || MESH_VS_INDEXED.get())) { return Ok(()); }
+-        let mut items: Vec<(u32, V, Option<bool>)> = Vec::with_capacity(stores.len());
++        let mut items: Vec<(u32, V, Option<bool>, bool)> = Vec::with_capacity(stores.len());
+         for &(id, col, value, half) in stores {
+-            let slot = {
++            let (slot, is_strict) = {
+                 let m = self.mesh_emu.as_mut().expect("mesh emu");
+                 let (sigs, offsets) = if primitive {
+                     (&mut m.prim_sigs, &m.prim_offsets)
+@@ -19601,17 +19601,18 @@ impl<'a> Lower<'a> {
+                 };
+                 sigs[id].usage |= 1 << col;
+                 if offsets[id] == u32::MAX { continue; }
+-                offsets[id] + u32::from(col)
++                let strict = matches!(sigs[id].kind, 3 | 4 | 5 | 17 | 18 | 19);
++                (offsets[id] + u32::from(col), strict)
+             };
+             if !MESH_OUTPUT_MASK.with(|m| m.borrow().as_ref().is_none_or(|mask| mask.retains(primitive, slot))) {
+                 continue;
+             }
+             let x = self.i32_of(value)?;
+-            items.push((slot, x, half));
++            items.push((slot, x, half, is_strict));
+         }
+         if items.is_empty() { return Ok(()); }
+-        items.sort_by_key(|&(slot, _, _)| slot);
+-        let mut deduped: Vec<(u32, V, Option<bool>)> = Vec::with_capacity(items.len());
++        items.sort_by_key(|&(slot, _, _, _)| slot);
++        let mut deduped: Vec<(u32, V, Option<bool>, bool)> = Vec::with_capacity(items.len());
+         for item in items {
+             if let Some(last) = deduped.last_mut()
+                 && last.0 == item.0
+@@ -19652,7 +19653,8 @@ impl<'a> Lower<'a> {
+         let at = self.begin_guarded(guard);
+         let c = self.cur;
+         let mut converted = Vec::with_capacity(deduped.len());
+-        for (slot, mut x, half) in deduped {
++        let mut converted_strict = Vec::with_capacity(deduped.len());
++        for (slot, mut x, half, is_strict) in deduped {
+             if let Some(high) = half {
+                 if high {
+                     let k16 = self.s.m.i32(16);
+@@ -19665,6 +19667,7 @@ impl<'a> Lower<'a> {
+                 x = self.as_int(f);
+             }
+             converted.push((slot, x));
++            converted_strict.push(is_strict);
+         }
+         if self.vs.is_some() { self.store_vs_outputs(&converted); self.end_guarded(at, &[]); return Ok(()); }
+         let stride = self.s.m.i32(stride_bytes);
+@@ -19700,7 +19703,13 @@ impl<'a> Lower<'a> {
+             let v2 = if len > 2 { converted[idx + 2].1 } else { undef };
+             let v3 = if len > 3 { converted[idx + 3].1 } else { undef };
+             let mask = self.s.m.i8((1u8 << len) - 1);
+-            self.s.op(
++            let mut strict_mask = 0u8;
++            for lane in 0..len {
++                if converted_strict[idx + lane] {
++                    strict_mask |= 1u8 << lane;
++                }
++            }
++            let store = self.s.op(
+                 c,
+                 "rawBufferStore.i32",
+                 Attr::NoUnwind,
+@@ -19708,6 +19717,9 @@ impl<'a> Lower<'a> {
+                 140,
+                 &[uav, addr, undef, v0, v1, v2, v3, mask, align4],
+             );
++            if strict_mask != 0 {
++                self.s.m.note_strict_store(store, strict_mask);
++            }
+             idx += len;
+         }
+         self.end_guarded(at, &[]);

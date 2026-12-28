@@ -8,6 +8,7 @@ on:
       - 'research/probe-limit-18/**'
       - 'research/pascal-345-followup/**'
       - 'research/pascal-ring-345/**'
+      - 'research/pascal-source-345/**'
       - '.github/workflows/combined-followup.yml'
 permissions:
   contents: read
@@ -36,6 +37,7 @@ jobs:
             research/probe-limit-18
             research/pascal-345-followup
             research/pascal-ring-345
+            research/pascal-source-345
       - uses: actions/download-artifact@v4
         with:
           run-id: 52210093984
@@ -57,7 +59,8 @@ jobs:
             @{ Path='research/rdna-combined-audit/low-vram-prep-warp.patch'; Sha='a923b2a4e4c5c7ca210e99c82e0894a9c0466da42083178d4198f9637a3b3f96'; Tree='601770dc59ce16265d0b1fe9fd196dad777431a6' },
             @{ Path='research/probe-limit-18/preserve-probe.patch'; Sha='7fa8f05121b1b99e719bc9ee8cfdec55099c824f1e4a6cea9cfbd46aa32e79cd'; Tree='eed105e3d446052e90bd4158f6fd798b134b7ef9' },
             @{ Path='research/pascal-345-followup/guarded-arena-wave.patch'; Sha='b14ee054472429d9eabfcd8bc98c69345037e56858926f38d56d35c9c836c66d'; Tree='f78aab734cdb57947ab4f6f2c4aae023efeeb32a' },
-            @{ Path='research/pascal-ring-345/wide-ring.patch'; Sha='415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056'; Tree='b24365196b4d4b2b3121fea003a3fe5c97913a1d' }
+            @{ Path='research/pascal-ring-345/wide-ring.patch'; Sha='415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056'; Tree='b24365196b4d4b2b3121fea003a3fe5c97913a1d' },
+            @{ Path='research/pascal-source-345/strict-mesh-output.patch'; Sha='f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d'; Tree='4212726aaea4ec7542d58ad39ba7897d9e739aa2' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -98,7 +101,7 @@ jobs:
         working-directory: source
         run: |
           if (-not $env:LARP_DXIL -or -not (Test-Path -LiteralPath $env:LARP_DXIL)) { throw 'Missing explicit validator' }
-          foreach ($test in @('emit::mesh_emu::tests::fast_mesh_fixture_emits_index_and_vertex_shaders','emit::mesh_emu::tests::cull_branch_skips_generic_attributes_but_keeps_system_outputs','emit::shader::vertex_wave_refusal_names_intrinsic_without_relaxing_guard')) {
+          foreach ($test in @('emit::mesh_emu::tests::fast_mesh_fixture_emits_index_and_vertex_shaders','emit::mesh_emu::tests::cull_branch_skips_generic_attributes_but_keeps_system_outputs','emit::shader::vertex_wave_refusal_names_intrinsic_without_relaxing_guard','emit::bitcode::opt::pr3145_tests::mesh_emu_strict_store_preserves_sv_position_and_contracts_other_lanes','emit::bitcode::opt::pr3145_tests::mesh_emu_strict_store_honors_all_four_payload_lanes_and_written_mask')) {
             cargo test --locked -p larp-shader --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath validator-test.log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path validator-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path validator-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact validator test was not executed: $test" }
