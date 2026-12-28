@@ -1,0 +1,77 @@
+diff --git a/apps/larp/src/shader_manifest.rs b/apps/larp/src/shader_manifest.rs
+index fcca851..b5756a9 100644
+--- a/apps/larp/src/shader_manifest.rs
++++ b/apps/larp/src/shader_manifest.rs
+@@ -72,6 +72,8 @@ pub(crate) fn check_profile(
+     release_environment()?;
+     ensure!(jobs > 0 && !paths.is_empty(), "missing paths or zero jobs");
+     digests::publish(profile)?;
++    let settings = emit::effective_settings();
++    ensure!(!settings.custom(), "unexpected translation override");
+     let index = TranslationProfile::ALL
+         .iter()
+         .position(|p| p.name() == profile)
+@@ -124,8 +126,7 @@ pub(crate) fn check_profile(
+         "child source mismatch"
+     );
+     primary.write(&out)?;
+-    let settings = emit::effective_settings();
+-    ensure!(!settings.custom(), "unexpected translation override");
++    ensure!(emit::effective_settings() == settings, "translation settings changed during measurement");
+     fs::write(
+         sidecar(&out, ".settings"),
+         format!("{}\n{}", key::SOURCES_DIGEST, settings.text()),
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index a0d32d7..aec1623 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -1484,6 +1484,19 @@ mod tests {
+             assert_ne!(simulated, early);
+             assert_eq!((simulated.view_heap, simulated.view_title), (999_999, 606_782));
+             assert_eq!(simulated.facts.wine, fixture.wine);
++            assert!(!simulated.custom(), "built-in profile marked custom: {name}");
++            assert_eq!(simulated.selective_live_quad_exit.is_some(),
++                fixture.vendor_id == 0x1002 && !fixture.wine);
++            if let Some(policy) = &simulated.selective_live_quad_exit {
++                let mut manual = simulated.clone();
++                manual.selective_live_quad_exit = Some("0123456789abcdef".into());
++                assert!(manual.custom());
++                assert_ne!(&manual.selective_live_quad_exit, &Some(policy.clone()));
++                assert_ne!(emit::signature_of(&manual), emit::signature_of(&simulated));
++                manual = simulated.clone();
++                manual.switches.push(("LARP_NO_LIVE_QUADS", Some(policy.as_str().into())));
++                assert!(manual.custom());
++            }
+             assert_eq!(simulated.facts.rdna3, matches!(profile, TranslationProfile::Amd | TranslationProfile::AmdWine));
+             use TranslationProfile::*;
+             assert_eq!(simulated.facts.join_edges, matches!(profile, Amd | AmdRdna2 | AmdRdna4));
+diff --git a/crates/larp-shader/src/emit/key.rs b/crates/larp-shader/src/emit/key.rs
+index da534e8..a47550d 100644
+--- a/crates/larp-shader/src/emit/key.rs
++++ b/crates/larp-shader/src/emit/key.rs
+@@ -191,7 +191,11 @@ fn bytes(out: &mut Vec<u8>, v: &[u8]) {
+ }
+ impl EffectiveSettings {
+     pub fn custom(&self) -> bool {
+-        self.selective_live_quad_exit.is_some()
++        self.selective_live_quad_exit.as_ref().is_some_and(|policy| {
++            // The built-in native AMD list is a published host default, not a
++            // custom override. Exact list contents remain part of the signature.
++            NoLiveQuads::ByHost.key(self.amd && !self.facts.wine).as_ref() != Some(policy)
++        })
+             || self.switches.iter().any(|(_, v)| v.is_some())
+             || !self.later.is_empty()
+             || self.profile_file.is_some()
+diff --git a/crates/larp-shader/src/emit/mod.rs b/crates/larp-shader/src/emit/mod.rs
+index b9d4b6b..f21def4 100644
+--- a/crates/larp-shader/src/emit/mod.rs
++++ b/crates/larp-shader/src/emit/mod.rs
+@@ -1190,7 +1190,7 @@ pub fn no_live_quads_key() -> Option<String> {
+ /// quad partners of killed lanes undefined derivatives (rainbow glass and lamps on an RX 9070 XT
+ /// under Proton). As `LARP_LOOP_EXIT` and `LARP_JOIN_EDGES`, measured on Windows only.
+ fn live_quads_host() -> bool {
+-    lower::host_is_amd() && !on_wine()
++    lower::host_is_amd() && !key::translator_facts().wine
+ }
+ 
+ /// [`translate`] with every pixel program's killed lanes leaving at the kill, whatever

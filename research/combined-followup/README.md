@@ -23,6 +23,8 @@ Reconstruct `f26689d31c7463919f2fa70c9954c19f2b13033e` from the verified source 
 | `research/pascal-source-345/strict-mesh-output.patch` | `f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d` | `4212726aaea4ec7542d58ad39ba7897d9e739aa2` |
 | `research/pascal-source-345/segmented-cache-key.patch` | `a00d0b203339fddfc61f432a4838b19842869fcbd2042fef7afb497619869868` | `bd92c294c5cd082a9435f7ef9127a6c89c74a486` |
 
+| research/combined-followup/manifest-native-default.patch | ff8a8d9e5e46de97dd6986155e11152832ebe4bfe980950cf80d0be3724a8dc3 | 42c662fd1be1906af30dde9b1fce36be1d3bffe0 |
+
 The workflow reruns the runtime policy, cache identity, DXIL validation, WARP mesh/alias tests, signed optional runtime installer and launcher attempt history tests on the combined tree. It builds only an unpublished developer source-key Windows package from a clean local commit, with the normal build/pack coherence guard and pinned third-party Virage artifact. No release API is used; no main/default or stable tag is changed. The optional signed DXIL dependency remains process-local and is not bundled. Experimental color recovery, low-memory recompute and larger upload-span options remain off by default. There is no title imagery, FPS or hardware evidence, and the #339 workaround remains opt-in, not a proven color fix.
 
 The previously pinned physical test takes precedence. Do not queue this new build or activate any optional feature just because the combined package compiles. Once the actual bedroom and FPS acceptance are established and community source patches audited, integrate verified choices into the final replay and repeat the exact default build validation.
@@ -34,3 +36,5 @@ The second #345 report motivated a guarded **opt-in** GTX 1080 Ti arena tier at 
 The third #345 report shows slot collisions after arena pressure is reduced. See [guarded 128-slot experiment](../pascal-ring-345/README.md). The ordinary 64-slot allocation and batch limits remain unchanged.
 
 The first community-source port isolates strict mesh output arithmetic from the scheduler and dynamic arena work. See [source review](../pascal-source-345/README.md). No claim of title image or FPS improvement before internal hardware validation.
+
+Manifest generation on c409127 failed after both AMD passes with unexpected translation override: the native AMD built-in selective live-quad list was treated as a user override and the Wine fixture used physical-process Wine detection. The patch keeps the exact list in the settings signature, uses the published host Wine fact, retains all explicit override rejection and checks the settings before and after measurement. The five fixture regression checks default policies and explicitly overridden signatures. No manifest inventory is reused or fabricated; regenerate all five profiles with the corrected binary.
