@@ -66,7 +66,13 @@
       "raw_sha256": "7cc698fc1fa40002eff3384953b6e1f708eff28800f6978c5d0a93b08eff42e7",
       "gzip_sha256": "8c311d999f70dbbb0918f86e77805347ab45a89db6848418263a658b58440ef5",
       "result_tree": "8b2f5c8a61902ccbf05d6fb337f3b89338e954c4"
+    },
+    {
+      "file": "stage14-bounded-probe-lineage.patch.gz",
+      "raw_sha256": "9f76ab90ca9cb68da341d39a9138ec82cccc5f062ee8ac8d270db597ec1f704f",
+      "gzip_sha256": "8c87be61ef7cd8d79c4692f97c58215542643e4638bc3f135c405257cf4693d4",
+      "result_tree": "360518b03d4c03ca6cdf3186d19f2cf78b63d017"
     }
   ],
-  "tree": "8b2f5c8a61902ccbf05d6fb337f3b89338e954c4"
+  "tree": "360518b03d4c03ca6cdf3186d19f2cf78b63d017"
 }
