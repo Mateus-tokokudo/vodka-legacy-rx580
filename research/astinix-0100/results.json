@@ -1,0 +1,210 @@
+[
+{
+  "size": 14739266,
+  "sha256": "f042911b3f81452facd19e92584fe3900c46ab3db88bd4839a0f68542877ff14",
+  "lines": 35057,
+  "world_windows": {
+    "n": 567,
+    "min": 5.6,
+    "median": 11.5,
+    "max": 25.8,
+    "mean": 11.85
+  },
+  "world_ready_windows": {
+    "n": 567,
+    "min": 5.6,
+    "median": 11.5,
+    "max": 25.8,
+    "mean": 11.85
+  },
+  "world_compiling_windows": 0,
+  "world_dropped_draw_windows": 0,
+  "memory_windows": 65,
+  "memory_mb": {
+    "card_mb": {
+      "n": 65,
+      "min": 2008,
+      "median": 5812,
+      "max": 5963,
+      "mean": 5510.846
+    },
+    "budget_mb": {
+      "n": 65,
+      "min": 7292,
+      "median": 7292,
+      "max": 7292,
+      "mean": 7292
+    },
+    "target_mb": {
+      "n": 65,
+      "min": 6680,
+      "median": 6680,
+      "max": 6680,
+      "mean": 6680
+    },
+    "pc_ram_free_mb": {
+      "n": 65,
+      "min": 573,
+      "median": 2778,
+      "max": 5120,
+      "mean": 2551.923
+    }
+  },
+  "memory_pressure_counts": {
+    "budget_samples": 58500,
+    "over_target_samples": 0,
+    "at_budget_samples": 0
+  },
+  "FG_windows": 0,
+  "FG_fully_accepted_windows": 0,
+  "FG_accepted_rates": {
+    "real": null,
+    "shown": null,
+    "ratio": null,
+    "longest_ms": null,
+    "over50": 0,
+    "over100": 0
+  },
+  "FG_receipts": {
+    "no_submission": 0,
+    "explicit_missing": 0,
+    "stale_epoch": 0,
+    "output_mismatch": 0,
+    "flags_mismatch": 0,
+    "camera_unavailable": 0,
+    "invalid_guides": 0,
+    "enable_failed": 0,
+    "tag_failed": 0,
+    "accepted": 0,
+    "history_reset": 0,
+    "sdk_present_failed": 0
+  },
+  "history_nonzero_windows": 0,
+  "history_counts": {
+    "dispatches": 0,
+    "requested_or_invalid_time": 0,
+    "initial_or_invalidated": 0,
+    "frame_gap": 0,
+    "output_changed": 0,
+    "render_changed": 0
+  },
+  "freezes": 0,
+  "stalls": 0
+},
+{
+  "size": 3903281,
+  "sha256": "fe33e0936eee992811603a984a10c4fb6723e25a54236d8bd09d61a4375f7639",
+  "lines": 10007,
+  "world_windows": {
+    "n": 85,
+    "min": 0.9,
+    "median": 12.3,
+    "max": 30.9,
+    "mean": 12.071
+  },
+  "world_ready_windows": {
+    "n": 44,
+    "min": 7.6,
+    "median": 14.45,
+    "max": 30.9,
+    "mean": 14.411
+  },
+  "world_compiling_windows": 41,
+  "world_dropped_draw_windows": 33,
+  "memory_windows": 197,
+  "memory_mb": {
+    "card_mb": {
+      "n": 197,
+      "min": 2014,
+      "median": 2145,
+      "max": 6143,
+      "mean": 2545.228
+    },
+    "budget_mb": {
+      "n": 197,
+      "min": 7292,
+      "median": 7292,
+      "max": 7292,
+      "mean": 7292
+    },
+    "target_mb": {
+      "n": 197,
+      "min": 6680,
+      "median": 6680,
+      "max": 6680,
+      "mean": 6680
+    },
+    "pc_ram_free_mb": {
+      "n": 197,
+      "min": 476,
+      "median": 4690,
+      "max": 6867,
+      "mean": 4720.411
+    }
+  },
+  "memory_pressure_counts": {
+    "budget_samples": 177300,
+    "over_target_samples": 0,
+    "at_budget_samples": 0
+  },
+  "FG_windows": 668,
+  "FG_fully_accepted_windows": 71,
+  "FG_accepted_rates": {
+    "real": {
+      "n": 71,
+      "min": 3.8,
+      "median": 11.7,
+      "max": 17.7,
+      "mean": 11.648
+    },
+    "shown": {
+      "n": 71,
+      "min": 7.5,
+      "median": 23.0,
+      "max": 35.3,
+      "mean": 22.951
+    },
+    "ratio": {
+      "n": 71,
+      "min": 1.7946428571428574,
+      "median": 1.981,
+      "max": 2.0113636363636362,
+      "mean": 1.968
+    },
+    "longest_ms": {
+      "n": 71,
+      "min": 73.5,
+      "median": 119.5,
+      "max": 1243.3,
+      "mean": 298.635
+    },
+    "over50": 4139,
+    "over100": 739
+  },
+  "FG_receipts": {
+    "no_submission": 172577,
+    "explicit_missing": 0,
+    "stale_epoch": 0,
+    "output_mismatch": 0,
+    "flags_mismatch": 0,
+    "camera_unavailable": 0,
+    "invalid_guides": 0,
+    "enable_failed": 0,
+    "tag_failed": 0,
+    "accepted": 5200,
+    "history_reset": 192,
+    "sdk_present_failed": 0
+  },
+  "history_nonzero_windows": 39,
+  "history_counts": {
+    "dispatches": 4680,
+    "requested_or_invalid_time": 10,
+    "initial_or_invalidated": 1,
+    "frame_gap": 157,
+    "output_changed": 0,
+    "render_changed": 0
+  },
+  "freezes": 2,
+  "stalls": 0
+}
+]
