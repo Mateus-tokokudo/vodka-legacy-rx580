@@ -1,0 +1,70 @@
+name: Isolated optional Microsoft DXIL validator audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/dxil-validator/**'
+      - '.github/workflows/dxil-validator-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-validator:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact patch bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/dxil-validator
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Apply only the isolated optional dependency and test patch
+        run: |
+          $patch = (Resolve-Path research/dxil-validator/optional-validator.patch).Path
+          if ((Get-FileHash $patch -Algorithm SHA256).Hash.ToLowerInvariant() -cne '277353046529510a23bf097947914c6cc36f5854a3cb02acef398b36b5ffa9a6') { throw 'Patch digest mismatch' }
+          git clone --branch continued-ci-source audited-artifact/continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'f26689d31c7463919f2fa70c9954c19f2b13033e') { throw 'Unexpected source tree' }
+          git -C source apply --index $patch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne 'a8927db7c4aa618733215a7ba23cc3752f5c0413') { throw 'Patched source tree mismatch' }
+      - name: Optional component selection and trust contract on both PowerShell hosts
+        working-directory: source
+        run: |
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/tests/get-runtimes.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh.exe -NoProfile -NonInteractive -File scripts/tests/get-runtimes.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install pinned publisher DLL into isolated CI test folder and verify signature
+        working-directory: source
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'vodka-dxil-validator-audit'
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/get-runtimes.ps1 -Destination $destination -Components DXIL
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = (Resolve-Path (Join-Path $destination 'dxil/dxil.dll')).Path
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant() -cne '5f85c590a2580c261c8969d1667b8ffeb9bd4bb4e983e067ec880ae4e7039b85') { throw 'Validator DLL digest mismatch' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $dll
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation(,|$)') { throw 'Publisher signature not valid' }
+          Write-Host "Official validator verified: $($signature.SignerCertificate.Subject)"
+          "LARP_DXIL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Real validator signs generated synthetic fast mesh compute and vertex shaders
+        working-directory: source
+        run: |
+          if (-not $env:LARP_DXIL -or -not (Test-Path -LiteralPath $env:LARP_DXIL)) { throw 'Missing explicit validator' }
+          foreach ($test in @('emit::mesh_emu::tests::fast_mesh_fixture_emits_index_and_vertex_shaders','emit::mesh_emu::tests::cull_branch_skips_generic_attributes_but_keeps_system_outputs')) {
+            cargo test --locked -p larp-shader --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath validator-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path validator-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path validator-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact validator test was not executed: $test" }
+          }
+          Write-Host 'Explicit validator signed both fast fixture compute forms and both vertex forms; no physical GPU or title compatibility claim.'
