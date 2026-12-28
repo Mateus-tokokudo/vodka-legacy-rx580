@@ -53,7 +53,7 @@ jobs:
         env:
           RUST_TEST_THREADS: 1
         run: |
-          $filters = @('host::fed_prelude_tests::warp_alias_copy_receipts_follow_each_producer_write','host::fed_prelude_tests::warp_alias_receipts_refresh_submitted_pixels','texture::alias_layout_tests::alias_layouts_rebuild_on_shape_change','texture::alias_layout_tests::alias_legacy_shader_read_states_respect_compute_lists','texture::alias_layout_tests::alias_writes_emit_war_and_raw_on_all_subresources_in_common')
+          $filters = @('host::fed_prelude_tests::warp_alias_copy_receipts_follow_each_producer_write','host::fed_prelude_tests::warp_alias_receipts_refresh_submitted_pixels','texture::alias_layout_tests::alias_layouts_rebuild_on_shape_change','texture::alias_tests::alias_legacy_shader_read_states_respect_compute_lists','texture::alias_tests::alias_writes_emit_war_and_raw_on_all_subresources_in_common')
           foreach ($test in $filters) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath audit-test.log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
