@@ -1,0 +1,84 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 16e5cca..f237e37 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -1419,11 +1419,41 @@ pub(crate) fn immediate_global_barrier(list: &ID3D12GraphicsCommandList) {
+     STAT_GLOBAL_BARRIERS.fetch_add(1, Ordering::Relaxed);
+ }
+ 
++fn grouped_prep_for(value: Option<&str>, wine: bool, close_trace: bool, scalar_default: bool) -> bool {
++    !wine && !close_trace && match value {
++        Some("0") => false,
++        Some("1") => true,
++        _ => !scalar_default,
++    }
++}
++
+ fn grouped_prep_enabled() -> bool {
+-    static ON: OnceLock<bool> = OnceLock::new();
+-    *ON.get_or_init(|| !crate::vendor::runs_under_wine()
+-        && !crate::host::HostList::close_trace_enabled()
+-        && std::env::var("LARP_MESH_GROUPED_PREP").ok().as_deref() != Some("0"))
++    // Never cache an unselected adapter's answer: WARP/pre-device probes
++    // must not choose the policy of a subsequently selected real adapter.
++    static OVERRIDE: OnceLock<Option<String>> = OnceLock::new();
++    let value = OVERRIDE.get_or_init(|| std::env::var("LARP_MESH_GROUPED_PREP").ok()).as_deref();
++    let scalar_default = crate::vendor::rx5700_scalar_prep();
++    let enabled = grouped_prep_for(value, crate::vendor::runs_under_wine(),
++        crate::host::HostList::close_trace_enabled(), scalar_default);
++    if scalar_default && value.is_none() {
++        static SAID: std::sync::Once = std::sync::Once::new();
++        SAID.call_once(|| tracing::info!("RX 5700-family compatibility candidate: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
++    }
++    enabled
++}
++
++#[test]
++fn grouped_prep_preserves_scalar_fallback_and_explicit_comparisons() {
++    for value in [None, Some(""), Some("unknown")] {
++        assert!(grouped_prep_for(value, false, false, false));
++        assert!(!grouped_prep_for(value, false, false, true));
++    }
++    for scalar in [false, true] {
++        assert!(!grouped_prep_for(Some("0"), false, false, scalar));
++        assert!(grouped_prep_for(Some("1"), false, false, scalar));
++        assert!(!grouped_prep_for(Some("1"), true, false, scalar));
++        assert!(!grouped_prep_for(Some("1"), false, true, scalar));
++    }
+ }
+ 
+ fn root_delta_enabled() -> bool {
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 9e3314a..99475f1 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -543,6 +543,29 @@ fn gtx1080ti_large_arena_requires_exact_native_adapter() {
+     assert!(!gtx1080ti_large_arena_for(Vendor::Other(0), 0x1b06, false));
+ }
+ 
++// #348: exact Navi 10 device ID reported on earlier RX 5700 XT logs.
++// The post-release geometry corruption has no producer trace yet. Prefer the
++// old scalar prep path in a compatibility candidate; explicit grouped A/B can
++// still be requested, and no other card's default is changed.
++fn rx5700_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> bool {
++    vendor == Vendor::Amd && device == 0x731f && !wine
++}
++
++pub(crate) fn rx5700_scalar_prep() -> bool {
++    HOST.get().is_some_and(|host| rx5700_scalar_prep_for(host.vendor, host.device_id, host.translator.wine))
++}
++
++#[test]
++fn rx5700_scalar_prep_is_narrow_and_native_only() {
++    assert!(rx5700_scalar_prep_for(Vendor::Amd, 0x731f, false));
++    assert!(!rx5700_scalar_prep_for(Vendor::Amd, 0x731f, true));
++    for id in [0, 0x67df, 0x6863, 0x73df, 0x744c, 0x7550] {
++        assert!(!rx5700_scalar_prep_for(Vendor::Amd, id, false));
++    }
++    assert!(!rx5700_scalar_prep_for(Vendor::Nvidia, 0x731f, false));
++    assert!(!rx5700_scalar_prep_for(Vendor::Other(0), 0x731f, false));
++}
++
+ pub(crate) fn selected() -> bool {
+     HOST.get().is_some()
+ }
