@@ -1,0 +1,14 @@
+# Patch 08 admission counterexample
+
+The contributor's [follow-up](https://github.com/cgz12345/vodka-legacy/issues/345#issuecomment-8165373892) identifies Stage 2C v2 (7a43367) as their GTX 1080 Ti visual milestone. Their 161-block report had zero recorded clipping, overflow and slot reuse. That is valuable historical hardware evidence, not an RDNA1 diagnosis.
+
+Re-read the verified 12-patch source-only archive (SHA-256 d4906a8fe38dbde0d2a787bac043875903115f061d448c28ffe911a4a77ffc4b), without running any incoming code. Patch 08 changes draw, host and mesh-prep ABI together. Its host admission uses the prior pipeline high-water mark, or 64 groups capped at 512 KiB for a cold pipeline. However the GPU permits each indirect draw to reach up to half an arena and atomically allocates actual bytes. On exhaustion the GPU explicitly reduces emitted groups or sets them to zero; the supplied WARP fixture itself expects a partial draw on exhaustion. A prior observed maximum is not a hard bound on a future indirect argument. Even the 4 KiB arena header consumes space.
+
+Run `python research/rdna1-348/stage2c_admission_model.py` for two counterexamples (cold and warmed-but-growing) using the proposed 192 MiB arena, 4 KiB header, and identical 4 KiB group stride. The script independently models just these source admission/packing rules. It also checks a conservative bound-based admission model, which refuses the batch rather than clipping accepted draws. It is not a GPU, title, or FPS test. This establishes why we should not turn on the incoming dynamic arena as an RDNA1 fix; it may reproduce intermittent missing geometry under growth even if the Pascal route never exceeded its observed maxima.
+
+A future complete implementation must retain exact geometry coverage, use actual GPU indirect counts with checked allocation and a provably complete overflow path (e.g. splitting/replaying before dependent raster work), and prove ordering and lifetime across arena rotation, different sources, mixed direct/indirect and counted commands. A hard-cap conservative reservation is safe but gives up most of the proposed packing benefit. First test the isolated scalar-prep change on Navi 10; do not mix a second unverified allocator with it.
+
+# Current reports
+
+- [Astinix underwater](https://github.com/cgz12345/vodka-legacy/issues/18#issuecomment-8165072407): 0.10.0 looking toward the water surface increases underwater brightness at game time 7–8 PM. Reported camera-dependent symptom; no corresponding shader inputs or matched earlier baseline. Could involve exposure or screen-space lighting; not evidence of mesh allocator failure.
+- [Astinix container](https://github.com/cgz12345/vodka-legacy/issues/18#issuecomment-8165460054): intermittent disappearing/reappearing container textures, 0.10.0, GTX 1070. No matched diagnostic. Do not conflate with RX 5700 XT geometry streaks or presume same cause.
