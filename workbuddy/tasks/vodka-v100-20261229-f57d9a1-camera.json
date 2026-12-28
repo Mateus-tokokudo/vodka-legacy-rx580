@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261229-f57d9a1-camera",
+  "kind": "vodka_v100_benchmark",
+  "state": "ready",
+  "candidate": {
+    "branch": "vodka-continued-dev",
+    "wrapper_commit": "f57d9a1ca2b18c9f54c60494d72982f62190ae87",
+    "source_tree": "8cb7406e3b7bede9ca5f3fec88e995e6e52ce197",
+    "artifact_id": 18077469742,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52358806282/artifacts/18077469742",
+    "artifact_sha256": "4a5a34a0c60bef56b94e6b58d9d3b05290c8a7da38acde704026f14d40a8b197",
+    "zip_sha256": "be3d48e4abcce12264c3e5f0ce2f6cda4040bbe28297ec7a212e8e98223fe9ef",
+    "build_id": "09c7c932ddef-20261228184115",
+    "status": "Exact published v0.10.0 normal package; five complete manifest profiles verified; full CI and V100 exterior smoke passed. Camera path unverified. Use the exact same package for both groups."
+  },
+  "baseline": "v0.10.0, frame generation off",
+  "test": {
+    "resolution": "1664x936",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "route": "Use an existing authorized save COPY with unlocked phone camera. In a stable daytime scene, screenshot normal world, open main camera preview, capture a photo and inspect the in-game gallery, switch to front/selfie camera, capture a second photo and inspect the gallery; close phone. Repeat same scene and camera steps in C with XeSS FG 2x. If no camera is available or actual preview/gallery cannot be reached, mark blocked/not covered. Never use a different game/mod/save or use a screenshot of the world as substitute for an in-game photo.",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "B exact v0.10.0 camera with XeSS FG off",
+      "C same exact 0.10.0 camera with XeSS FG 2x"
+    ],
+    "B_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_FRAME_GENERATION": "off",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0"
+    },
+    "C_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_FRAME_GENERATION": "2x",
+      "LARP_FRAME_GENERATOR": "xess",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0"
+    },
+    "metrics": [
+      "native FPS and shown FPS",
+      "1% low and frame intervals",
+      "actual selected backend and input/output render size",
+      "history reset counts and input receipts",
+      "camera and gallery coverage",
+      "normal exit/ERROR/device removal",
+      "exact settings and BUILD-ID"
+    ],
+    "proof": [
+      "Actual title main camera preview and in-game saved gallery photo, actual front camera preview and its gallery photo in both groups. Record black/partial/correct explicitly, with normal scene available as control.",
+      "Warm shader wait completed before judging; identical render dimensions and selected XeSS backend in both groups. Log whether real FG 2x is active; do not infer from requested setting.",
+      "Only a matched physical comparison; no conclusion for GTX1070 if V100 differs."
+    ],
+    "visual_targets": [
+      "main camera preview",
+      "selfie camera preview",
+      "both corresponding in-game gallery photos",
+      "normal surrounding world"
+    ],
+    "rules": [
+      "WorkBuddy only, project-only local data; never call Codex or interrupt other running apps. GPU idle at least 60 seconds before launch.",
+      "Verify outer and inner SHA256, BUILD-ID, exact ordinary package and corresponding shader-replace assets. Use trusted runtime setup and independent save/cache copies; never edit original save.",
+      "Use only one test per group. Stop on a crash/hang, user activity, or inadequate space; no retries or broad filesystem scan. Do not start private diagnostic pass traces or modify shaders in this task.",
+      "Keep original screenshots/any game assets local unless owner explicitly authorizes sharing; upload only redacted result summary, relevant logs and numeric metrics. No raw title buffers, game data, personal files or saves.",
+      "No release, tag, default/main branch edits, or new download unrelated to this exact candidate."
+    ]
+  },
+  "report_path": "workbuddy/results/vodka-v100-20261229-f57d9a1-camera/REPORT.md"
+}
