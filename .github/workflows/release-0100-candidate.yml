@@ -1,0 +1,235 @@
+name: Unpublished complete-manifest Vodka Legacy 0.10.0 candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/release-0100/**'
+      - '.github/workflows/release-0100-candidate.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-combined:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact patch bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/dxil-validator
+            research/rdna-followup
+            research/rdna-combined-audit
+            research/pascal-345
+            research/carrier-plan-audit
+            research/alias-346-audit
+            research/combined-followup
+            research/probe-limit-18
+            research/pascal-345-followup
+            research/pascal-ring-345
+            research/pascal-source-345
+            research/release-0100
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Reconstruct exact combined test tree
+        run: |
+          git clone --branch continued-ci-source audited-artifact/continued-source.bundle source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'f26689d31c7463919f2fa70c9954c19f2b13033e') { throw 'Unexpected source tree' }
+          $patches = @(
+            @{ Path='research/rdna-followup/low-vram.patch'; Sha='7a25b4faf8d3df00c3724fa6e39c1b501330f5ce3f1e986f931c09ad7fef7f2f'; Tree='288f7a29c6e8f73aaf7858905d131cd4fc4fb613' },
+            @{ Path='research/dxil-validator/optional-validator.patch'; Sha='277353046529510a23bf097947914c6cc36f5854a3cb02acef398b36b5ffa9a6'; Tree='b47a7d92e17f8a0683ef6ae72e83002caa327a66' },
+            @{ Path='research/rdna-followup/composite.patch'; Sha='e4f504d8fd9756573885465fea823a61eb943790e96c90b80a652baa83f87ea9'; Tree='5891fa62bfb8007150c5a19652a6e825c5ada68c' },
+            @{ Path='research/pascal-345/upload-span.patch'; Sha='39d36e7d4b00ee6963c8d87407ed384162a46d77f6e9196432e1be5adeb8ad23'; Tree='862ee4d539d88ed6ff467a5600556896634a061c' },
+            @{ Path='research/carrier-plan-audit/carrier-launch-plan.patch'; Sha='879522cf977304f898f86154f00774f492f2833fdeb693dc48cce863f167edd9'; Tree='977b805cef851941ca7427a519da202e85b95a4d' },
+            @{ Path='research/alias-346-audit/alias-carrier.patch'; Sha='1eb5ed3b677c0d0cc2a0f466a5876a44fa22045dc1fe36e3c768fd51744c94a4'; Tree='ae7469a6b0a1541c14fb86999ea0e83b7acc4fae' },
+            @{ Path='research/rdna-combined-audit/low-vram-prep-warp.patch'; Sha='a923b2a4e4c5c7ca210e99c82e0894a9c0466da42083178d4198f9637a3b3f96'; Tree='601770dc59ce16265d0b1fe9fd196dad777431a6' },
+            @{ Path='research/probe-limit-18/preserve-probe.patch'; Sha='7fa8f05121b1b99e719bc9ee8cfdec55099c824f1e4a6cea9cfbd46aa32e79cd'; Tree='eed105e3d446052e90bd4158f6fd798b134b7ef9' },
+            @{ Path='research/pascal-345-followup/guarded-arena-wave.patch'; Sha='b14ee054472429d9eabfcd8bc98c69345037e56858926f38d56d35c9c836c66d'; Tree='f78aab734cdb57947ab4f6f2c4aae023efeeb32a' },
+            @{ Path='research/pascal-ring-345/wide-ring.patch'; Sha='415d1db3ff4cc49dd0ace6fc94b5b98f5597c2bda08edb2be1fd32acd6e1f056'; Tree='b24365196b4d4b2b3121fea003a3fe5c97913a1d' },
+            @{ Path='research/pascal-source-345/strict-mesh-output.patch'; Sha='f270d6fd0db60e0c151d1b69c292eabe1c2a53c057b049770f72af1b7ee91b7d'; Tree='4212726aaea4ec7542d58ad39ba7897d9e739aa2' },
+            @{ Path='research/pascal-source-345/segmented-cache-key.patch'; Sha='a00d0b203339fddfc61f432a4838b19842869fcbd2042fef7afb497619869868'; Tree='bd92c294c5cd082a9435f7ef9127a6c89c74a486' },
+            @{ Path='research/combined-followup/manifest-native-default.patch'; Sha='0fc60b291d585562e6b0ca9a13e8c4d58fe2c3c445594cb8797cd4ba5b822bc8'; Tree='b4f5ace8be60c79b07c3b3a745bbed0e5d65b2e3' }
+          )
+          foreach ($entry in $patches) {
+            $patch = (Resolve-Path $entry.Path).Path
+            if ((Get-FileHash $patch -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.Sha) { throw 'Patch digest mismatch' }
+            git -C source apply --index $patch
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ((git -C source write-tree) -cne $entry.Tree) { throw 'Patched tree mismatch' }
+          }
+      - name: Install the independently produced complete five-profile manifest
+        run: |
+          $files = @(
+            @{ Name='manifest.txt'; Sha='f8c17ccf7d52826dd6f0125fc83eb4502e69b87576a0e1b2a5c03104c41eec26' },
+            @{ Name='nvidia.digests'; Sha='6547b1c509d405773b3b793eb19f5e96353fa18fc2282942917b12d099b5e780' },
+            @{ Name='amd.digests'; Sha='8e5e0e2c9e15de64eb843f78a1788624bb24d27c9d1dec9aaade1238192c0889' },
+            @{ Name='amd-rdna2.digests'; Sha='811fdb0dca04fd2d7c8dee4516558c6fad100ceea8aeb81dd6b5c67efcd631fb' },
+            @{ Name='amd-rdna4.digests'; Sha='efcd2a8a62f404100d5c75049597f7d25cfd21efe2fe62afba9640abd027c5ac' },
+            @{ Name='amd-wine.digests'; Sha='dd9ce35269fc523b3ba933b9ea01eaedb544913b8149a7bca0ddbea42ba3449e' }
+          )
+          $dir = 'research/release-0100/translation'
+          if (@(Get-ChildItem -LiteralPath $dir -File).Count -ne 6) { throw 'Expected six manifest files' }
+          foreach ($entry in $files) {
+            $file = Join-Path $dir $entry.Name
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.Sha) { throw "Manifest digest mismatch: $($entry.Name)" }
+            Copy-Item -LiteralPath $file -Destination "source/crates/larp-shader/translation/$($entry.Name)"
+            git -C source add -- "crates/larp-shader/translation/$($entry.Name)"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $docsPatch = (Resolve-Path 'research/release-0100/docs.patch').Path
+          if ((Get-FileHash -LiteralPath $docsPatch -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'fdfed40f709264f08f300eff4f37e6e6bc003d7f4eeecfc0005cf7d938b80dda') { throw 'Documentation patch hash mismatch' }
+          git -C source apply --index $docsPatch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne '8cb7406e3b7bede9ca5f3fec88e995e6e52ce197') { throw 'Complete manifest source tree mismatch' }
+      - name: Use pinned FidelityFX source and Windows SDK compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'Release DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Optional component selection and trust contract on both PowerShell hosts
+        working-directory: source
+        run: |
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/tests/get-runtimes.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh.exe -NoProfile -NonInteractive -File scripts/tests/get-runtimes.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install pinned publisher DLL into isolated CI test folder and verify signature
+        working-directory: source
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'vodka-dxil-validator-audit'
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/get-runtimes.ps1 -Destination $destination -Components DXIL
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = (Resolve-Path (Join-Path $destination 'dxil/dxil.dll')).Path
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash.ToLowerInvariant() -cne '5f85c590a2580c261c8969d1667b8ffeb9bd4bb4e983e067ec880ae4e7039b85') { throw 'Validator DLL digest mismatch' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $dll
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation(,|$)') { throw 'Publisher signature not valid' }
+          Write-Host "Official validator verified: $($signature.SignerCertificate.Subject)"
+          "LARP_DXIL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Real validator signs generated synthetic fast mesh compute and vertex shaders
+        working-directory: source
+        run: |
+          if (-not $env:LARP_DXIL -or -not (Test-Path -LiteralPath $env:LARP_DXIL)) { throw 'Missing explicit validator' }
+          foreach ($test in @('emit::mesh_emu::tests::fast_mesh_fixture_emits_index_and_vertex_shaders','emit::mesh_emu::tests::cull_branch_skips_generic_attributes_but_keeps_system_outputs','emit::shader::vertex_wave_refusal_names_intrinsic_without_relaxing_guard','emit::bitcode::opt::pr3145_tests::mesh_emu_strict_store_preserves_sv_position_and_contracts_other_lanes','emit::bitcode::opt::pr3145_tests::mesh_emu_strict_store_honors_all_four_payload_lanes_and_written_mask')) {
+            cargo test --locked -p larp-shader --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath validator-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path validator-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path validator-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact validator test was not executed: $test" }
+          }
+          Write-Host 'Explicit validator signed both fast fixture compute forms and both vertex forms; no physical GPU or title compatibility claim.'
+      - name: Combined runtime policy and actual WARP regressions
+        working-directory: source
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          $filters = @('mesh_emu::tests::low_vram_fast_profile_is_opt_in_and_bounded','mesh_emu::tests::gcn_fast_profile_preserves_low_memory_and_non_gcn_defaults','mesh_emu::tests::mesh_switch_matrix','pipeline::host::fast_mesh_pair_fallback_never_mixes_index_bias_or_cull_sentinel','vendor::tests::only_vendor_module_selects_host_policy','mesh_emu::tests::warp_prep_binding_replay','draw::mesh_private_sent_tests::mesh_private_sent_warp_retains_volatile_roots_across_actual_compute_raster_packets')
+          $filters += @('shader_replace::tests::be9c_color_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','shader_replace::tests::be9c_color_strips_exemption_preserves_custom_and_unrelated_shaders','shader_replace::tests::be9c_color_disabled_bundled_replacement_does_not_change_warm_identity','pipeline::offline_and_gameplay_share_replacement_and_fallback_rules','heapfeed::coalesce_tests::optional_upload_span_budget_keeps_default_and_is_bounded','heapfeed::coalesce_tests::large_upload_chunks_preserve_overlap_order_and_retry_only_unsent_bytes','heapfeed::coalesce_tests::large_upload_chunks_cannot_bridge_gpu_owned_gap','heapfeed::coalesce_tests::chunk_budget_splits_at_padded_boundary_and_disjoint_writes_bypass_scratch','heapfeed::coalesce_tests::small_writes_without_upload_memory_are_told_apart','heapfeed::coalesce_tests::split_overlap_stages_in_capture_order_and_retries_only_the_unstaged_tail','heapfeed::coalesce_tests::chunk_preserves_shard_snapshots_gaps_overlap_order_and_cut_accounting','pipeline::manifest::tests::runtime_changes_reuse_entries_but_description_inputs_do_not','host::removal_report_tests::carriers_are_opt_in_and_refused_where_lists_are_looked_at_singly','host::fed_prelude_tests::warp_alias_copy_receipts_follow_each_producer_write','host::fed_prelude_tests::warp_alias_receipts_refresh_submitted_pixels','texture::alias_layout_tests::alias_layouts_rebuild_on_shape_change','texture::alias_tests::alias_legacy_shader_read_states_respect_compute_lists','texture::alias_tests::alias_writes_emit_war_and_raw_on_all_subresources_in_common')
+          $filters += @('ambient::tests::community_probe_limit_is_exact_opt_in_nonrt_estimate_only','ambient::tests::the_passes_compile')
+          $filters += @('mesh_emu::pascal_large_arena_requires_safe_headroom_and_explicit_preference','vendor::gtx1080ti_large_arena_requires_exact_native_adapter','mesh_emu::balanced_arena_tier_preserves_small_and_pressure_sensitive_cards','mesh_emu::mesh_arena_budget_retries_actual_smaller_ring')
+          $filters += @('mesh_emu::wide_mesh_ring_requires_exact_adapter_headroom_and_explicit_batch_limit','mesh_emu::wide_mesh_slot_masks_distinguish_both_halves','mesh_emu::batch_local_slots_never_alias_or_exceed_allocated_ring','mesh_emu::mesh_batch_masks_match_previous_selection','mesh_emu::mesh_batch_before_tracks_high_slots_and_fresh_resources','mesh_emu::hwm_only_for_actual_fast_indirect_preparations','mesh_emu::arena_probe::arena_probe_does_not_treat_slot_64_as_slot_0','mesh_emu::grouped_prep::grouped_prep_high_slot_range_does_not_alias_low_slots','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes')
+          $filters += @('shader_cache::tests::segmented_keys_match_the_original_byte_stream','shader_cache::tests::output_and_source_key_spaces_are_disjoint','shader_cache::tests::output_key_moves_iff_digest_moves')
+          $filters += @('vendor::tests::tool_and_runtime_publish_same_settings')
+          foreach ($test in $filters) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath runtime-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path runtime-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path runtime-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact runtime test was not executed: $test" }
+          }
+          Write-Host 'WARP PREP_FAST verified 12 low-VRAM boundary records plus 36 original records; no actual title geometry or RX570 performance claim.'
+      - name: WARP readback of exact community probe-limit helper in both modes
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC unavailable' }
+          $command = 'call "{0}\Common7\Tools\VsDevCmd.bat" -arch=x64 && cl /nologo /O2 /std:c++17 /EHsc /W4 research\probe-limit-18\probe-limit-warp.cpp /Fe:probe-limit-warp.exe /link d3d12.lib dxgi.lib d3dcompiler.lib' -f $vs
+          cmd.exe /d /c $command
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($mode in @('legacy','preserve')) {
+            & .\probe-limit-warp.exe source/crates/larp-gpu/src/ambient.rs $mode 2>&1 | Tee-Object -FilePath "probe-limit-$mode.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path "probe-limit-$mode.log" -SimpleMatch "WARP exact probe limit ${mode}: 16 cases, 64 channel reads")) { throw 'Missing exact WARP readback' }
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build launcher frontend and run exact launcher tests
+        working-directory: source/launcher
+        run: |
+          npm install --global pnpm@11.21.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location src-tauri
+          foreach ($test in @('process::runner::carrier_plan_respects_explicit_overrides_and_hardware_only_dred','diagnostics::tests::a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones')) {
+            cargo test --locked $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath launcher-test.log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path launcher-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path launcher-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact launcher test was not executed: $test" }
+          }
+          Pop-Location
+      - uses: actions/download-artifact@v4
+        with:
+          name: virage-073-pinned-preflight-research-879c52ffcac9f9ea43d384add0fa6d7235020c6b
+          run-id: 51838008063
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: virage-bundle
+      - name: Seal the exact release candidate source identity
+        run: |
+          New-Item -ItemType Directory -Force combined-test-logs | Out-Null
+          foreach ($log in @('source/validator-test.log','source/runtime-test.log','source/launcher/src-tauri/launcher-test.log')) {
+            if (Test-Path -LiteralPath $log) { Move-Item -LiteralPath $log -Destination combined-test-logs/ }
+          }
+          git -C source config user.name "Vodka Legacy CI"
+          git -C source config user.email "ci@example.invalid"
+          $env:GIT_AUTHOR_DATE = '2026-12-28T09:30:00Z'
+          $env:GIT_COMMITTER_DATE = '2026-12-28T09:30:00Z'
+          git -C source commit --no-gpg-sign -m "Vodka Legacy 0.10.0 complete-manifest release candidate"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne '8cb7406e3b7bede9ca5f3fec88e995e6e52ce197') { throw 'Combined source tree mismatch' }
+          if (git -C source status --porcelain=v1 --untracked-files=all) { throw 'Unclean combined source; do not bypass packaging guard' }
+          git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content combined-source.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build an ordinary checked manifest package (not publicly released)
+        working-directory: source
+        run: |
+          # Do not carry test-only DXIL DLL or experimental toggles into the build.
+          Remove-Item Env:LARP_DXIL -ErrorAction SilentlyContinue
+          .\scripts\build-release.ps1 -SkipInstaller -VirageBundleDir (Resolve-Path ../virage-bundle).ProviderPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify the embedded manifest against the exact six files and archive corresponding source
+        run: |
+          $exe = 'source/dist/vodka-continued-win64/vodka-continued.exe'
+          & $exe shader-key --diff (Resolve-Path 'research/release-0100/translation').Path --require-equal 2>&1 | Tee-Object -FilePath shader-key-equality.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath shader-key-equality.log -Pattern '^key manifest [0-9a-f]{16} profiles nvidia,amd,amd-rdna2,amd-rdna4,amd-wine programs [1-9][0-9]*$')) { throw 'Expected complete manifest verification' }
+          $archive = Join-Path $pwd 'vodka-legacy-v0.10.0-source.zip'
+          git -C source archive --format=zip "--output=$archive" --prefix=vodka-legacy-v0.10.0/ HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + '  vodka-legacy-v0.10.0-source.zip' | Set-Content source-SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unpublished-vodka-legacy-0100-complete-manifest-${{ github.sha }}
+          path: |
+            source/dist/vodka-continued-win64.zip
+            source/dist/SHA256SUMS.txt
+            combined-source.txt
+            shader-key-equality.log
+            vodka-legacy-v0.10.0-source.zip
+            source-SHA256SUMS.txt
+            combined-test-logs
+            probe-limit-legacy.log
+            probe-limit-preserve.log
+          if-no-files-found: error

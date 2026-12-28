@@ -1,0 +1,40 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 99fdce1a686d7b95568924f655693802f2df5327..a977ac8d220eee8f02f38a52dc94eef42d8eb518 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,11 +1,14 @@
+ # Changelog
+ 
+-## 0.10.0 - Continued 1.1.3 migration candidate (not released)
++## 0.10.0 - Continued 1.1.3 migration
+ 
+ - Based on the verified upstream Continued 1.1.2 merge plus the functional changes of eleven upstream commits through 1.1.3 and its Linux launcher follow-up; retain reviewed Legacy NoMesh, NoDXR, compatibility, synchronization and lighting work.
+ - Remove the experimental software BVH scene-capture and query path; preserve original hardware RT support and non-RT safety.
+ - Incorporate the opt-in AMD Navi 10 LUT358 correction from community issue [#339](https://github.com/cgz12345/vodka-legacy/issues/339). Actual affected-hardware visual confirmation is still needed.
+-- Preserve the prior release and manual update boundary. This candidate does not establish a gameplay, lighting or FPS improvement; publication requires the documented physical acceptance checks and a checked release shader manifest.
++- Incorporate the reviewed strict emulated-mesh output and segmented shader-cache identity changes from the Pascal community handoff [#345](https://github.com/cgz12345/vodka-legacy/issues/345); experimental compatibility and allocation settings remain guarded and opt-in.
++- Correct the native AMD default selective-quad profile classification, and use the published Wine fact for matching runtime and cache-manifest behavior while rejecting custom settings.
++- Preserve the prior manual update boundary and package/source identity checks. The full five-profile shader manifest is required for ordinary packaging.
++- Known limitations: silver/bright bedspread and other non-RT lighting defects, selfie camera, model streaming, lower-VRAM and adapter-specific issues can remain. Old-version daylight forest performance feedback [#18](https://github.com/cgz12345/vodka-legacy/issues/18) has not yet been confirmed fixed. No universal FPS improvement is claimed.
+ 
+ ## 1.1.3 - A startup crash fixed, and repairs for the native renderer
+ 
+diff --git a/README.md b/README.md
+index b474923b35cbd8b7fe440971b0a8080a721eeed5..ec5997f00614aa9d5d519c7de7f6e704b9fb165c 100644
+--- a/README.md
++++ b/README.md
+@@ -1,9 +1,10 @@
+-# Vodka Legacy — Continued 1.1.3 development migration
++# Vodka Legacy 0.10.0 — Continued 1.1.3
+ 
+ > [!WARNING]
+-> **Experimental source migration, not a stable release.** Do not install
+-> this candidate over a verified Legacy installation. No physical old-GPU
+-> gameplay or FPS improvement is established yet.
++> **Compatibility limitations.** Hardware coverage is limited. Install into a
++> separate directory and preserve a working 0.9.2-a installation and saves.
++> Non-RT local lighting, selfie camera, streaming and card-specific issues
++> may remain. No universal gameplay or FPS improvement is claimed.
+ 
+ Based on the verified Continued 1.1.2 merge and cumulative [Continued 1.1.3 upstream](https://git.gtahub.st/ClemEsBot1/vodka-continued/commit/b2676aa62d760f406d9b7a07502d420ffcee4076)
+ (release `ebbfb0e986e832c42bafc0db436ea2b7dca7120e`) and the verified Legacy 0.9.2 source. Both histories and their contributor attribution are
