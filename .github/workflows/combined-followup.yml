@@ -5,6 +5,7 @@ on:
     branches: [vodka-continued-dev]
     paths:
       - 'research/combined-followup/**'
+      - 'research/probe-limit-18/**'
       - '.github/workflows/combined-followup.yml'
 permissions:
   contents: read
@@ -30,6 +31,7 @@ jobs:
             research/carrier-plan-audit
             research/alias-346-audit
             research/combined-followup
+            research/probe-limit-18
       - uses: actions/download-artifact@v4
         with:
           run-id: 52210093984
@@ -48,7 +50,8 @@ jobs:
             @{ Path='research/pascal-345/upload-span.patch'; Sha='39d36e7d4b00ee6963c8d87407ed384162a46d77f6e9196432e1be5adeb8ad23'; Tree='862ee4d539d88ed6ff467a5600556896634a061c' },
             @{ Path='research/carrier-plan-audit/carrier-launch-plan.patch'; Sha='879522cf977304f898f86154f00774f492f2833fdeb693dc48cce863f167edd9'; Tree='977b805cef851941ca7427a519da202e85b95a4d' },
             @{ Path='research/alias-346-audit/alias-carrier.patch'; Sha='1eb5ed3b677c0d0cc2a0f466a5876a44fa22045dc1fe36e3c768fd51744c94a4'; Tree='ae7469a6b0a1541c14fb86999ea0e83b7acc4fae' },
-            @{ Path='research/rdna-combined-audit/low-vram-prep-warp.patch'; Sha='a923b2a4e4c5c7ca210e99c82e0894a9c0466da42083178d4198f9637a3b3f96'; Tree='601770dc59ce16265d0b1fe9fd196dad777431a6' }
+            @{ Path='research/rdna-combined-audit/low-vram-prep-warp.patch'; Sha='a923b2a4e4c5c7ca210e99c82e0894a9c0466da42083178d4198f9637a3b3f96'; Tree='601770dc59ce16265d0b1fe9fd196dad777431a6' },
+            @{ Path='research/probe-limit-18/preserve-probe.patch'; Sha='7fa8f05121b1b99e719bc9ee8cfdec55099c824f1e4a6cea9cfbd46aa32e79cd'; Tree='eed105e3d446052e90bd4158f6fd798b134b7ef9' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -102,12 +105,26 @@ jobs:
         run: |
           $filters = @('mesh_emu::tests::low_vram_fast_profile_is_opt_in_and_bounded','mesh_emu::tests::gcn_fast_profile_preserves_low_memory_and_non_gcn_defaults','mesh_emu::tests::mesh_switch_matrix','pipeline::host::fast_mesh_pair_fallback_never_mixes_index_bias_or_cull_sentinel','vendor::tests::only_vendor_module_selects_host_policy','mesh_emu::tests::warp_prep_binding_replay','draw::mesh_private_sent_tests::mesh_private_sent_warp_retains_volatile_roots_across_actual_compute_raster_packets')
           $filters += @('shader_replace::tests::be9c_color_admits_only_opt_in_navi10_nonrt_and_verified_heap_layouts','shader_replace::tests::be9c_color_strips_exemption_preserves_custom_and_unrelated_shaders','shader_replace::tests::be9c_color_disabled_bundled_replacement_does_not_change_warm_identity','pipeline::offline_and_gameplay_share_replacement_and_fallback_rules','heapfeed::coalesce_tests::optional_upload_span_budget_keeps_default_and_is_bounded','heapfeed::coalesce_tests::large_upload_chunks_preserve_overlap_order_and_retry_only_unsent_bytes','heapfeed::coalesce_tests::large_upload_chunks_cannot_bridge_gpu_owned_gap','heapfeed::coalesce_tests::chunk_budget_splits_at_padded_boundary_and_disjoint_writes_bypass_scratch','heapfeed::coalesce_tests::small_writes_without_upload_memory_are_told_apart','heapfeed::coalesce_tests::split_overlap_stages_in_capture_order_and_retries_only_the_unstaged_tail','heapfeed::coalesce_tests::chunk_preserves_shard_snapshots_gaps_overlap_order_and_cut_accounting','pipeline::manifest::tests::runtime_changes_reuse_entries_but_description_inputs_do_not','host::removal_report_tests::carriers_are_opt_in_and_refused_where_lists_are_looked_at_singly','host::fed_prelude_tests::warp_alias_copy_receipts_follow_each_producer_write','host::fed_prelude_tests::warp_alias_receipts_refresh_submitted_pixels','texture::alias_layout_tests::alias_layouts_rebuild_on_shape_change','texture::alias_tests::alias_legacy_shader_read_states_respect_compute_lists','texture::alias_tests::alias_writes_emit_war_and_raw_on_all_subresources_in_common')
+          $filters += @('ambient::tests::community_probe_limit_is_exact_opt_in_nonrt_estimate_only','ambient::tests::the_passes_compile')
           foreach ($test in $filters) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath runtime-test.log
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if (-not (Select-String -Path runtime-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path runtime-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact runtime test was not executed: $test" }
           }
           Write-Host 'WARP PREP_FAST verified 12 low-VRAM boundary records plus 36 original records; no actual title geometry or RX570 performance claim.'
+      - name: WARP readback of exact community probe-limit helper in both modes
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC unavailable' }
+          $command = 'call "{0}\Common7\Tools\VsDevCmd.bat" -arch=x64 && cl /nologo /O2 /std:c++17 /EHsc /W4 research\probe-limit-18\probe-limit-warp.cpp /Fe:probe-limit-warp.exe /link d3d12.lib dxgi.lib d3dcompiler.lib' -f $vs
+          cmd.exe /d /c $command
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($mode in @('legacy','preserve')) {
+            & .\probe-limit-warp.exe source/crates/larp-gpu/src/ambient.rs $mode 2>&1 | Tee-Object -FilePath "probe-limit-$mode.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path "probe-limit-$mode.log" -SimpleMatch "WARP exact probe limit ${mode}: 16 cases, 64 channel reads")) { throw 'Missing exact WARP readback' }
+          }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -145,7 +162,7 @@ jobs:
           $env:GIT_COMMITTER_DATE = '2026-12-28T09:30:00Z'
           git -C source commit --no-gpg-sign -m "Combined optional follow-up developer test"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((git -C source rev-parse 'HEAD^{tree}') -cne '601770dc59ce16265d0b1fe9fd196dad777431a6') { throw 'Combined source tree mismatch' }
+          if ((git -C source rev-parse 'HEAD^{tree}') -cne 'eed105e3d446052e90bd4158f6fd798b134b7ef9') { throw 'Combined source tree mismatch' }
           if (git -C source status --porcelain=v1 --untracked-files=all) { throw 'Unclean combined source; do not bypass packaging guard' }
           git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content combined-source.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -164,4 +181,6 @@ jobs:
             source/dist/SHA256SUMS.txt
             combined-source.txt
             combined-test-logs
+            probe-limit-legacy.log
+            probe-limit-preserve.log
           if-no-files-found: error

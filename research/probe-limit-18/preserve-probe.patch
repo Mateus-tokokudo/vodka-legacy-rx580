@@ -1,0 +1,97 @@
+diff --git a/crates/larp-gpu/src/ambient.rs b/crates/larp-gpu/src/ambient.rs
+index 7295d4e4f2fb1e8cbe223f2c26135974d4870250..da989dd94f2cf95466a556c749815e45fcd8c73b 100644
+--- a/crates/larp-gpu/src/ambient.rs
++++ b/crates/larp-gpu/src/ambient.rs
+@@ -48,6 +48,13 @@
+ //! colour alike. It follows only direct, nonempty diffuse resolves, requires
+ //! the existing stand-in to be enabled, and does not read depth or UI pixels.
+ //!
++//! `LARP_AMBIENT_PROBE_LIMIT=preserve` opts into the #18 community
++//! experiment (tenaviel): preserve finite, chroma-scrubbed title probe light
++//! instead of the no-RT per-channel ceiling. The additive estimate/floor,
++//! RT path and depth-free recovery are unchanged. Default is the old cap.
++//! The reported GTX 1070 settings were AMBIENT=0.25 and FLOOR=0.01;
++//! larger levels and other GPUs have not been physically validated.
++//!
+ //! `LARP_AMBIENT_SHADE=<strength>,<radius in metres>` sets the creases.
+ //! `LARP_AMBIENT_ONCE=1`: one bounce of the title's own light, without the
+ //! stand-in's light coming back to it ([`once`]).
+@@ -722,7 +729,13 @@ float3 cap_luma(float3 value, float ceiling) {
+ float3 limit_probe_light(float3 was, float3 found, float ceiling, uint no_ray) {
+     was = finite3(was) ? max(was, 0.0) : 0.0;
+     if (no_ray != 0) {
++#ifdef PRESERVE_NORT_PROBE_LIGHT
++        // #18: opt-in only. Keep the original finite and chroma checks at
++        // the caller, but do not suppress good title light with a low estimate.
++        return was;
++#else
+         return min(was, max(found, 0.0) * min(ceiling, 1.5));
++#endif
+     }
+     float top = max(dot(found, LUMA) * ceiling, 1e-6);
+     return was * min(1.0, top / max(dot(was, LUMA), 1e-6));
+@@ -2276,6 +2289,10 @@ fn turn_hold_enabled() -> bool {
+     })
+ }
+ 
++fn preserve_probe_limit(value: Option<&str>, rt: bool, estimate: bool) -> bool {
++    !rt && estimate && value == Some("preserve")
++}
++
+ fn make(device: &ID3D12Device, buffer: impl Fn(u64) -> Option<ID3D12Resource>, feedback_guard: bool) -> windows::core::Result<Pass> {
+     let mut root: Option<ID3D12RootSignature> = None;
+     let tint = if std::env::var("LARP_AMBIENT_TINTED_FILL").as_deref() == Ok("1") {
+@@ -2286,9 +2303,14 @@ fn make(device: &ID3D12Device, buffer: impl Fn(u64) -> Option<ID3D12Resource>, f
+     } else { "" };
+     let turn_hold_def = if turn_hold_enabled() { "#define TURN_HOLD\n" } else { "" };
+     let feedback_def = if feedback_guard { "#define FEEDBACK_GUARD\n" } else { "" };
++    let preserve_probe = preserve_probe_limit(
++        std::env::var("LARP_AMBIENT_PROBE_LIMIT").ok().as_deref(),
++        crate::rt::on(), matches!(set(), Set::Estimate(_)),
++    );
++    let probe_def = if preserve_probe { "#define PRESERVE_NORT_PROBE_LIGHT\n" } else { "" };
+     let mut pipeline = |part: &str, entry| -> windows::core::Result<ID3D12PipelineState> {
+         let code = crate::host::compile(
+-            &format!("#define {part}\n{stable}{tint}{turn_hold_def}{feedback_def}#define HOLD {:?}\n#define FLOOR {:?}\n{SOURCE}", hold(), floor_level()),
++            &format!("#define {part}\n{stable}{tint}{turn_hold_def}{feedback_def}{probe_def}#define HOLD {:?}\n#define FLOOR {:?}\n{SOURCE}", hold(), floor_level()),
+             entry,
+             s!("cs_5_1"),
+         )?;
+@@ -2371,6 +2393,9 @@ fn make(device: &ID3D12Device, buffer: impl Fn(u64) -> Option<ID3D12Resource>, f
+         })
+     })().inspect_err(|e| tracing::warn!(error = %e, "no history-aware diffuse light; keeping the spatial estimate")).ok() } else { None };
+     let raise = pipeline("RAISE", s!("raise"))?;
++    if preserve_probe {
++        tracing::info!("ambient #18: preserving title non-RT probe light (opt-in pipeline compiled; not a visual validation)");
++    }
+     let raise_without_depth = if larp_shader::emit::host_is_amd() && larp_shader::emit::mesh_emulation() && !crate::rt::on() {
+         pipeline("RAISE", s!("raise_without_depth"))
+             .inspect_err(|error| tracing::warn!(%error, "depth-free diffuse recovery unavailable"))
+@@ -3266,6 +3291,10 @@ mod tests {
+             ("TRACE_DIFFUSE", s!("trace_diffuse")),
+             ("TRACE_DIFFUSE\n#define SSGI_VISIBILITY_BITMASK", s!("trace_diffuse")),
+             ("RAISE\n#define TINTED_FILL\n#define STABLE_AMBIENT", s!("raise")),
++            ("RAISE\n#define PRESERVE_NORT_PROBE_LIGHT", s!("raise")),
++            ("RAISE\n#define PRESERVE_NORT_PROBE_LIGHT\n#define PROBE_Z_CACHE\n#define FAST_RESOLVE\n#define AO_TAPS 6", s!("raise")),
++            ("RAISE\n#define PRESERVE_NORT_PROBE_LIGHT\n#define FEEDBACK_GUARD\n#define TINTED_FILL\n#define STABLE_AMBIENT", s!("raise")),
++            ("RAISE\n#define PRESERVE_NORT_PROBE_LIGHT", s!("raise_without_depth")),
+             ("RAISE", s!("raise")),
+             ("RAISE", s!("raise_without_depth")),
+             ("AIR", s!("clear_air")),
+@@ -3281,6 +3310,16 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn community_probe_limit_is_exact_opt_in_nonrt_estimate_only() {
++        for value in [None, Some(""), Some("0"), Some("off"), Some("1"), Some("PRESERVE"), Some("preserve ")] {
++            assert!(!preserve_probe_limit(value, false, true));
++        }
++        assert!(preserve_probe_limit(Some("preserve"), false, true));
++        assert!(!preserve_probe_limit(Some("preserve"), true, true));
++        assert!(!preserve_probe_limit(Some("preserve"), false, false));
++    }
++
+     #[test]
+     fn reflection_confidence_requires_exact_layer_and_camera_receipt() {
+         assert!(opaque_miss([MISS_OPAQUE].into_iter()));
