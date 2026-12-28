@@ -4,7 +4,7 @@ on:
   push:
     branches: [vodka-continued-dev]
     paths:
-      - 'research/rdna1-348/**'
+      - 'research/rdna1-348/scalar-prep.patch'
       - '.github/workflows/rdna1-348.yml'
 permissions:
   contents: read
