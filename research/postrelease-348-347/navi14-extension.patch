@@ -1,0 +1,52 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 2302eb8..533cf49 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -1437,7 +1437,7 @@ fn grouped_prep_enabled() -> bool {
+         crate::host::HostList::close_trace_enabled(), scalar_default);
+     if scalar_default && value.is_none() {
+         static SAID: std::sync::Once = std::sync::Once::new();
+-        SAID.call_once(|| tracing::info!("RX 5700/570-family compatibility candidate: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
++        SAID.call_once(|| tracing::info!("RX 5500/5700/570 exact-ID compatibility candidate: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
+     }
+     enabled
+ }
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 497cd9f..538e40e 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -543,12 +543,12 @@ fn gtx1080ti_large_arena_requires_exact_native_adapter() {
+     assert!(!gtx1080ti_large_arena_for(Vendor::Other(0), 0x1b06, false));
+ }
+ 
+-// #348: reported RX 5700 family and RX 570 8GB; explicit Navi 10 and Polaris PCI IDs only.
+-// The post-release geometry corruption has no producer trace yet. Prefer the
+-// old scalar prep path in this separate compatibility candidate; explicit grouped A/B can
+-// still be requested, and no other card's default is changed.
++// #348/#354: limit the native scalar compatibility candidate to exact PCI IDs.
++// A physical Navi 14 (0x7340) report recovered geometry with scalar prep and FG off.
++// Navi 10 and Polaris remain hypotheses, not verified fixes. Explicit grouped A/B
++// is retained, and no other card's default is changed.
+ fn legacy_amd_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> bool {
+-    vendor == Vendor::Amd && matches!(device, 0x731f | 0x67df) && !wine
++    vendor == Vendor::Amd && matches!(device, 0x731f | 0x7340 | 0x67df) && !wine
+ }
+ 
+ pub(crate) fn legacy_amd_scalar_prep() -> bool {
+@@ -559,11 +559,15 @@ pub(crate) fn legacy_amd_scalar_prep() -> bool {
+ fn legacy_amd_scalar_prep_is_narrow_and_native_only() {
+     assert!(legacy_amd_scalar_prep_for(Vendor::Amd, 0x731f, false));
+     assert!(!legacy_amd_scalar_prep_for(Vendor::Amd, 0x731f, true));
++    assert!(legacy_amd_scalar_prep_for(Vendor::Amd, 0x7340, false));
++    assert!(!legacy_amd_scalar_prep_for(Vendor::Amd, 0x7340, true));
++    assert!(!legacy_amd_scalar_prep_for(Vendor::Nvidia, 0x7340, false));
++    assert!(!legacy_amd_scalar_prep_for(Vendor::Other(0), 0x7340, false));
+     assert!(legacy_amd_scalar_prep_for(Vendor::Amd, 0x67df, false));
+     assert!(!legacy_amd_scalar_prep_for(Vendor::Amd, 0x67df, true));
+     assert!(!legacy_amd_scalar_prep_for(Vendor::Nvidia, 0x67df, false));
+     assert!(!legacy_amd_scalar_prep_for(Vendor::Other(0), 0x67df, false));
+-    for id in [0, 0x67ef, 0x6863, 0x687f, 0x73df, 0x744c, 0x7550] {
++    for id in [0, 0x67ef, 0x6863, 0x687f, 0x7341, 0x73df, 0x744c, 0x7550] {
+         assert!(!legacy_amd_scalar_prep_for(Vendor::Amd, id, false));
+     }
+     assert!(!legacy_amd_scalar_prep_for(Vendor::Nvidia, 0x731f, false));

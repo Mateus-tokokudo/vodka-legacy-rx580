@@ -1,4 +1,4 @@
-name: Unpublished RX5700 and Polaris post-release cumulative candidate
+name: Unpublished exact-ID RDNA1 and Polaris cumulative candidate
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,7 @@ on:
       - 'research/rdna1-348/scalar-prep.patch'
       - 'research/vram-target-347/vram-label.patch'
       - 'research/postrelease-348-347/polaris-extension.patch'
+      - 'research/postrelease-348-347/navi14-extension.patch'
 permissions:
   contents: read
   actions: read
@@ -65,7 +66,8 @@ jobs:
           $patches = @(
             @{ Path='research/rdna1-348/scalar-prep.patch'; Sha='8448255a70e4a1eb9c7a23a53da4da92c4be20e30cff632a047892adc06a0d6d'; Tree='9b2f1b351f458a3fd5e07caf07514462a72eb756' },
             @{ Path='research/vram-target-347/vram-label.patch'; Sha='b84714475d050237646ae4c418806e6ae325b9f9338295bfe059dcef286492c0'; Tree='a27f39246ccdbb472455d60c8d75b47c8828ffee' },
-            @{ Path='research/postrelease-348-347/polaris-extension.patch'; Sha='9f6fabe2a6df5b6e440f1bc19cdc6d413c2fedaad62bca3153c5128bec5071e7'; Tree='0cea3bc023187457d9533c17513aceccff467399' }
+            @{ Path='research/postrelease-348-347/polaris-extension.patch'; Sha='9f6fabe2a6df5b6e440f1bc19cdc6d413c2fedaad62bca3153c5128bec5071e7'; Tree='0cea3bc023187457d9533c17513aceccff467399' },
+            @{ Path='research/postrelease-348-347/navi14-extension.patch'; Sha='aba1c343b581418346be01056568a6acb1eea99fc8f7dff218474febdc559649'; Tree='1977ca0fe3f9c5fc0a9155b06b137f1677b63e99' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
