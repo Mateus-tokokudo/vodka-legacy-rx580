@@ -1,0 +1,100 @@
+name: Opt-in 3–4 GiB native NVIDIA budget governor (#342)
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/pr342-lowspec/budget-governor.patch'
+      - '.github/workflows/pr342-lowspec.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-and-build:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve the exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/pr342-lowspec
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Reconstruct exact released source and cumulative tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.0 --repo $env:GITHUB_REPOSITORY --pattern vodka-legacy-v0.10.0-source.zip --dir .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = 'vodka-legacy-v0.10.0-source.zip'
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -cne '85980b76eaf0a8901b0aa83725276da9251238f88b5f91be6d66d514a7317ed6') { throw 'Release source digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath expanded
+          Move-Item -LiteralPath expanded/vodka-legacy-v0.10.0 -Destination source
+          git -C source init -q
+          git -C source add -f -- .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exec = @('linux/build-native.sh','linux/build.sh','linux/common.sh','linux/fetch-ffx.sh','linux/run.sh','linux/setup.sh','linux/tests/fetch-ffx.sh','linux/tests/launcher.sh')
+          git -C source update-index --chmod=+x -- $exec
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne '8cb7406e3b7bede9ca5f3fec88e995e6e52ce197') { throw 'Archive tree mismatch' }
+          git -C source config user.name 'Vodka Legacy CI'
+          git -C source config user.email 'ci@example.invalid'
+          git -C source commit --no-gpg-sign -qm 'Exact archived release source'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $patches = @(
+            @{ Path='research/pr342-lowspec/budget-governor.patch'; Sha='ef7de9155a5d04be0e7db8a8eadff1bc6a528b25c1f44ae77dad96d54d8e6a50'; Tree='4f362e4c6728e2e4a73b3de668353d49193b785c' }
+          )
+          foreach ($entry in $patches) {
+            $patch = (Resolve-Path $entry.Path).Path
+            if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne $entry.Sha) { throw 'Patch mismatch' }
+            git -C source apply --index $patch
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ((git -C source write-tree) -cne $entry.Tree) { throw 'Patched tree mismatch' }
+          }
+          git -C source diff --cached --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C source commit --no-gpg-sign -qm 'Opt-in 3–4 GiB native NVIDIA budget governor (#342)'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content source-identity.txt
+          if (git -C source status --porcelain) { throw 'Dirty candidate' }
+      - name: Prepare pinned FFX and compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Check scope, live budget, user caps, margins and identity
+        working-directory: source
+        run: |
+          $tests = @(
+            'vendor::lowspec_budget_scope_is_native_nvidia_three_to_four_gib',
+            'cardmem::tests::lowspec_governor_never_raises_budget_or_bypasses_existing_margins',
+            'cardmem::tests::launch_cap_can_only_lower_a_known_budget',
+            'cardmem::tests::zero_budget_skips_pressure_sampling_but_keeps_refusals',
+            'pipeline::manifest::tests::the_environment_leaves_out_runtime_knobs'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p larp-gpu $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath ../pr342-lowspec-test.log -Append
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path ../pr342-lowspec-test.log -SimpleMatch "test $test ... ok")) { throw "Missing exact test $test" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internal-pr342-lowspec-${{ github.sha }}
+          path: |
+            source-identity.txt
+            pr342-lowspec-test.log
+          if-no-files-found: error
