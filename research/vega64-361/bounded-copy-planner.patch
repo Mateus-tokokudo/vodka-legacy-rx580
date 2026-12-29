@@ -1,0 +1,76 @@
+diff --git a/crates/larp-gpu/src/host/copy_stream.rs b/crates/larp-gpu/src/host/copy_stream.rs
+index 47dcbf5..aea691b 100644
+--- a/crates/larp-gpu/src/host/copy_stream.rs
++++ b/crates/larp-gpu/src/host/copy_stream.rs
+@@ -93,8 +93,11 @@ fn interleaved(n: usize, upload: &impl Fn(usize) -> Upload) -> bool {
+ }
+ 
+ fn unordered_disjoint(n: usize, upload: &impl Fn(usize) -> Upload) -> Option<Vec<CopySpan>> {
+-    if n > 64 { return None; }
+-    let mut ranges = smallvec::SmallVec::<[(usize, u64, usize, u64); 64]>::new();
++    // #361: extend the existing disjoint sort fast path, not the upload
++    // barrier or retirement policy. Keep a hard cap on scratch allocation;
++    // overlap, invalid and larger inputs retain the canonical span planner.
++    if n > 256 { return None; }
++    let mut ranges = smallvec::SmallVec::<[(usize, u64, usize, u64); 64]>::with_capacity(n);
+     for i in 0..n {
+         let c = upload(i);
+         let end = c.at.checked_add(c.len)?;
+@@ -194,6 +197,39 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn bounded_large_disjoint_plans_match_canonical_emission() {
++        let collect = |p: Plan, uploads: &[Upload]| {
++            let mut bytes = std::collections::BTreeMap::new();
++            p.emit(|i| uploads[i], |i, at, off, n| {
++                for k in 0..n {
++                    bytes.insert((uploads[i].to, at+k), (uploads[i].from, off+k, uploads[i].class));
++                }
++            });
++            bytes
++        };
++        for n in [65usize, 128, 256, 257] {
++            let mut uploads: Vec<_> = (0..n).rev().map(|i| Upload {
++                to: i % 4, from: i % 7, at: (i * 16) as u64,
++                offset: (i * 8) as u64, len: 8, class: i % 3,
++            }).collect();
++            assert_eq!(unordered_disjoint(n, &|i| uploads[i]).is_some(), n <= 256);
++            for overlap in [false, true] {
++                if overlap {
++                    uploads[1].to = uploads[0].to;
++                    uploads[1].at = uploads[0].at + 4;
++                }
++                let result = prepare(n, |i| uploads[i]);
++                let canonical = Plan::Spans(copy_spans(uploads.iter().map(|c| (c.to, c.at, c.len))));
++                assert_eq!(collect(result, &uploads), collect(canonical, &uploads));
++                if overlap { assert!(unordered_disjoint(n, &|i| uploads[i]).is_none()); }
++            }
++        }
++        let info = |index| Upload { to: 1, from: 2, at: index as u64 * 16, offset: 0, len: 8, class: 0 };
++        assert!(unordered_disjoint(128, &|i| { let mut c = info(i); if i == 64 { c.len = 0; } c }).is_none());
++        assert!(unordered_disjoint(128, &|i| { let mut c = info(i); if i == 64 { c.at = u64::MAX - 3; } c }).is_none());
++    }
++
+     #[test]
+     fn direct_uploads_fold_only_matching_adjacent_ranges() {
+         let info = |index| Upload {
+@@ -269,7 +305,7 @@ fn synthetic_unordered_upload_planning() {
+         if linear(n, u) || (n >= 16 && interleaved(n, u)) { Plan::Direct(n) }
+         else { Plan::Spans(copy_spans((0..n).map(|i| { let c = u(i); (c.to, c.at, c.len) }))) }
+     }
+-    for n in [4usize, 16, 32, 64] {
++    for n in [4usize, 16, 32, 64, 128, 256] {
+         let uploads: Vec<_> = (0..n).map(|i| {
+             let at = ((i * 13 + 3) % n * 32) as u64;
+             Upload { to: 1, from: 2, at, offset: at, len: 16, class: 0 }
+@@ -278,7 +314,7 @@ fn synthetic_unordered_upload_planning() {
+         assert!(unordered_disjoint(n, &u).is_some());
+         let collect = |p: Plan| { let mut v = Vec::new(); p.emit(&u, |i, at, off, len| v.push((i,at,off,len))); v };
+         assert_eq!(collect(old(n, &u)), collect(prepare(n, &u)));
+-        let iterations = 200_000;
++        let iterations = if n > 64 { 20_000 } else { 200_000 };
+         let run = |candidate| {
+             let start = Instant::now();
+             for _ in 0..iterations { black_box(if candidate { prepare(n, &u) } else { old(n, &u) }); }
