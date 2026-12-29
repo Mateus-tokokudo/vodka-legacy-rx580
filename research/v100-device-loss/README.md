@@ -26,3 +26,19 @@ A consequential environment difference: the December 25 [0.9.2-a baseline report
 ## Matched hardware DRED diagnostic
 
 The exact minimal 0.10.1 ordinary package (BUILD-ID 9320528cf576-20261229201029) was run again with only LARP_D3D12_DRED=hw added. Hardware auto-breadcrumbs and page-fault reporting were confirmed active, FG off, default grouped/mixed mesh preparation active (116 actual PREP_FAST receipts). No screenshots; idle GPU preflight, copied test state and same scripted input. It completed 600.85 seconds in the world and exited normally (runtime and launcher both 0); no device-removal or error entry, hence no GPU-fault breadcrumbs or page-fault allocation receipt. Median periodic host FPS 6.4 (156.4 ms), median GPU 100%, peak 7088 MiB. This represents a major timing/performance perturbation, not a production workaround and not a normal-path stability PASS. Paired ordinary mode failed at 289.6 s. The next discriminating experiment is a verified older-driver A/B, not repeated random toggles. No driver change has been made; no 0.10.1 release.
+
+## Work-count comparison (same existing logs)
+
+The hardware DRED run did not just change frame timing; it also submitted substantially less work during the observed world interval. Sum the periodic send-as-prepared receipt counters only for windows wholly contained between the positive world receipt and the first logged 0x887A0005 (or normal exit). These are the reported send-prep frame counters, not independent presented-frame counts, and the incomplete beginning/end windows are excluded.
+
+| Run | Fully contained seconds | Frame receipts | Calls |
+|---|---:|---:|---:|
+| Minimal ordinary | 285 | 6023 | 53472 |
+| Minimal compute-run 64 | 255 | 5449 | 48882 |
+| Integrated scalar prep | 315 | 6483 | 57161 |
+| Official 0.9.2-a ordinary | 360 | 7482 | 66990 |
+| Minimal hardware DRED (normal exit) | 595 | 3976 | 34311 |
+
+DRED exceeded the wall-clock failure times but did not exceed even the earliest observed failure's measured work count. This is an additional reason not to treat its ten-minute survival as a correctness or stability result. These five observations do not establish a shared frame-count threshold; they further limit the interpretation of the diagnostic. No extra game runs were needed for this comparison.
+
+An external [RTX 2070 Super report #363](https://github.com/cgz12345/vodka-legacy/issues/363) describes sudden degradation and 0x887A0005 on reportedly Continued 1.1.3 and 1.1.4 with hardware RT/RAW reflections. Exact source/build and driver discrepancy (621.40 vs 621.47) are unconfirmed; existing logs requested. Same HRESULT is not evidence of the same initiating cause. Do not disable hardware RT or alter broad driver policy based on this report.
