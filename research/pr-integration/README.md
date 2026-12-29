@@ -18,4 +18,13 @@ Exact integrated candidate tree 2ab56327d8f0d0bd75ee5cd1b5a1701fb8156ee8 include
 
 ## Cumulative modern integration
 
-All six newly adapted source leaves (including #163, #212, #342, separate #18 and #361 contributions) now apply together on the existing integrated 0.10.1 development source. The exact cumulative tree is a9d3f0bba4267ae724b57a9cf281b1602397609d; [CI 52619855055](https://github.com/cgz12345/vodka-legacy/actions/runs/52619855055) reconstructed it and is running shared regression and package tests. No old PR branch is merged into the default branch. Native hardware compatibility/actual stability is still a release blocker. This is not evidence of a physical gameplay or FPS fix.
+All six newly adapted source leaves (including #163, #212, #342, separate #18 and #361 contributions) now apply together on the existing integrated 0.10.1 development source. The exact cumulative tree is a9d3f0bba4267ae724b57a9cf281b1602397609d; [CI 52619855055](https://github.com/cgz12345/vodka-legacy/actions/runs/52619855055) reconstructed it and completed shared regression and ordinary package tests successfully. No old PR branch is merged into the default branch. Native hardware compatibility/actual stability is still a release blocker. This is not evidence of a physical gameplay or FPS fix.
+
+## Complete internal candidate (CI passed)
+
+- CI 52619855055 / artifact 18186599105: overlay and 53 exact runtime regressions, Wine-only safety policy, ordinary package and five-profile embedded manifest checks all passed.
+- Source commit e8fc10ccf9fdf4610d6f9aa3157b956afa80576c; exact tree a9d3f0bba4267ae724b57a9cf281b1602397609d; BUILD-ID e8fc10ccf9fd-20261229215241.
+- Outer artifact SHA256 50c2efc0402da861ccd496153cc6510c1b0dcca4dba20de517df02661ed0223e; inner package SHA256 ef5ae42e29e7d9c091de6033ee25f5c7101acc399a0f813631a8964691f0842e. Independent ZIP CRC: all 372 entries valid. Runtime SHA256 3bd02a3422c29f78b1ca9461705c96210143f6ad26d74743ac61420146f96bb4; launcher SHA256 b123629a0157847c44def1b47d728a086e84cfda90604a9c6ca011b58e89b785.
+- Manifest receipt d498d82f64163aa6; nvidia, amd, amd-rdna2, amd-rdna4 and amd-wine, 25904 programs each. Package remains internal and unreleased; no ordinary V100 stability result for these exact bytes.
+- [RX 5500 XT community confirmation](https://github.com/cgz12345/vodka-legacy/issues/354#issuecomment-8201706963): the requested grouped-prep-off comparison stabilized textures, with no meaningful FPS gain reported. This supports the already staged narrow 1002:7340 compatibility policy, not universal RDNA1 or physical FPS validation of this exact candidate.
+- Release gate remains blocked by actual ordinary-path V100 device loss on earlier candidates and official 0.9.2-a/0.10.0 in the current environment; see [device-loss isolation](../v100-device-loss/README.md). DRED timing perturbation is not a release workaround.
