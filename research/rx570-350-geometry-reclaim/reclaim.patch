@@ -1,0 +1,235 @@
+diff --git a/crates/larp-gpu/src/pieces.rs b/crates/larp-gpu/src/pieces.rs
+index ec9e5a5..49fedbe 100644
+--- a/crates/larp-gpu/src/pieces.rs
++++ b/crates/larp-gpu/src/pieces.rs
+@@ -138,6 +138,8 @@ pub(crate) const CHUNK_NORMAL: u64 = 4 << 20;
+ pub(crate) const CHUNK_TIGHT: u64 = 2 << 20;
+ /// Shorter than the 500 ms sparse idle window under pressure.
+ const RECENT_EMPTY_MS: u64 = 450;
++/// Idle time after all units of a committed buffer are settled.
++const WHOLE_EMPTY_RECLAIM_MS: u64 = 2_000;
+ /// Upload memory is cut from buffers of this size; a request over
+ /// [`OWN_UPLOAD`] gets a buffer of its own.
+ const UPLOAD: u64 = 32 << 20;
+@@ -330,6 +332,7 @@ struct Space {
+     chunk_units: u32,
+     chunk_used: Vec<u32>,
+     chunk_emptied_ms: Vec<u64>,
++    whole_empty_since_ms: u64,
+ }
+ 
+ impl Space {
+@@ -340,6 +343,7 @@ impl Space {
+             chunk_units: (chunk / UNIT) as u32,
+             chunk_used: vec![0; count],
+             chunk_emptied_ms: vec![0; count],
++            whole_empty_since_ms: 0,
+         }
+     }
+ 
+@@ -354,6 +358,7 @@ impl Space {
+     }
+ 
+     fn take(&mut self, first: u32, n: u32) {
++        self.whole_empty_since_ms = 0;
+         take_range(&mut self.free, first, n);
+         self.adjust_chunks(first, n, true, 0);
+     }
+@@ -362,6 +367,16 @@ impl Space {
+     fn release(&mut self, first: u32, n: u32, now_ms: u64) {
+         give(&mut self.free, first, n);
+         self.adjust_chunks(first, n, false, now_ms);
++        if self.free.len() == 1 && self.free.get(&0) == Some(&UNITS) {
++            self.whole_empty_since_ms = now_ms;
++        }
++    }
++
++    fn fully_empty_for_reclaim(&self, now_ms: u64) -> bool {
++        self.whole_empty_since_ms != 0
++            && now_ms.saturating_sub(self.whole_empty_since_ms) >= WHOLE_EMPTY_RECLAIM_MS
++            && self.free.len() == 1 && self.free.get(&0) == Some(&UNITS)
++            && self.chunk_used.iter().all(|&used| used == 0)
+     }
+ 
+     fn adjust_chunks(&mut self, first: u32, n: u32, add: bool, now_ms: u64) {
+@@ -582,24 +597,59 @@ impl State {
+                     drop(span);
+                 }
+                 Rest::Own(slot) => {
+-                    if let Some(b) = self.buffers.remove(&slot) {
+-                        let mut shadows = SHADOWS.write().unwrap_or_else(|e| e.into_inner());
+-                        for s in slot..slot + b.slots {
+-                            self.taken[s as usize] = false;
+-                            if let Some(e) = shadows.get_mut(s as usize) {
+-                                *e = None;
+-                            }
+-                        }
+-                        // Views staged there answer no more.
+-                        let start = slot_address(slot);
+-                        crate::descriptor::stage::changed(start, start + u64::from(b.slots) * LARGE);
+-                        // Lists not yet run that still hold the host copy
+-                        // keep the buffer.
+-                        drop(b);
+-                    }
++                    self.retire_slot(slot);
+                 }
+             }
+         }
++        static RECLAIM: OnceLock<bool> = OnceLock::new();
++        if *RECLAIM.get_or_init(|| std::env::var_os("LARP_GEOMETRY_RECLAIM_EMPTY").is_some_and(|v| v == "1")) {
++            self.reclaim_empty_whole_at(crate::host::now_ms(), crate::cardmem::pressure_level(), crate::vendor::hold_freed());
++        }
++    }
++
++    /// Reuse the existing own-buffer retirement path after all users settle.
++    fn retire_slot(&mut self, slot: u32) {
++        if let Some(b) = self.buffers.remove(&slot) {
++            let mut shadows = SHADOWS.write().unwrap_or_else(|e| e.into_inner());
++            for s in slot..slot + b.slots {
++                self.taken[s as usize] = false;
++                if let Some(e) = shadows.get_mut(s as usize) {
++                    *e = None;
++                }
++            }
++            let start = slot_address(slot);
++            crate::descriptor::stage::changed(start, start + u64::from(b.slots) * LARGE);
++            // Outstanding Arc owners still retain the host copy; retirement
++            // is not proof of immediate GPU residency relief.
++            drop(b);
++        }
++    }
++
++    fn reclaim_empty_whole_at(&mut self, now_ms: u64, pressure: u32, hold_freed: bool) -> bool {
++        if pressure < 3 || !hold_freed { return false; }
++        let pending_for = |slot| {
++            let matches_slot = |rest: &Rest| match rest {
++                Rest::Units(s, ..) | Rest::Own(s) => *s == slot,
++            };
++            self.held.iter().any(|(_, rest)| matches_slot(rest))
++                || self.resting.iter().any(|(_, rest)| matches_slot(rest))
++        };
++        let slot = self.buffers.iter().find_map(|(&slot, b)| {
++            let space = b.space.as_ref()?;
++            if b.sparse.is_some() || !space.fully_empty_for_reclaim(now_ms) { return None; }
++            let start = slot_address(slot);
++            if self.pieces.range(start..start + LARGE).next().is_some() || pending_for(slot) {
++                return None;
++            }
++            Some(slot)
++        });
++        if let Some(slot) = slot {
++            self.retire_slot(slot);
++            tracing::info!(slot, retired_mb = LARGE >> 20, "pieces: fully settled idle committed geometry buffer retired; owners may retain backing");
++            true
++        } else {
++            false
++        }
+     }
+ 
+     /// The first run of `n` free slots.
+@@ -2897,6 +2947,84 @@ mod held_tests {
+         state().as_mut().unwrap().release(address);
+     }
+ 
++    #[test]
++    fn empty_whole_reclaim_waits_for_pressure_idle_and_pending_lists() {
++        if run_with_hold_freed(
++            "pieces::held_tests::empty_whole_reclaim_waits_for_pressure_idle_and_pending_lists", "1",
++        ) { return; }
++        setup_table();
++        let mut g = state();
++        let s = g.as_mut().unwrap();
++        assert!(!s.reclaim_empty_whole_at(10_000, 4, true));
++        let space = s.buffers.get_mut(&0).unwrap().space.as_mut().unwrap();
++        space.take(0, 2);
++        space.release(0, 2, 0);
++        assert!(!s.reclaim_empty_whole_at(10_000, 4, true));
++        let space = s.buffers.get_mut(&0).unwrap().space.as_mut().unwrap();
++        space.take(0, 2);
++        space.release(0, 1, 10);
++        assert!(!s.reclaim_empty_whole_at(10_000, 4, true));
++        let space = s.buffers.get_mut(&0).unwrap().space.as_mut().unwrap();
++        space.release(1, 1, 20);
++        assert!(!s.reclaim_empty_whole_at(2019, 4, true));
++        assert!(!s.reclaim_empty_whole_at(2020, 2, true));
++        assert!(!s.reclaim_empty_whole_at(2020, 4, false));
++        s.resting.push_back((u64::MAX, Rest::Units(0, 0, 1, None)));
++        assert!(!s.reclaim_empty_whole_at(2020, 4, true));
++        s.resting.pop_back();
++        let space = s.buffers.get_mut(&0).unwrap().space.as_mut().unwrap();
++        space.take(0, 1);
++        space.release(0, 1, 30);
++        assert!(!s.reclaim_empty_whole_at(2020, 4, true));
++        assert!(s.reclaim_empty_whole_at(2030, 4, true));
++        assert!(s.buffers.is_empty());
++        assert_eq!(s.free_slots(1), Some(0));
++        assert!(!s.reclaim_empty_whole_at(5000, 4, true));
++    }
++
++    #[test]
++    fn whole_reclaim_respects_actual_parked_list_and_submission_retirement() {
++        if run_with_hold_freed(
++            "pieces::held_tests::whole_reclaim_respects_actual_parked_list_and_submission_retirement", "1",
++        ) { return; }
++        setup_table();
++        let (first, span) = place();
++        let parked = crate::list::parked_thin_for_test();
++        release_piece(first);
++        crate::queue::present_for_test(15);
++        drain_settle();
++        {
++            let mut g = state();
++            let s = g.as_mut().unwrap();
++            assert_eq!(s.held.len(), 1);
++            assert!(!s.reclaim_empty_whole_at(10_000, 4, true));
++        }
++        test_mark_submission_started(1);
++        crate::queue::present_for_test(1);
++        drain_settle();
++        {
++            let mut g = state();
++            let s = g.as_mut().unwrap();
++            assert!(s.held.is_empty());
++            assert_eq!(s.resting.front().map(|r| r.0), Some(1));
++            assert!(!s.reclaim_empty_whole_at(10_000, 4, true));
++        }
++        assert!(span.upgrade().is_some());
++        test_finish_submission(1);
++        drain_settle();
++        {
++            let mut g = state();
++            let s = g.as_mut().unwrap();
++            let idle = s.buffers[&0].space.as_ref().unwrap().whole_empty_since_ms;
++            assert_ne!(idle, 0);
++            assert!(!s.reclaim_empty_whole_at(idle + WHOLE_EMPTY_RECLAIM_MS - 1, 4, true));
++            assert!(s.reclaim_empty_whole_at(idle + WHOLE_EMPTY_RECLAIM_MS, 4, true));
++            assert_eq!(s.free_slots(1), Some(0));
++        }
++        assert!(span.upgrade().is_none());
++        drop(parked);
++    }
++
+     fn drain_settle() {
+         let (mut copies, mut holds) = (Vec::new(), Vec::new());
+         take_into(&mut copies, &mut holds);
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 255e8a7..6ec64e4 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -105,6 +105,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_CARD_HEAP_MB",
+     "LARP_GEOMETRY_CHUNK_MB",
+     "LARP_GEOMETRY_FULLEST_FIRST",
++    "LARP_GEOMETRY_RECLAIM_EMPTY",
+     "LARP_FED_DIRECT",
+     "LARP_RT_TRANSIENT_POOL",
+     // Sparse buffers vs whole committed buffers only changes resource
+@@ -1538,7 +1539,7 @@ mod tests {
+             "LARP_LOADED_DETILE", "LARP_SDL", "LARP_HDR_PAPER_WHITE", "LARP_HDR_MAX_NITS",
+             "LARP_UPLOAD_ARENA_SHARED", "LARP_UPLOAD_ARENA_AHEAD", "LARP_HEAP_GROW_ONE", "LARP_UPLOAD_HEAP_RETAIN",
+             "LARP_ASYNC_RESIDENT", "LARP_MIPS_READ_POOL", "LARP_TEXTURE_ALLOC_INFO_CACHE", "LARP_TEXHEAP_FAST_SEARCH",
+-            "LARP_GEOMETRY_CHUNK_MB", "LARP_GEOMETRY_FULLEST_FIRST",
++            "LARP_GEOMETRY_CHUNK_MB", "LARP_GEOMETRY_FULLEST_FIRST", "LARP_GEOMETRY_RECLAIM_EMPTY",
+             "LARP_FED_DIRECT", "LARP_SPARSE_BUFFERS", "LARP_RT_TRANSIENT_POOL",
+             "LARP_RT_COMPACT_SEGREGATE", "LARP_RT_SCOPED_BARRIERS", "LARP_GUARD_RT_DISPATCH",
+             "LARP_RT_PREBUILD_MEMO", "LARP_RT_SERIAL_BUILDS", "LARP_RT_BUILD_LOG", "LARP_INDIRECT_ADAPTIVE_SPLIT", "LARP_CLAMP_HOIST",
