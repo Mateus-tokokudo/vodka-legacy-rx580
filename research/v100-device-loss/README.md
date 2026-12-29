@@ -1,0 +1,19 @@
+# V100 device-loss isolation – December 30, 2026
+
+These are private development hardware runs reported as aggregate results; no game data, save files or user paths are included. Adapter PCI 10de:1db1 Tesla V100-SXM2-16GB, NVIDIA driver 582.99, 1920×1080 output with XeSS Balanced, FG and DRED off, no screenshot capture. Isolated copied test state and same scripted input sequence where possible. Low background GPU activity was checked. World duration below is measured from the first positive world receipt until device loss, not wall-clock time from launcher startup. FPS is host periodic-statistic median where available, not a frame-time benchmark.
+
+| Package / change | Time from first world receipt | Outcome |
+|---|---:|---|
+| Released 0.10.0, default launcher, BUILD-ID 09c7c932ddef-20261228184115 | 237.3 s | DEVICE_REMOVED 0x887A0005 |
+| Integrated 0.10.1, default launcher, 3516b9ef6da6-20261229173817 | 261.9 s | Same error |
+| Integrated 0.10.1, only LARP_MESH_GROUPED_PREP=0 | 325.3 s | Same error, no mixed PREP_FAST calls |
+| Minimal 0.10.1, default launcher, 9320528cf576-20261229201029 | 289.6 s | Same error, 21.4 FPS periodic median |
+| Minimal 0.10.1, only LARP_COMPUTE_RUN=64 | 261.6 s | Same error, 21.5 FPS periodic median |
+
+The [integrated](https://github.com/cgz12345/vodka-legacy/actions/runs/52575807565) and [minimal](https://github.com/cgz12345/vodka-legacy/actions/runs/52602838066) candidates passed build and package validation, but neither passed a 600-second actual-world stability gate. Released 0.10.0 also reproduces the error. This is not proof that the newer AMD fixes caused the problem; nor is it proof that all packages share the same mechanism. Disabling mixed mesh preparation and enabling compute-run synchronization did not prevent the observed failures. Do not adopt either workaround globally.
+
+In three runs with in-flight pipeline lists, 262, 170 and 106 distinct shader hashes were reported; intersection contained only 9146291b38ea9ce1 (BatchCullInitArgs), a normal repeated culling program, not a fault attribution. Two other runs had no in-flight list receipts. Several first allocation failure observations varied by pool, size and call site (read-back 256 bytes, upload staging 12,042,624 and 33,554,432 bytes); an allocation reporting device loss or a required eight-byte copy failure is not proof that it initiated the fault. No active in-flight list by itself identifies the failing command without hardware breadcrumbs. Last send-as-prepared receipts in all five runs had zero split calls, weakening the hypothesis that splitting itself is necessary. Prior DRED-on run had no device loss, but used a different candidate and is not a matched causal test.
+
+Next: run an exact official 0.9.2-a version control with the same driver and closest matching test state/route. If old version does not reproduce, prioritize source diffs in resource ownership, fence/retirement, and newer host scheduling; if it also fails, investigate an environmental or common path without assigning blame. The new opt-in LARP_HOLD_FREED protects objects named by not-yet-submitted command lists but upstream explicitly reports high memory retention under some conditions. Do not enable globally or as a replacement for targeted validation. DRED comparison should record whether it changes timing/path and must not claim a reproducible cause without a fault receipt. No release decision is made from this audit.
+
+User-facing release remains v0.10.0. New verified RDNA1 fixes and other community leaves remain staged separately until adequate real package validation.
