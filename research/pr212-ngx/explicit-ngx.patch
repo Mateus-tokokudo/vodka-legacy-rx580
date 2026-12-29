@@ -1,0 +1,257 @@
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 1087c8b..7468245 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -1090,10 +1090,18 @@ fn rr_runtime_present(model: Option<&str>) -> bool {
+ pub fn prepare() -> Result<String, String> {
+     let _zone = larp_tracy::zone!("upscaler: prepare");
+     let host = crate::host::host().ok_or("no host D3D12 device")?;
+-    if crate::vendor::policy().vendor != crate::vendor::Vendor::Nvidia {
+-        return Err("DLSS requires an NVIDIA adapter".to_owned());
+-    }
+-    let (module, core) = load_core()?;
++    let explicit = std::env::var_os("LARP_NGX_CORE").filter(|p| !p.is_empty());
++    let route = crate::vendor::ngx_sr_route(explicit.is_some());
++    let external = route == crate::vendor::NgxSrRoute::External;
++    let (module, core) = match route {
++        crate::vendor::NgxSrRoute::Native => load_core()?,
++        crate::vendor::NgxSrRoute::External => {
++            let path = explicit.as_ref().ok_or("Missing explicit core path")?;
++            let sha = std::env::var("LARP_NGX_CORE_SHA256").map_err(|_| "Explicit HelixSR requires LARP_NGX_CORE_SHA256")?;
++            nr::load_user_sr_core(std::path::Path::new(path), &sha)?
++        }
++        crate::vendor::NgxSrRoute::Unavailable => return Err("DLSS requires an NVIDIA adapter; experimental explicit HelixSR is native AMD/Intel only".into()),
++    };
+     let init = export(module, c"NVSDK_NGX_D3D12_Init_ProjectID")?;
+     let get_capability = export(module, c"NVSDK_NGX_D3D12_GetCapabilityParameters")?;
+     let allocate = export(module, c"NVSDK_NGX_D3D12_AllocateParameters")?;
+@@ -1122,7 +1130,7 @@ pub fn prepare() -> Result<String, String> {
+         )
+     };
+     // The model's folder (plus any Reflex 2 latewarp folder), searched after the program's own.
+-    let model = std::env::var("LARP_DLSS_PATH").ok().filter(|p| !p.trim().is_empty());
++    let model = (!external).then(|| std::env::var("LARP_DLSS_PATH").ok().filter(|p| !p.trim().is_empty())).flatten();
+     let mut extra_dirs: Vec<String> = Vec::new();
+     for extra in [
+         std::env::var("LARP_LATEWARP_PATH").ok(),
+@@ -1133,7 +1141,7 @@ pub fn prepare() -> Result<String, String> {
+     .flatten()
+     {
+         let t = extra.trim();
+-        if !t.is_empty() && !model.iter().chain(&extra_dirs).any(|d| d.eq_ignore_ascii_case(t)) {
++        if !external && !t.is_empty() && !model.iter().chain(&extra_dirs).any(|d| d.eq_ignore_ascii_case(t)) {
+             extra_dirs.push(t.to_owned());
+         }
+     }
+@@ -1189,7 +1197,7 @@ pub fn prepare() -> Result<String, String> {
+     let init_result = map.get_i32(c"SuperSampling.FeatureInitResult");
+     let rr_capable = map.get_i32(c"SuperSamplingDenoising.Available") == Some(1)
+         && map.get_i32(c"SuperSamplingDenoising.NeedsUpdatedDriver").is_none_or(|v| v == 0);
+-    let rr_available = rr_capable && rr_runtime_present(model.as_deref());
++    let rr_available = !external && rr_capable && rr_runtime_present(model.as_deref());
+     // SAFETY: a map from `get_capability`, which the caller destroys.
+     unsafe { destroy(caps) };
+     drop(held);
+diff --git a/crates/larp-gpu/src/dlss/nr.rs b/crates/larp-gpu/src/dlss/nr.rs
+index 9f6c1fd..0faf709 100644
+--- a/crates/larp-gpu/src/dlss/nr.rs
++++ b/crates/larp-gpu/src/dlss/nr.rs
+@@ -49,6 +49,7 @@
+ //! goes through the model). A floating-point HDR picture (scRGB) is shown
+ //! as it is; the title presents HDR10.
+ 
++pub(super) use runtime::load_user_sr_core;
+ mod runtime;
+ mod timing;
+ 
+diff --git a/crates/larp-gpu/src/dlss/nr/runtime.rs b/crates/larp-gpu/src/dlss/nr/runtime.rs
+index 3306571..1a17f71 100644
+--- a/crates/larp-gpu/src/dlss/nr/runtime.rs
++++ b/crates/larp-gpu/src/dlss/nr/runtime.rs
+@@ -389,6 +389,10 @@ fn same_location(path: &Path, resolved: &Path) -> bool {
+ }
+ 
+ fn local_copy(dir: &Path) -> Result<Option<LocalCopy>, &'static str> {
++    local_named_copy(dir, RUNTIME)
++}
++
++fn local_named_copy(dir: &Path, filename: &str) -> Result<Option<LocalCopy>, &'static str> {
+     if !local(dir) {
+         return Err(NOT_LOCAL);
+     }
+@@ -401,7 +405,7 @@ fn local_copy(dir: &Path) -> Result<Option<LocalCopy>, &'static str> {
+         };
+         parents.push(handle);
+     }
+-    let path = dir.join(RUNTIME);
++    let path = dir.join(filename);
+     let Some(model) = open_pinned_model(&path, &parents)? else {
+         return Ok(None);
+     };
+@@ -414,6 +418,64 @@ fn local_copy(dir: &Path) -> Result<Option<LocalCopy>, &'static str> {
+     }))
+ }
+ 
++// #212: explicit user-supplied core, not the signed/pinned Feature 18
++// model. The digest identifies the file the user chose; it is not a claim
++// of trustworthiness or ABI compatibility.
++fn user_sr_copy(path: &Path, sha: &str) -> Result<LocalCopy, &'static str> {
++    if !local(path)
++        || !path.file_name().is_some_and(|v| v.eq_ignore_ascii_case("helixsr.dll"))
++        || sha.len() != 64 || !sha.bytes().all(|v| v.is_ascii_hexdigit())
++    {
++        return Err("Use an absolute local helixsr.dll and its explicit SHA-256");
++    }
++    let dir = path.parent().ok_or(NOT_LOCAL)?;
++    let copy = local_named_copy(dir, path.file_name().and_then(|v| v.to_str()).ok_or(NOT_LOCAL)?)?
++        .ok_or("Explicit HelixSR core is missing")?;
++    let len = copy.model.metadata().map_err(|_| UNVERIFIED)?.len();
++    if len == 0 || len > 512 * 1024 * 1024 {
++        return Err("Explicit HelixSR core has an invalid size");
++    }
++    let actual = digest::sha256(&copy.model).ok_or("Cannot hash explicit HelixSR core")?;
++    if !actual.eq_ignore_ascii_case(sha) { return Err("Explicit HelixSR core SHA-256 mismatch"); }
++    copy.recheck(path)?;
++    Ok(copy)
++}
++
++pub(in crate::dlss) fn load_user_sr_core(path: &Path, sha: &str) -> Result<(usize, String), String> {
++    use std::os::windows::ffi::OsStrExt;
++    use windows_sys::Win32::Foundation::FreeLibrary;
++    use windows_sys::Win32::System::LibraryLoader::{GetModuleFileNameW, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
++    // Process lifetime pin: NGX initialization may keep callbacks and cached
++    // function pointers even if the subsequent capability probe rejects it.
++    static CORE: OnceLock<Result<(usize, LocalCopy), String>> = OnceLock::new();
++    let found = CORE.get_or_init(|| {
++        let copy = user_sr_copy(path, sha).map_err(str::to_owned)?;
++        let wide: Vec<_> = path.as_os_str().encode_wide().chain(Some(0)).collect();
++        // Explicit user opt-in + digest, pinned local file; never search
++        // CWD, PATH or other unverified companion DLL directories.
++        let module = unsafe { LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) };
++        if module.is_null() {
++            return Err(format!("Cannot load explicit HelixSR core ({})", std::io::Error::last_os_error()));
++        }
++        let mut name = vec![0u16; 32768];
++        let n = unsafe { GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) } as usize;
++        if n == 0 || n >= name.len() {
++            unsafe { FreeLibrary(module) };
++            return Err("Cannot identify loaded explicit core".into());
++        }
++        let loaded = PathBuf::from(std::ffi::OsString::from_wide(&name[..n]));
++        if !same_location(path, &loaded) || copy.recheck(&loaded).is_err() {
++            unsafe { FreeLibrary(module) };
++            return Err("Loaded explicit core identity mismatch".into());
++        }
++        Ok((module as usize, copy))
++    });
++    match found {
++        Ok((module, _)) => Ok((*module, "explicit user HelixSR (SR only)".into())),
++        Err(reason) => Err(reason.clone()),
++    }
++}
++
+ fn open_pinned_model(path: &Path, parents: &[File]) -> Result<Option<File>, &'static str> {
+     let Some(model) = open_component(path, false)? else {
+         return Ok(None);
+@@ -1368,6 +1430,26 @@ mod tests {
+             .join(format!("larp-nr-{label}-{}", std::process::id()))
+     }
+ 
++    #[test]
++    fn user_sr_core_preflight_pins_and_hashes_without_loading() {
++        let root = local_fixture_root("user-sr");
++        std::fs::create_dir(&root).unwrap();
++        let path = root.join("helixsr.dll");
++        std::fs::write(&path, b"test bytes, never load").unwrap();
++        let sha = digest::sha256(&b"test bytes, never load"[..]).unwrap();
++        assert!(user_sr_copy(Path::new("helixsr.dll"), &sha).is_err());
++        assert!(user_sr_copy(&path, "").is_err());
++        assert!(user_sr_copy(&path, &"0".repeat(64)).is_err());
++        assert!(user_sr_copy(&root.join("other.dll"), &sha).is_err());
++        let copy = user_sr_copy(&path, &sha).unwrap();
++        assert!(OpenOptions::new().write(true).open(&path).is_err());
++        assert!(std::fs::rename(&path, root.join("other.dll")).is_err());
++        assert!(copy.recheck(&path).is_ok());
++        drop(copy);
++        std::fs::remove_file(path).unwrap();
++        std::fs::remove_dir(root).unwrap();
++    }
++
+     #[test]
+     fn invalid_signed_model_stops_discovery_even_with_a_silent_driver() {
+         let root = local_fixture_root("invalid");
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 255e8a7..f0aa9a7 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -520,6 +520,8 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_ALIAS_SHARE_MIN",
+     // SDK discovery paths do not change the title's pipeline descriptions.
+     "LARP_DLSS_PATH",
++    "LARP_NGX_CORE",
++    "LARP_NGX_CORE_SHA256",
+     "LARP_DLSS_INT8_DIR",
+     "LARP_STREAMLINE_DIR",
+     "LARP_FSR_PATH",
+@@ -1628,7 +1630,7 @@ mod tests {
+             "LARP_SL_PRELOAD", "LARP_SWAPCHAIN_BUFFERS", "LARP_MEM_LOG", "LARP_LOG_FILE",
+             "LARP_TRANSITION_RUNS", "LARP_COALESCE_LIST_BARRIERS",
+             "LARP_SHARPENING", "LARP_SHARPENER", "LARP_SHARPEN_RCAS_TILE",
+-            "LARP_DLSS_PATH", "LARP_FSR_PATH", "LARP_XESS_PATH",
++            "LARP_DLSS_PATH", "LARP_FSR_PATH", "LARP_XESS_PATH", "LARP_NGX_CORE", "LARP_NGX_CORE_SHA256",
+             "LARP_DLSS_INT8_DIR", "LARP_STREAMLINE_DIR", "LARP_DUALSENSE",
+             "LARP_STRIPED_SWEEP", "LARP_UPLOAD_TAILS",
+             "LARP_CLEAN_EXIT", "LARP_CLEAN_EXIT_TIMEOUT_MS",
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 9e3314a..2b8d199 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -39,6 +39,37 @@ impl Vendor {
+     }
+ }
+ 
++/// #212: native NGX is unchanged; an explicit compatibility core is
++/// an experimental SR-only option for native AMD/Intel, never a vendor spoof.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub(crate) enum NgxSrRoute { Native, External, Unavailable }
++
++fn ngx_sr_route_for(vendor: Vendor, wine: bool, asked: bool) -> NgxSrRoute {
++    match vendor {
++        Vendor::Nvidia => NgxSrRoute::Native,
++        Vendor::Amd | Vendor::Intel if !wine && asked => NgxSrRoute::External,
++        _ => NgxSrRoute::Unavailable,
++    }
++}
++
++pub(crate) fn ngx_sr_route(asked: bool) -> NgxSrRoute {
++    let p = policy();
++    ngx_sr_route_for(p.vendor, p.translator.wine, asked)
++}
++
++#[test]
++fn user_ngx_sr_route_never_changes_native_or_wine_policy() {
++    for wine in [false, true] {
++        for asked in [false, true] {
++            assert_eq!(ngx_sr_route_for(Vendor::Nvidia, wine, asked), NgxSrRoute::Native);
++            for vendor in [Vendor::Amd, Vendor::Intel] {
++                assert_eq!(ngx_sr_route_for(vendor, wine, asked), if !wine && asked { NgxSrRoute::External } else { NgxSrRoute::Unavailable });
++            }
++            assert_eq!(ngx_sr_route_for(Vendor::Other(0), wine, asked), NgxSrRoute::Unavailable);
++        }
++    }
++}
++
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub(crate) enum GpuFamily {
+     Rdna2,
+@@ -1984,10 +2015,6 @@ mod tests {
+             ),
+             ("host.rs", "if policy.vendor == crate::vendor::Vendor::Nvidia {"),
+             // Vendor-specific SDK eligibility and replay adapter verification.
+-            (
+-                "dlss.rs",
+-                "if crate::vendor::policy().vendor != crate::vendor::Vendor::Nvidia {",
+-            ),
+             ("dlss/nr/runtime.rs", "if vendor != Vendor::Nvidia || wine {"),
+             (
+                 "reflex.rs",
