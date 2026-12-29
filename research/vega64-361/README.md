@@ -21,3 +21,7 @@ Critical negative result: prior #345 0008 root-signature/b0 space3 layout change
 
 The independently ported #163 first retirement snapshot plus #18 frame-gap diagnostic has now passed [CI 52591130596](https://github.com/cgz12345/vodka-legacy/actions/runs/52591130596) on wrapper `33a8efb83ea158f8d46385e103b3c80ad75c1fc0`. Internal diagnostic only; no reset policy change or physical gameplay claim. Keep 0.10.1 release validation attached to its exact existing 731f package; this audit does not change that package or assert general Vega64 improvements. Source attribution retained for future safe ports.
 
+## Independent leaf validation
+
+- 0008: Wine-only already-loaded mod hook startup delay port, source tree b8b404a713d1cccb1987fe464a9d73dae9de63d1. [Native build and ten policy assertions passed](https://github.com/cgz12345/vodka-legacy/actions/runs/52607994955). Default on native Windows remains zero; actual Wine mod startup not yet tested.
+- 0013: extend the existing unordered disjoint copy planner from 64 to 256 ranges, preserve canonical fallback for any overlap, zero length, overflow or larger group. No upload synchronization, resource retirement, legacy barriers or shader ABI changes. [CI](https://github.com/cgz12345/vodka-legacy/actions/runs/52613333890) pending. Exact independent tree bae7c564a2ee2d7ad469c3a32f38690b3d967b0e. Performance unverified in game.
