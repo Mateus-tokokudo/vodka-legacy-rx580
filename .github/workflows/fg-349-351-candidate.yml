@@ -1,0 +1,129 @@
+name: Unpublished FSR ownership and extent candidate package
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - '.github/workflows/fg-349-351-candidate.yml'
+      - 'research/fg-349-351/present-source-hold.patch'
+      - 'research/fg-349-351/release-interval.patch'
+      - 'research/fg-349-351/output-motion-extents.patch'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-and-build:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve the exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/fg-349-351
+            research/release-0100/translation
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - uses: actions/download-artifact@v4
+        with:
+          name: virage-073-pinned-preflight-research-879c52ffcac9f9ea43d384add0fa6d7235020c6b
+          run-id: 51838008063
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: virage-bundle
+      - name: Reconstruct exact released source and cumulative tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.0 --repo $env:GITHUB_REPOSITORY --pattern vodka-legacy-v0.10.0-source.zip --dir .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = 'vodka-legacy-v0.10.0-source.zip'
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -cne '85980b76eaf0a8901b0aa83725276da9251238f88b5f91be6d66d514a7317ed6') { throw 'Release source digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath expanded
+          Move-Item -LiteralPath expanded/vodka-legacy-v0.10.0 -Destination source
+          git -C source init -q
+          git -C source add -f -- .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exec = @('linux/build-native.sh','linux/build.sh','linux/common.sh','linux/fetch-ffx.sh','linux/run.sh','linux/setup.sh','linux/tests/fetch-ffx.sh','linux/tests/launcher.sh')
+          git -C source update-index --chmod=+x -- $exec
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((git -C source write-tree) -cne '8cb7406e3b7bede9ca5f3fec88e995e6e52ce197') { throw 'Archive tree mismatch' }
+          git -C source config user.name 'Vodka Legacy CI'
+          git -C source config user.email 'ci@example.invalid'
+          git -C source commit --no-gpg-sign -qm 'Exact archived release source'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $patches = @(
+            @{ Path='research/fg-349-351/present-source-hold.patch'; Sha='f0212a7e9e889c249228e6691ee7ae8fe226d4fce6571bb7dc7ff5d8afcd774c'; Tree='ee053ee028b502c742005349fbb840e7b296664b' },
+            @{ Path='research/fg-349-351/release-interval.patch'; Sha='3ba25718d01b80106f35eee17e2acfc93c4bc9c591939b964717641c952a4d6e'; Tree='7c2e0528c5bc693aabd1b61a83925c37baba5e6f' },
+            @{ Path='research/fg-349-351/output-motion-extents.patch'; Sha='f37a0f8d659a104d4bbe3dd6e9ee42d37bb362902145c297b9aae6cc9c9e53ea'; Tree='de9c5d4c41c66fc060ea55b62bbb3d655cb8ab9e' }
+          )
+          foreach ($entry in $patches) {
+            $patch = (Resolve-Path $entry.Path).Path
+            if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne $entry.Sha) { throw 'Patch mismatch' }
+            git -C source apply --index $patch
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ((git -C source write-tree) -cne $entry.Tree) { throw 'Patched tree mismatch' }
+          }
+          git -C source diff --cached --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C source commit --no-gpg-sign -qm 'Unpublished FSR ownership and extent candidate'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C source rev-parse HEAD 'HEAD^{tree}' | Set-Content source-identity.txt
+          if (git -C source status --porcelain) { throw 'Dirty candidate' }
+      - name: Prepare pinned FFX and compiler
+        run: |
+          New-Item -ItemType Directory -Force source/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Run overlay and exact FSR regressions together
+        working-directory: source
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          cargo test --locked -p larp-overlay 2>&1 | Tee-Object -FilePath ../overlay-tests.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($test in @('dlssfg::release_fg_interval_reads_each_counter_once_and_preserves_the_next_window','benchmark::present_delta_keeps_native_and_generated_separate','dlssfg::generation_source_holds_cover_picture_and_every_overlay_until_private_fence','dlssfg::frame_generation_fence_removal_is_not_completion','dlssfg::frame_generation_backpressure_waits_only_at_capacity','fgcar::mask::tests::a_table_in_flight_is_freed_only_when_its_fence_passes','fsrfg::tests::output_motion_vectors_cover_both_axes_without_widening_depth','fsrfg::tests::a_context_is_asked_only_for_sizes_and_a_format_it_can_take','fsrfg::tests::a_frame_is_given_only_as_the_context_was_made','fsrfg::tests::invalid_context_is_refused_before_opening_the_sdk')) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath ../runtime-test.log -Append
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path ../runtime-test.log -SimpleMatch "test $test ... ok")) { throw "Exact test missing: $test" }
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compile ordinary package with complete manifest and matching launcher
+        working-directory: source
+        run: |
+          npm install --global pnpm@11.21.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (git status --porcelain) { throw 'Dirty prepackage source' }
+          .\scripts\build-release.ps1 -SkipInstaller -VirageBundleDir (Resolve-Path ../virage-bundle).ProviderPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify actual embedded five-profile manifest
+        run: |
+          $exe = 'source/dist/vodka-continued-win64/vodka-continued.exe'
+          & $exe shader-key --diff (Resolve-Path 'research/release-0100/translation').Path --require-equal 2>&1 | Tee-Object -FilePath shader-key-equality.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath shader-key-equality.log -Pattern '^key manifest [0-9a-f]{16} profiles nvidia,amd,amd-rdna2,amd-rdna4,amd-wine programs 25904$')) { throw 'Expected full five-profile manifest' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internal-fg-349-351-${{ github.sha }}
+          path: |
+            source/dist/vodka-continued-win64.zip
+            source/dist/SHA256SUMS.txt
+            source-identity.txt
+            shader-key-equality.log
+            overlay-tests.log
+            runtime-test.log
+          if-no-files-found: error
