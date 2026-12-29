@@ -1,0 +1,76 @@
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index 6c3b5ac..d413807 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -911,6 +911,8 @@ static CANCELED: AtomicU64 = AtomicU64::new(0);
+ static UNDELIVERED: AtomicU64 = AtomicU64::new(0);
+ static PRESENTED: AtomicU64 = AtomicU64::new(0);
+ static TITLE_FRAMES: AtomicU64 = AtomicU64::new(0);
++#[cfg(not(feature = "diagnostics"))]
++static CADENCE_WARMUP: AtomicU64 = AtomicU64::new(0);
+ /// By generator.
+ static FAILED: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+ static NO_INPUTS: AtomicU64 = AtomicU64::new(0);
+@@ -2677,6 +2679,8 @@ pub(crate) fn present(
+         return aside(p, &STEPPED_ASIDE);
+     }
+     let Some(step) = step else {
++        #[cfg(not(feature = "diagnostics"))]
++        CADENCE_WARMUP.fetch_add(1, Relaxed);
+         tracing::trace!("FSR warm-up or discontinuity, presenting real frame");
+         p.cut();
+         return false;
+@@ -3716,6 +3720,40 @@ fn pacer(host: &'static Host) {
+     }
+ }
+ 
++/// Ordinary release logs must distinguish a generated frame never being
++/// requested, missing inputs, generation/feature/list failure and a generated picture dropped
++/// by pacing. This interval is observational: no fence or presenter lock.
++#[cfg(not(feature = "diagnostics"))]
++pub(crate) fn report_release_interval() {
++    let fsr = Generator::Fsr.index();
++    let [title, warmup, no_inputs, no_camera, plain, generated, failed, dropped, shown, resets] =
++        drain_fg_interval([&TITLE_FRAMES, &CADENCE_WARMUP, &NO_INPUTS, &NO_CAMERA, &STEPPED_ASIDE,
++            &GENERATED[fsr], &FAILED[fsr], &DROPPED, &GENERATED_PRESENTED, &RESETS]);
++    if running() != Some(Generator::Fsr) && generated == 0 && failed == 0 {
++        return;
++    }
++    // Other backend activity may overlap a settings-change interval. The
++    // two FSR-specific counts are separate; the remaining counters are shared.
++    tracing::info!(backend_at_end = ?running(), title_frames = title, cadence_warmup = warmup,
++        missing_inputs = no_inputs, missing_camera = no_camera, plain, fsr_generated = generated,
++        fsr_failed = failed, dropped, private_generated_presented = shown, resets,
++        "frame generation interval counts (FSR plus shared presenter counters)");
++}
++
++#[cfg(any(test, not(feature = "diagnostics")))]
++fn drain_fg_interval<const N: usize>(counters: [&AtomicU64; N]) -> [u64; N] {
++    counters.map(|counter| counter.swap(0, Relaxed))
++}
++
++#[test]
++fn release_fg_interval_reads_each_counter_once_and_preserves_the_next_window() {
++    let counts = [AtomicU64::new(7), AtomicU64::new(2), AtomicU64::new(11)];
++    assert_eq!(drain_fg_interval(counts.each_ref()), [7, 2, 11]);
++    counts[1].fetch_add(3, Relaxed);
++    assert_eq!(drain_fg_interval(counts.each_ref()), [0, 3, 0]);
++    assert_eq!(drain_fg_interval(counts.each_ref()), [0, 0, 0]);
++}
++
+ /// The report's line (diagnostics builds): what was counted since the last;
+ /// inactive owners remain visible until their outstanding work drains.
+ #[cfg(feature = "diagnostics")]
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index ebe59cb..e00f41e 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -25370,6 +25370,8 @@ impl Meter {
+             self.logged = std::time::Instant::now();
+             self.intervals_line();
+             crate::benchmark::report_presents();
++            #[cfg(not(feature = "diagnostics"))]
++            crate::dlssfg::report_release_interval();
+             crate::submitahead::line(frames);
+             crate::reflex::line();
+             #[cfg(feature = "diagnostics")]
