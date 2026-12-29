@@ -19,7 +19,7 @@
     "resolution": "1920x1080 (verify actual internal 1120x624 at matched XeSS Balanced; record any mismatch)",
     "upscaler": "XeSS Balanced",
     "frame_generation": "off",
-    "route": "Use an existing authorized save COPY with unlocked phone camera. Prefer a stable nighttime road scene comparable to the community report if immediately available, otherwise same stable scene in both groups. Record normal world and main camera default filter number; take a photo and inspect gallery; repeat selfie default and gallery. In group B only, if default main or selfie preview is black, keep pose/resolution/zoom/light fixed and switch filters to 8, 10, 13 (out of 17), then return to the original black filter; record visible/partial/black at each step and take one gallery photo using a working filter if found. In C repeat default main and selfie and one working filter only, if found in B. Do not search for a new save or extend the test if unavailable; mark untested.",
+    "route": "Use an existing authorized save COPY with unlocked phone camera. Prefer a stable nighttime road scene comparable to the community report if immediately available, otherwise same stable scene in both groups. Record normal world and main camera default filter number; take a photo and inspect gallery; repeat selfie default and gallery. In B, if default main or selfie preview is black, keep pose/resolution/zoom/light fixed and try filters 8, 10, 13, then return to the original black filter; record visibility and one gallery photo using a working filter if found. In C, repeat default main and selfie. If a default preview is black, use the same fixed-pose default → working filter found in B (or filter 13 if B found none or was normal) → original default comparison; record preview and one gallery photo if visible. If C is normal, no extra filter comparison is needed. Do not search for a new save or extend the test if unavailable; mark untested.",
     "measure_seconds": 60,
     "min_runs": 1,
     "preferred_runs": 1,
@@ -56,14 +56,14 @@
       "Actual title main camera preview and in-game saved gallery photo, actual front camera preview and its gallery photo in both groups. Record black/partial/correct explicitly, with normal scene available as control.",
       "Warm shader wait completed before judging; identical render dimensions and selected XeSS backend in both groups. Log whether real FG 2x is active; do not infer from requested setting.",
       "Only a matched physical comparison; no conclusion for GTX1070 if V100 differs.",
-      "Astinix #18 reports preview visible with filters 8, 10 and 13 at 1120x624 to 1920x1080 XeSS FG 2x. If B is black and filter changes restore the same scene and switching back is black, record this filter dependency; it does not prove which shader or alias caused it. Capture default failure and working filter in same session, not different poses."
+      "Astinix #18 reports preview visible with filters 8, 10 and 13 at 1120x624 to 1920x1080 XeSS FG 2x. A black default preview in either group warrants fixed-pose filter comparison inside that session; a restored view then black on returning to default confirms filter dependency only, not which shader or alias caused it. B normal / C black is specifically worth testing. No extra session."
     ],
     "visual_targets": [
       "main camera preview",
       "selfie camera preview",
       "both corresponding in-game gallery photos",
       "normal surrounding world",
-      "default versus filters 8, 10, 13 only when default is black"
+      "default versus filters 8, 10, 13 in B if black; in C compare default versus B's working filter or filter 13 if black"
     ],
     "rules": [
       "WorkBuddy only, project-only local data; never call Codex or interrupt other running apps. GPU idle at least 60 seconds before launch.",
