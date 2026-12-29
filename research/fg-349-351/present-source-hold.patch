@@ -1,0 +1,61 @@
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index acb4c40..6c3b5ac 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -2388,6 +2388,31 @@ fn make_feature(made: Made) -> Option<Feature> {
+ /// and the format it is read in.
+ pub(crate) type Over<'a> = (&'a crate::resource::HostTexture, DXGI_FORMAT);
+ 
++/// The private generation list is not a title flight. Each picture and
++/// overlay source it reads needs its own reference until the private fence.
++fn present_source_holds<'a, T: Clone + 'a>(shown: &'a T, over: impl Iterator<Item = &'a T>) -> Vec<T> {
++    std::iter::once(shown).chain(over).cloned().collect()
++}
++
++#[test]
++fn generation_source_holds_cover_picture_and_every_overlay_until_private_fence() {
++    use std::sync::Arc;
++    let picture = Arc::new(10);
++    let a = Arc::new(20);
++    let b = Arc::new(30);
++    let weak = [Arc::downgrade(&picture), Arc::downgrade(&a), Arc::downgrade(&b)];
++    let holds = present_source_holds(&picture, [&a, &b].into_iter());
++    assert_eq!(holds.iter().map(|n| **n).collect::<Vec<_>>(), [10, 20, 30]);
++    let mut retiring = vec![(7, holds)];
++    drop((picture, a, b));
++    retire_completed(&mut retiring, Finished(6));
++    assert!(weak.iter().all(|w| w.upgrade().is_some()));
++    retire_completed(&mut retiring, Finished(7));
++    assert!(weak.iter().all(|w| w.upgrade().is_none()));
++    let picture = Arc::new(11);
++    assert_eq!(present_source_holds(&picture, std::iter::empty()).len(), 1);
++}
++
+ /// `generator` goes off at the title's next present ([`switch`]) and stays
+ /// off: what failed would fail again.
+ fn give_up(generator: Generator, why: std::fmt::Arguments) {
+@@ -2714,6 +2739,9 @@ pub(crate) fn present(
+     let mut car_old = None;
+     let mut car_table = None;
+     let mut mvfg_retired = Vec::new();
++    // Keep the actual title / layer picture and all title overlays even if
++    // their original objects are released as soon as present returns.
++    let source_holds = present_source_holds(&shown.texture, over.iter().map(|plane| &plane.0.texture));
+     let ran = p.run(host, |list| {
+         if feature.is_none() {
+             made = Some(make_feature(wanted).map(Arc::new));
+@@ -2843,10 +2871,10 @@ pub(crate) fn present(
+     p.car = car;
+     // What the list names, until it has run.
+     p.retire(Box::new((pictures.clone(), inputs.copies.clone(), feature.clone(), mvfg_retired, hudless, car_old, car_table)));
+-    // NR can release its output on the very next present. Its own fence
+-    // covers evaluation, while this list has a later, independent fence.
+-    if shown.rest().is_some() {
+-        p.retire(Box::new(shown.texture.clone()));
++    // Only a submitted private list needs the new holds. Signal failure is
++    // fatal inside run_if; it must never be treated as a completed fence.
++    if ran {
++        p.retire(Box::new(source_holds));
+     }
+     match made {
+         Some(Some(new)) => {
