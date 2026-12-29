@@ -1,0 +1,99 @@
+diff --git a/crates/larp-gpu/src/fsrfg.rs b/crates/larp-gpu/src/fsrfg.rs
+index a9a80df..6de50b3 100644
+--- a/crates/larp-gpu/src/fsrfg.rs
++++ b/crates/larp-gpu/src/fsrfg.rs
+@@ -232,6 +232,7 @@ fn unfit_frame(
+     vectors: [u32; 2],
+     picture: [u32; 2],
+     output: [u32; 2],
++    flags: u32,
+ ) -> Option<String> {
+     let fits = |inner: [u32; 2], outer: [u32; 2]| inner[0] <= outer[0] && inner[1] <= outer[1];
+     let text = |s: [u32; 2]| format!("{}x{}", s[0], s[1]);
+@@ -247,11 +248,15 @@ fn unfit_frame(
+     if render[0] == 0 || render[1] == 0 || !fits(render, max_render) {
+         return Some(format!("inputs of {} given to a context made for {} at most", text(render), text(max_render)));
+     }
+-    if !fits(render, depth) || !fits(render, vectors) {
++    // Upstream #660: depth stays at render resolution, but an output-size
++    // motion-vector context must not sample beyond the vector texture.
++    let required_vectors = if flags & MOTION_VECTORS_AT_OUTPUT != 0 { size } else { render };
++    if !fits(render, depth) || !fits(required_vectors, vectors) {
+         return Some(format!(
+-            "inputs of {} in a depth texture of {} and a motion vector texture of {}",
++            "depth needs {} in a texture of {}, motion vectors need {} in a texture of {}",
+             text(render),
+             text(depth),
++            text(required_vectors),
+             text(vectors)
+         ));
+     }
+@@ -272,6 +277,7 @@ pub(crate) struct Context {
+     /// The pictures' size and the largest inputs it was made for.
+     size: [u32; 2],
+     max_render: [u32; 2],
++    flags: u32,
+     /// The number of the next frame given to it.
+     next: AtomicU64,
+     /// The version the runtime runs for it, as it names it.
+@@ -404,7 +410,7 @@ impl Context {
+                 }
+             }
+         }
+-        Ok(Context { library, handle, size, max_render: render, next: AtomicU64::new(0), provider, memory, patched: swapped })
++        Ok(Context { library, handle, size, max_render: render, flags, next: AtomicU64::new(0), provider, memory, patched: swapped })
+     }
+ 
+     /// Records the generation of the frame before `f`'s picture on `list`;
+@@ -412,7 +418,7 @@ impl Context {
+     pub(crate) fn generate(&self, list: &ID3D12GraphicsCommandList, f: &Frame) -> Result<(), String> {
+         if let Some(why) = unfit_frame(
+             self.size, self.max_render, f.size, f.render,
+-            dims(f.depth), dims(f.vectors), dims(f.picture), dims(f.output),
++            dims(f.depth), dims(f.vectors), dims(f.picture), dims(f.output), self.flags,
+         ) {
+             return Err(why);
+         }
+@@ -530,18 +536,32 @@ mod tests {
+         let (size, render) = ([2560, 1440], [1712, 960]);
+         // Inputs in textures of the render size or larger (the part the
+         // frame uses at their top left), motion vectors at either size.
+-        assert_eq!(unfit_frame(size, render, size, render, render, render, size, size), None);
+-        assert_eq!(unfit_frame(size, render, size, render, size, size, size, size), None);
+-        assert_eq!(unfit_frame(size, render, size, [1280, 720], render, render, size, size), None);
++        assert_eq!(unfit_frame(size, render, size, render, render, render, size, size, 0), None);
++        assert_eq!(unfit_frame(size, render, size, render, size, size, size, size, 0), None);
++        assert_eq!(unfit_frame(size, render, size, [1280, 720], render, render, size, size, 0), None);
+         // Pictures of another size than the context's, or ours not of it.
+-        assert!(unfit_frame(size, render, [3840, 2160], render, render, render, size, size).is_some());
+-        assert!(unfit_frame(size, render, size, render, render, render, [3840, 2160], size).is_some());
+-        assert!(unfit_frame(size, render, size, render, render, render, size, render).is_some());
++        assert!(unfit_frame(size, render, [3840, 2160], render, render, render, size, size, 0).is_some());
++        assert!(unfit_frame(size, render, size, render, render, render, [3840, 2160], size, 0).is_some());
++        assert!(unfit_frame(size, render, size, render, render, render, size, render, 0).is_some());
+         // Inputs past the most the context was made for, or of nothing.
+-        assert!(unfit_frame(size, render, size, [1968, 1104], size, size, size, size).is_some());
+-        assert!(unfit_frame(size, render, size, [0, 960], render, render, size, size).is_some());
++        assert!(unfit_frame(size, render, size, [1968, 1104], size, size, size, size, 0).is_some());
++        assert!(unfit_frame(size, render, size, [0, 960], render, render, size, size, 0).is_some());
+         // A depth or motion vector texture smaller than the part used.
+-        assert!(unfit_frame(size, render, size, render, [1280, 720], render, size, size).is_some());
+-        assert!(unfit_frame(size, render, size, render, render, [1712, 720], size, size).is_some());
++        assert!(unfit_frame(size, render, size, render, [1280, 720], render, size, size, 0).is_some());
++        assert!(unfit_frame(size, render, size, render, render, [1712, 720], size, size, 0).is_some());
++    }
++    #[test]
++    fn output_motion_vectors_cover_both_axes_without_widening_depth() {
++        let (size, render) = ([1920, 1080], [960, 540]);
++        let flags = super::flags(false, false, true, super::DXGI_FORMAT_R16G16B16A16_FLOAT);
++        let check = |depth, vectors, mode| unfit_frame(size, render, size, render, depth, vectors, size, size, mode);
++        assert_eq!(check(render, size, flags), None);
++        assert_eq!(check(render, [2048, 1088], flags), None);
++        for short in [render, [1919, 1080], [1920, 1079]] {
++            assert_eq!(check(render, short, 0), None);
++            assert!(check(render, short, flags).is_some());
++        }
++        assert!(check([959, 540], size, flags).is_some());
++        assert!(check([960, 539], size, flags).is_some());
+     }
+ }
