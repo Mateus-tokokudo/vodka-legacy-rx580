@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "vodka-v100-20261229-f57d9a1-bed",
+  "kind": "vodka_v100_benchmark",
+  "state": "ready",
+  "candidate": {
+    "branch": "vodka-continued-dev",
+    "wrapper_commit": "f57d9a1ca2b18c9f54c60494d72982f62190ae87",
+    "source_tree": "8cb7406e3b7bede9ca5f3fec88e995e6e52ce197",
+    "artifact_id": 18077469742,
+    "artifact_url": "https://github.com/cgz12345/vodka-legacy/actions/runs/52358806282/artifacts/18077469742",
+    "artifact_sha256": "4a5a34a0c60bef56b94e6b58d9d3b05290c8a7da38acde704026f14d40a8b197",
+    "zip_sha256": "be3d48e4abcce12264c3e5f0ce2f6cda4040bbe28297ec7a212e8e98223fe9ef",
+    "build_id": "09c7c932ddef-20261228184115",
+    "status": "Exact published v0.10.0 normal package. Independently checked ZIP SHA-256, BUILD-ID and all four packaged 940c rough variants; earlier source tests do not establish physical visual quality. Both groups use the exact same package and the existing opt-in flag."
+  },
+  "baseline": "v0.10.0 same package, ordinary FinalGather",
+  "test": {
+    "resolution": "1920x1080 (same internal resolution verified for both)",
+    "upscaler": "XeSS Balanced",
+    "frame_generation": "off",
+    "route": "Only use an already authorized copy of Jason's daytime bedroom save. If unavailable, mark blocked; do not search or download a save. GI High on both, same time/weather, camera pose, exposure and settings. Once shader preparation and scene settle, inspect same bed at 0/20/40/60 seconds without GI resets; sweep camera briefly to check window sill, walls, floor and ordinary lighting. One 60-second warmed native frame capture per group in the same scene. No exterior substitute, no long route.",
+    "measure_seconds": 60,
+    "min_runs": 1,
+    "preferred_runs": 1,
+    "groups": [
+      "B exact published 0.10.0 normal FinalGather off",
+      "C same exact 0.10.0 primary rough probe lobe opt-in"
+    ],
+    "B_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_FRAME_GENERATION": "off",
+      "LARP_NORT_ROUGH_SPECULAR_GUARD": "0",
+      "LARP_AMBIENT_ONCE": "0",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0",
+      "LARP_NORT_GATHER_SPECULAR": "off"
+    },
+    "C_env": {
+      "LARP_RT": "off",
+      "LARP_RT_MISS": "1",
+      "LARP_FRAME_GENERATION": "off",
+      "LARP_NORT_ROUGH_SPECULAR_GUARD": "0",
+      "LARP_AMBIENT_ONCE": "0",
+      "LARP_D3D12_DRED": "0",
+      "LARP_CARD_TIMES": "0",
+      "LARP_NORT_GATHER_SPECULAR": "rough"
+    },
+    "metrics": [
+      "actual selected mode and shader hash",
+      "same scene and pose, bed/cover and window sill overbrightness observations",
+      "native FPS / 1% low / P99",
+      "warm pipeline status and render/output extent",
+      "normal exit / ERROR / removal",
+      "exact settings and BUILD-ID"
+    ],
+    "proof": [
+      "Require selected log `experimental no-RT FinalGather rough primary lobe selected` for C. If missing or incompatible fallback log appears, the C mode is NOT covered. B must be off.",
+      "Same actual Jason bedroom at 0/20/40/60 s, same camera, no GI reset. Original screenshots stay local; record quantitative redacted region summaries if feasible and visual comparison for owner. No claim of successful visual repair by CI or exterior FPS.",
+      "C must remove stable silver/overbright cover without darkening normal pillow, walls, direct/diffuse illumination or causing new window/floor defects. If no improvement or legitimate lighting is lost, mark failed. Measure native frame-time impact only when both runs physically comparable."
+    ],
+    "visual_targets": [
+      "Jason's bed and blanket (mandatory)",
+      "window sill and nearby wall at matched camera",
+      "moving camera and floor",
+      "normal indoor light"
+    ],
+    "rules": [
+      "WorkBuddy only. Never call Codex, interrupt user activity, or run concurrent game tasks. Consider only after any claimed/running work and when GPU idle at least 60s.",
+      "Verify exact outer/inner hashes and BUILD-ID. Use normal package/runtime with existing authorized save copies and independent cache, no bundled or external BVH, no title memory capture. Do not edit original save.",
+      "Just B and C once. No additional translated mode, no new script or binary; stop after any crash, hang, user activity or unavailable save/settings. No retries.",
+      "Keep raw screenshots and all game/title assets local; upload only redacted evidence summary/log metrics, with no source game assets, personal paths or saves.",
+      "Do not modify/default-enable shaders, release, tag, default branch or settings outside this isolated test."
+    ]
+  },
+  "report_path": "workbuddy/results/vodka-v100-20261229-f57d9a1-bed/REPORT.md"
+}
