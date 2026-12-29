@@ -5,6 +5,7 @@ on:
     branches: [vodka-continued-dev]
     paths:
       - 'research/frame-gap-18/frame-gap-receipts.patch'
+      - 'research/pr-integration/pr163-first-retirement.patch'
       - '.github/workflows/frame-gap-diagnostic.yml'
 permissions:
   contents: read
@@ -25,6 +26,7 @@ jobs:
           sparse-checkout: |
             research/integrated-0101
             research/frame-gap-18
+            research/pr-integration
             research/vram-target-347
             research/fg-349-351
             research/rx570-350
@@ -73,7 +75,8 @@ jobs:
             @{ Path='research/integrated-0101/navi14-only.patch'; Sha='bbd5e868859fe5512d45168fca5f8b5fcc213377896d2d6c79c73f90b0dd2742'; Tree='8bb0f2ad08484f258d1b4bcf0a59f5c61a07948a' },
             @{ Path='research/integrated-0101/version.patch'; Sha='b2f54d6e36fd519f574634001113fb7c34f0ed7bd6faecfdfba8ac315aff0b94'; Tree='438c327487d424b191d7c394886490e462dd703e' },
             @{ Path='research/integrated-0101/rdna1-731f-physical.patch'; Sha='6de8f396f2e5464272453c85e698ef02a33623a9e1e3bf47d25fe9aac525e5dc'; Tree='2ab56327d8f0d0bd75ee5cd1b5a1701fb8156ee8' },
-            @{ Path='research/frame-gap-18/frame-gap-receipts.patch'; Sha='4029c4143114094020e22939b3eb0f88fabe5b01153419e97243b096aa66d058'; Tree='70f76a38cf77c894ca0db2044f27a490c9932eeb' }
+            @{ Path='research/frame-gap-18/frame-gap-receipts.patch'; Sha='4029c4143114094020e22939b3eb0f88fabe5b01153419e97243b096aa66d058'; Tree='70f76a38cf77c894ca0db2044f27a490c9932eeb' },
+            @{ Path='research/pr-integration/pr163-first-retirement.patch'; Sha='54981ad83bbde1a1dfbcaa21f7ffaac2ca1900249969b9a3a86c8ce0c86c62c2'; Tree='228e6dec6525cc0e5f07a328407588bd1c774a20' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -97,7 +100,7 @@ jobs:
           $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $compiler) { throw 'DXC unavailable' }
           "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Run overlay and all 38 exact runtime regressions together
+      - name: Run overlay and all 40 exact runtime regressions together
         working-directory: source
         env:
           RUST_TEST_THREADS: 1
@@ -137,7 +140,9 @@ jobs:
             'fsr::history::tests::frame_gap_direction_receipts_preserve_all_history_resets',
             'fsr::history::tests::reset_receipts_roll_over_and_do_not_change_reset_policy',
             'fsr::history::tests::temporal_history_resets_after_gaps_or_resolution_changes',
-            'fsr::history::tests::title_record_frames_do_not_inherit_worker_frame_gaps'
+            'fsr::history::tests::title_record_frames_do_not_inherit_worker_frame_gaps',
+            'host::cardwait::tests::first_retirement_sample_is_historical_and_own_fence_has_none',
+            'host::cardwait::tests::the_line_has_each_queue_reached_and_wanted'
           )
           foreach ($test in $tests) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath ../one-runtime-test.log

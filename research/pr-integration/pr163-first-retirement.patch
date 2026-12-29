@@ -1,0 +1,135 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index e00f41e..03b15b6 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -14329,7 +14329,7 @@ fn relay_worker() {
+                 // SAFETY: the flight's queue's fence and this thread's event.
+                 let waited = unsafe {
+                     host.fences[wait.queue].SetEventOnCompletion(wait.target, event).map(|()| {
+-                        wait_card(event, cardwait::Awaited { what: "the relay", queue: wait.queue, value: Some(wait.target) });
++                        wait_card(event, cardwait::Awaited::relay(wait));
+                     })
+                 };
+                 if waited.is_err() {
+@@ -18234,7 +18234,7 @@ impl Host {
+                     self.fences[crate::queues::GRAPHICS].SetEventOnCompletion(value, self.event)?;
+                     let was_working = working(false);
+                     let what = "a submission waited for at once";
+-                    wait_card(self.event, cardwait::Awaited { what, queue: crate::queues::GRAPHICS, value: Some(value) });
++                    wait_card(self.event, cardwait::Awaited { what, queue: crate::queues::GRAPHICS, value: Some(value), retirement: None });
+                     stood(waiting);
+                     working(was_working);
+                     Ok(())
+@@ -19827,6 +19827,7 @@ impl Host {
+                                 what: "a synchronous submission",
+                                 queue: crate::queues::GRAPHICS,
+                                 value: Some(self.signalled[crate::queues::GRAPHICS].load(Ordering::Acquire)),
++                                retirement: None,
+                             };
+                             cardwait::wait(self.event, awaited, held, on_slow);
+                         } else {
+diff --git a/crates/larp-gpu/src/host/cardwait.rs b/crates/larp-gpu/src/host/cardwait.rs
+index 6bedef7..44c14c6 100644
+--- a/crates/larp-gpu/src/host/cardwait.rs
++++ b/crates/larp-gpu/src/host/cardwait.rs
+@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
+ use windows::Win32::Foundation::{HANDLE, WAIT_EVENT, WAIT_OBJECT_0, WAIT_TIMEOUT};
+ use windows::Win32::System::Threading::{INFINITE, WaitForSingleObject};
+ 
+-use super::{FlightReport, Host, HostList, Names};
++use super::{FlightReport, Host, HostList, Names, RetirementWait};
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ pub(super) enum Mode {
+@@ -60,6 +60,8 @@ pub(super) struct Awaited {
+     pub(super) queue: usize,
+     /// The value of that queue's fence; `None`: a fence of the wait's own.
+     pub(super) value: Option<u64>,
++    /// Historical first retirement check, captured under the original LINE lock.
++    pub(super) retirement: Option<RetirementWait>,
+ }
+ 
+ impl Awaited {
+@@ -69,8 +71,21 @@ impl Awaited {
+             what,
+             queue: crate::queues::GRAPHICS,
+             value: None,
++            retirement: None,
+         }
+     }
++
++    pub(super) const fn relay(wait: RetirementWait) -> Self {
++        Self { what: "the relay", queue: wait.queue, value: Some(wait.target), retirement: Some(wait) }
++    }
++
++    fn with_first_retirement(self, mut text: String) -> String {
++        if let Some(wait) = self.retirement {
++            use std::fmt::Write;
++            let _ = write!(text, "; first retirement check (historical, not current completion): {wait}");
++        }
++        text
++    }
+ }
+ 
+ /// How many of the reports of a wait (at 5, 20 and 30 s) are due after `s`.
+@@ -91,7 +106,7 @@ fn report(host: &Host, awaited: Awaited, id: u64, s: u64, own: &[&HostList], cop
+     let [graphics, compute] = &host.signalled;
+     let sent = [graphics, compute, &host.copy_sent].map(|v| v.load(Relaxed));
+     let waited = super::try_snapshot(&host.waited, |w| *w);
+-    let mut lines = vec![describe(awaited, id, s, reached, sent, waited)];
++    let mut lines = vec![awaited.with_first_retirement(describe(awaited, id, s, reached, sent, waited))];
+     if copy_target != 0 {
+         lines.push(format!("card wait: {} queue copy dependency at first blocked sample: fence {copy_target} (reached {})",
+             crate::queues::name(awaited.queue), reached[2]));
+@@ -403,7 +418,7 @@ pub(super) fn wait(event: HANDLE, awaited: Awaited, own: &[&HostList], on_slow:
+     };
+     let look = |host: &Host| {
+         super::fail_if_removed(host, own, || {
+-            format!("host GPU device removed while waiting for {what}")
++            awaited.with_first_retirement(format!("host GPU device removed while waiting for {what}"))
+         })
+     };
+     while !signalled(event, slice, what) {
+@@ -431,12 +446,12 @@ pub(super) fn wait(event: HANDLE, awaited: Awaited, own: &[&HostList], on_slow:
+         if !stands {
+             continue;
+         }
+-        let text = format!(
++        let text = awaited.with_first_retirement(format!(
+             "card wait for {what} exceeded LARP_CARD_WAIT_BOUND_S after {} s, submissions started {}, finished {}",
+             stood.all,
+             super::started(),
+             super::finished(),
+-        );
++        ));
+         crate::stall::say(&text);
+         let reached = bounded_progress(look(host), copy_target);
+         match stood.last_look(took(), reached, || signalled(event, 0, what)) {
+@@ -601,12 +616,27 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn first_retirement_sample_is_historical_and_own_fence_has_none() {
++        let relay = Awaited::relay(RetirementWait { submission: 12, queue: COMPUTE,
++            target: 88, completed_at_check: Some(81) });
++        let text = relay.with_first_retirement("device removed; current completion unknown".into());
++        assert!(text.contains("current completion unknown"));
++        assert!(text.contains("historical, not current completion"));
++        assert!(text.contains("submission=12 queue=compute target_fence=88 completed_at_check=81"));
++        let unknown = Awaited::relay(RetirementWait { submission: 13, queue: GRAPHICS,
++            target: 40, completed_at_check: None });
++        assert!(unknown.with_first_retirement("failure".into()).contains("completed_at_check=unknown"));
++        assert_eq!(Awaited::own_fence("copies").with_first_retirement("failure".into()), "failure");
++    }
++
+     #[test]
+     fn the_line_has_each_queue_reached_and_wanted() {
+         let relay = Awaited {
+             what: "the relay",
+             queue: COMPUTE,
+             value: Some(88),
++            retirement: None,
+         };
+         let text = describe(relay, 3, 20, [120, 87, 9], [124, 90, 9], Some([88, 121]));
+         for part in [
