@@ -77,7 +77,8 @@ jobs:
             @{ Path='research/rx570-350/split-barrier.patch'; Sha='f91ee01c26e122fba40792dd831448b69d54c740dd97b4fc55a868052a52094d'; Tree='c5859b8ed8b7dad4b3b24a74461d829154b84f01' },
             @{ Path='research/vram-target-347/vram-label.patch'; Sha='b84714475d050237646ae4c418806e6ae325b9f9338295bfe059dcef286492c0'; Tree='f4d85a915a5aa0d21184de64b3590ed039ad75e4' },
             @{ Path='research/integrated-0101/navi14-only.patch'; Sha='bbd5e868859fe5512d45168fca5f8b5fcc213377896d2d6c79c73f90b0dd2742'; Tree='8bb0f2ad08484f258d1b4bcf0a59f5c61a07948a' },
-            @{ Path='research/integrated-0101/version.patch'; Sha='b2f54d6e36fd519f574634001113fb7c34f0ed7bd6faecfdfba8ac315aff0b94'; Tree='438c327487d424b191d7c394886490e462dd703e' }
+            @{ Path='research/integrated-0101/version.patch'; Sha='b2f54d6e36fd519f574634001113fb7c34f0ed7bd6faecfdfba8ac315aff0b94'; Tree='438c327487d424b191d7c394886490e462dd703e' },
+            @{ Path='research/integrated-0101/rdna1-731f-physical.patch'; Sha='6de8f396f2e5464272453c85e698ef02a33623a9e1e3bf47d25fe9aac525e5dc'; Tree='2ab56327d8f0d0bd75ee5cd1b5a1701fb8156ee8' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -109,7 +110,7 @@ jobs:
           cargo test --locked -p larp-overlay 2>&1 | Tee-Object -FilePath ../overlay-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $tests = @(
-            'vendor::navi14_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
+            'vendor::rdna1_confirmed_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
             'dlssfg::release_fg_interval_reads_each_counter_once_and_preserves_the_next_window',
             'benchmark::present_delta_keeps_native_and_generated_separate',
             'dlssfg::generation_source_holds_cover_picture_and_every_overlay_until_private_fence',
