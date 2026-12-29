@@ -1,0 +1,74 @@
+diff --git a/apps/larp/src/run.rs b/apps/larp/src/run.rs
+index e0f3b0f5dc0d2d595b9a7c5b85abd2d9558172ee..c6961431ead0016a4f757331b00d099a1e8d6398 100644
+--- a/apps/larp/src/run.rs
++++ b/apps/larp/src/run.rs
+@@ -462,6 +462,8 @@ pub fn run(
+     larp_hle::runtime::set_title_dll_loader(Box::new(move |file| {
+         late.load(file, show).map_err(|e| format!("{e:#}"))
+     }));
++    // Issue #361: allow an already loaded Wine mod hooker to finish startup before title workers start.
++    mod_hook_quiet_window();
+     // SAFETY: imports are bound; from here on we run title code.
+     let main = unsafe { Arc::new(image).spawn_main(dlls, larp_hle::modules::placement::title_main_thread)? };
+     let code = main
+@@ -478,6 +480,60 @@ pub fn run(
+     Ok(())
+ }
+ 
++/// A compatibility pause for Wine only; zero on native Windows and unknown mod loaders.
++/// The explicit Wine override is bounded and never loads or invokes a third-party module.
++fn mod_hook_quiet_ms(wine: bool, loaded: bool, value: Option<&str>) -> u64 {
++    if !wine { return 0; }
++    match value {
++        Some(raw) => raw.trim().parse::<u64>().map_or(0, |ms| ms.min(15_000)),
++        None if loaded => 2500,
++        None => 0,
++    }
++}
++
++#[cfg(windows)]
++fn mod_hook_quiet_window() {
++    if !larp_gpu::runs_under_wine() { return; }
++    #[link(name = "kernel32")]
++    unsafe extern "system" {
++        fn GetModuleHandleA(name: *const u8) -> *mut std::ffi::c_void;
++    }
++    // SAFETY: the NUL-terminated ASCII names refer only to already loaded modules.
++    // A non-null handle is a presence check; it is not retained, called, or freed.
++    let loaded = unsafe {
++        !GetModuleHandleA(b"vise_core.dll\0".as_ptr()).is_null()
++            || !GetModuleHandleA(b"ViceHook.dll\0".as_ptr()).is_null()
++    };
++    let value = std::env::var("LARP_MOD_HOOK_QUIET_MS");
++    let policy = match &value {
++        Ok(raw) => Some(raw.as_str()),
++        Err(std::env::VarError::NotUnicode(_)) => Some(""),
++        Err(std::env::VarError::NotPresent) => None,
++    };
++    let ms = mod_hook_quiet_ms(true, loaded, policy);
++    if ms != 0 {
++        tracing::info!(ms, loaded, "Wine mod hook startup quiet window (LARP_MOD_HOOK_QUIET_MS=0 disables)");
++        std::thread::sleep(std::time::Duration::from_millis(ms));
++    }
++}
++
++#[cfg(not(windows))]
++fn mod_hook_quiet_window() {}
++
++#[test]
++fn wine_mod_hook_quiet_policy() {
++    assert_eq!(mod_hook_quiet_ms(false, true, None), 0);
++    assert_eq!(mod_hook_quiet_ms(false, true, Some("2500")), 0);
++    assert_eq!(mod_hook_quiet_ms(true, false, None), 0);
++    assert_eq!(mod_hook_quiet_ms(true, true, None), 2500);
++    assert_eq!(mod_hook_quiet_ms(true, true, Some("0")), 0);
++    assert_eq!(mod_hook_quiet_ms(true, true, Some("-1")), 0);
++    assert_eq!(mod_hook_quiet_ms(true, true, Some("bad")), 0);
++    assert_eq!(mod_hook_quiet_ms(true, true, Some("")), 0);
++    assert_eq!(mod_hook_quiet_ms(true, false, Some(" 1200 ")), 1200);
++    assert_eq!(mod_hook_quiet_ms(true, true, Some("999999")), 15000);
++}
++
+ /// The title's calls into the console's ray-tracing structure builder
+ /// (`XboxBvhBuilder.dll`) go to `larp_gpu::bvh`, which answers the prebuild with the host's
+ /// sizes and the build, rehydrate and copy calls with host structures alone (the prebuild with
