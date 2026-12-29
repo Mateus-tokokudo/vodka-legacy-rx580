@@ -1,0 +1,156 @@
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index b2d4291..c6415db 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -105,6 +105,39 @@ static ASKED: AtomicU64 = AtomicU64::new(0);
+ /// other adapters and explicit --card-budget keep their existing policy.
+ static VEGA_AUTO_CAP: AtomicU64 = AtomicU64::new(0);
+ 
++/// #342: contributor's low-memory budget experiment, opt-in only.
++static LOWSPEC_DEDICATED: AtomicU64 = AtomicU64::new(0);
++static LOWSPEC: Mutex<LowSpecGovernor> = Mutex::new(LowSpecGovernor { budget: None, changed: None });
++
++#[derive(Default)]
++struct LowSpecGovernor {
++    budget: Option<u64>,
++    changed: Option<Instant>,
++}
++
++impl LowSpecGovernor {
++    fn update(&mut self, system: u64, dedicated: u64, explicit: u64, now: Instant) -> u64 {
++        // Explicit launch caps take precedence. Unknown DXGI budget is not a
++        // usable limit; never turn it into a nonzero synthetic measurement.
++        if explicit != 0 || system == 0 || dedicated == 0 {
++            *self = Self::default();
++            return capped_budget(system, explicit);
++        }
++        let desired = system.min(dedicated).min((3891 + 160) << 20);
++        let next = match self.budget {
++            Some(old) if desired > old => {
++                if self.changed.is_some_and(|then| now.saturating_duration_since(then) >= Duration::from_secs(1)) {
++                    old.saturating_add(64 << 20).min(desired)
++                } else { old }
++            }
++            _ => desired,
++        };
++        if self.budget != Some(next) { self.changed = Some(now); }
++        self.budget = Some(next);
++        next
++    }
++}
++
+ /// Called at real gameplay adapter selection, not an offline WARP probe.
+ /// This avoids host() recursion in the budget's hot path.
+ pub(crate) fn select_vega_budget(vendor: u32, device: u32, dedicated: u64, legacy: bool, wine: bool) {
+@@ -112,6 +145,13 @@ pub(crate) fn select_vega_budget(vendor: u32, device: u32, dedicated: u64, legac
+     let cap = crate::vendor::vega_auto_cap(vendor, device, dedicated, legacy, wine,
+         std::env::var("LARP_VRAM_AUTO_CAP_MB").ok().as_deref());
+     VEGA_AUTO_CAP.store(cap, Relaxed);
++    let opt_in = std::env::var("LARP_LOWSPEC_4G").is_ok_and(|v|
++        matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on"));
++    let low = if opt_in && crate::vendor::lowspec_budget_scope(vendor, dedicated, wine) { dedicated } else { 0 };
++    LOWSPEC_DEDICATED.store(low, Relaxed);
++    if low != 0 {
++        tracing::info!(dedicated_mib = low >> 20, "experimental LowSpec budget recovery (LARP_LOWSPEC_4G=1); explicit cap wins");
++    }
+     if cap != 0 {
+         tracing::info!(cap_mb = cap >> 20, "native Vega 8 GiB automatic VRAM cap; explicit --card-budget overrides");
+     }
+@@ -280,7 +320,13 @@ pub(crate) fn pressure_figures(card: Option<Figures>) -> Option<Figures> {
+ 
+ /// The system's local-memory budget as limited by the launch setting.
+ pub(crate) fn effective_budget(system: u64) -> u64 {
+-    capped_budget(system, selected_budget(ASKED.load(Relaxed), VEGA_AUTO_CAP.load(Relaxed)))
++    let requested = selected_budget(ASKED.load(Relaxed), VEGA_AUTO_CAP.load(Relaxed));
++    let dedicated = LOWSPEC_DEDICATED.load(Relaxed);
++    if dedicated == 0 {
++        return capped_budget(system, requested);
++    }
++    LOWSPEC.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
++        .update(system, dedicated, requested, Instant::now())
+ }
+ 
+ fn capped_budget(system: u64, asked: u64) -> u64 {
+@@ -1317,6 +1363,30 @@ mod tests {
+         assert!(pressure_figures(Some(valid)).is_some_and(|f| f.used > f.target()));
+     }
+ 
++    #[test]
++    fn lowspec_governor_never_raises_budget_or_bypasses_existing_margins() {
++        let mut g = LowSpecGovernor::default();
++        let t = Instant::now();
++        let mb = |m| m * (1u64 << 20);
++        let d = mb(4096);
++        let a = g.update(d, d, 0, t);
++        assert_eq!(a, mb(4051));
++        assert_eq!(target_for(a, 0), mb(3891));
++        assert_eq!(target_for(a, fg_headroom(2)), mb(3891 - 448));
++        assert_eq!(g.update(mb(3200), d, 0, t), mb(3200));
++        assert_eq!(g.update(d, d, 0, t + Duration::from_millis(999)), mb(3200));
++        assert_eq!(g.update(d, d, 0, t + Duration::from_secs(1)), mb(3264));
++        assert_eq!(g.update(d, d, 0, t + Duration::from_secs(1)), mb(3264));
++        assert_eq!(g.update(d, d, mb(3000), t), mb(3000));
++        assert_eq!(g.update(0, d, 0, t), 0);
++        assert_eq!(g.update(mb(4096), mb(3072), 0, t), mb(3072));
++        for i in 1..4096 {
++            let b = mb((i * 29) % 4097);
++            let n = g.update(b, d, 0, t + Duration::from_millis(i * 41));
++            assert!(n <= b && n <= d);
++        }
++    }
++
+     #[test]
+     fn launch_cap_can_only_lower_a_known_budget() {
+         assert_eq!(capped_budget(0, 7 * GIB), 0);
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 255e8a7..dca6ecf 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -262,6 +262,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_CARRIERS", "LARP_CARRIER_SMALL_WORDS", "LARP_CARRIER_MAX_WORDS", "LARP_CARRIER_MAX_SEGMENTS",
+     "LARP_CARRIER_RUN_WORDS",
+     "LARP_COMPUTE_RUN",
++    "LARP_LOWSPEC_4G",
+     "LARP_KEEP_DRAWN_PIPELINES",
+     "LARP_KEEP_WORLD_LOAD",
+     "LARP_KEPT_MIPS_MB",
+@@ -1612,7 +1613,7 @@ mod tests {
+             "LARP_PLACED_DROP_EVICT",
+             "LARP_RR_MENU_PLAIN",
+             "LARP_RESIDENCY_ALIAS_POOL", "LARP_RESIDENCY_IDLE_LOW",
+-            "LARP_COMPUTE_RUN",
++            "LARP_COMPUTE_RUN", "LARP_LOWSPEC_4G",
+             "LARP_POOL_PACK", "LARP_UHD_PACK", "LARP_SWAP_BUFFERS", "LARP_BUFFER_SEQ_ISOLATE", "LARP_PLACED_UNMAP_EVICT",
+             "LARP_THIN_STREAM_YIELD", "LARP_THIN_THREADS", "LARP_THIN_EARLY_PRIORITY", "LARP_THIN_LARGEST_FIRST", "LARP_THIN_TRACE_MS",
+             "LARP_DRIVER_CACHE_TRIM", "LARP_DRIVER_CACHE_WARM", "LARP_KEEP_MIN_FREE_MB", "LARP_DSTORAGE_MIN_FREE_MB", "LARP_INFLATE_CACHE_MB", "LARP_INFLATE_STATS", "LARP_ARENA_KEEP",
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 9e3314a..5faf75e 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -39,6 +39,26 @@ impl Vendor {
+     }
+ }
+ 
++/// #342 opt-in scope: actual low-memory native NVIDIA adapters only.
++/// A zero/unknown or larger physical budget is not a small card.
++pub(crate) fn lowspec_budget_scope(vendor: u32, dedicated: u64, wine: bool) -> bool {
++    !wine && Vendor::from(vendor) == Vendor::Nvidia
++        && ((3u64 << 30)..=(4u64 << 30)).contains(&dedicated)
++}
++
++#[test]
++fn lowspec_budget_scope_is_native_nvidia_three_to_four_gib() {
++    for (vendor, wine, dedicated, accepted) in [
++        (NVIDIA, false, 3u64 << 30, true), (NVIDIA, false, 4u64 << 30, true),
++        (NVIDIA, false, 0, false), (NVIDIA, false, 2u64 << 30, false),
++        (NVIDIA, false, 4 * (1u64 << 30) + 1, false),
++        (NVIDIA, true, 4u64 << 30, false), (AMD, false, 4u64 << 30, false),
++        (INTEL, false, 4u64 << 30, false),
++    ] {
++        assert_eq!(lowspec_budget_scope(vendor, dedicated, wine), accepted);
++    }
++}
++
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub(crate) enum GpuFamily {
+     Rdna2,
