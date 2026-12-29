@@ -1,0 +1,12 @@
+# PR #212 – isolated opt-in NGX SR core port
+
+The submitted patch was against Vodka 0.7.7. This adaptation is against the exact published Continued 1.1.3 migration tree 8cb7406e3b7bede9ca5f3fec88e995e6e52ce197. Original contributor PR #212 remains open; no historical branch is merged wholesale.
+
+Source leaf: explicit-ngx.patch, tree 9016d9ec3ebc89f0b6a536c8857128e340590330, SHA256 e11068092589f939477c3fcc940c435a475687eb11aad02979daef4ae7059734.
+
+- Only native Windows AMD/Intel can opt into a user-chosen local helixsr.dll. NVIDIA's existing path is unchanged; Wine and other devices remain unsupported by this experimental route. Vendor policy is centralized.
+- Require an absolute local path and an explicit SHA-256. Both file and directories are pinned; reject links, redirected drives, relative paths, alternate streams, incorrect hashes or unexpected loaded module identity. Search dependencies only in System32, not ambient search paths. SHA identifies the bytes the user selected, not a guarantee that a third-party runtime is safe. No external DLL is provided or fetched, and CI never loads such a DLL.
+- Existing NGX export validation, parameter map probing and SR capability checks still apply. No new RR, NR, frame generation, native NVIDIA path or hardware capability override. No native model or latewarp paths passed to the external core.
+- The current launcher passes explicit unmanaged diagnostics through, so this source experiment does not add a GUI picker before real compatibility is proved. The original PR's FSR backend path selection is already manually available through LARP_FSR_PATH, whose existing capability checks remain; GUI variants need separate design and actual runtime verification.
+
+Environment for a later authorized tester: LARP_NGX_CORE = an absolute local, user-trusted helixsr.dll path, LARP_NGX_CORE_SHA256 = its known expected SHA256. Remove both for the stock path. This is an internal source experiment, not a player-facing recommendation or released build. Existing feature-18 signed/pinned model policy remains separate. Exact policy and fake-file pin/hash tests are scheduled; real RX 5700 XT and Intel SR/DLAA tests, export/SDK capability receipts, visual output, and stability are still required. Dependency restrictions may reject some third-party packages; do not relax the search policy blindly to make one load.
