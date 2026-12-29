@@ -1,0 +1,147 @@
+diff --git a/crates/larp-gpu/src/fsr/history.rs b/crates/larp-gpu/src/fsr/history.rs
+index 69f5fcc..68d3150 100644
+--- a/crates/larp-gpu/src/fsr/history.rs
++++ b/crates/larp-gpu/src/fsr/history.rs
+@@ -33,6 +33,11 @@ pub(crate) struct History {
+     epoch: Option<u64>,
+     observed: u32,
+     reset_counts: [u32; 5],
++    forward_one_skipped: u32,
++    forward_large: u32,
++    backwards: u32,
++    max_forward_delta: u64,
++    experimental_xess_gap_skipped: u32,
+ }
+ 
+ impl History {
+@@ -68,18 +73,58 @@ impl History {
+     }
+ 
+     pub(crate) fn observe_reset(&mut self, backend: &'static str, render: [u32; 2], upscale: [u32; 2], frame: u64, requested: bool) -> bool {
+-        let reason = self.reset_reason(render, upscale, frame, requested);
++        // #18: deliberately narrower than the contributor's v3 experiment.
++        // This is an opt-in XeSS diagnostic, NOT proof that motion vectors
++        // cover both source frames. FSR, XeFG and the default policy stay stock.
++        static OPT_IN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++        let enabled = *OPT_IN.get_or_init(|| std::env::var_os("LARP_TEST_XESS_SINGLE_FORWARD_GAP").is_some_and(|v| v == "1"));
++        self.observe_reset_with_policy(backend, render, upscale, frame, requested, enabled)
++    }
++
++    fn observe_reset_with_policy(&mut self, backend: &'static str, render: [u32; 2], upscale: [u32; 2], frame: u64, requested: bool, enabled: bool) -> bool {
++        let mut reason = self.reset_reason(render, upscale, frame, requested);
++        let skip = enabled && backend == "XeSS" && reason == Some(ResetReason::FrameGap)
++            && self.epoch.is_some() && self.last.is_some_and(|(old_render, old_upscale, previous)|
++                previous != 0 && previous.checked_add(2) == Some(frame)
++                && old_render == render && old_upscale == upscale);
++        if skip {
++            self.experimental_xess_gap_skipped += 1;
++            reason = None;
++        }
+         if let Some(reason) = reason {
+             self.reset_counts[reason as usize] += 1;
++            // Attribute only actual stock FrameGap resets. Never use these
++            // counters to override history, change FG or infer motion-vector continuity.
++            if reason == ResetReason::FrameGap {
++                if let Some((_, _, previous)) = self.last {
++                    if frame < previous {
++                        self.backwards += 1;
++                    } else if let Some(delta) = frame.checked_sub(previous) {
++                        if delta == 2 { self.forward_one_skipped += 1; }
++                        else if delta > 2 { self.forward_large += 1; }
++                        self.max_forward_delta = self.max_forward_delta.max(delta);
++                    }
++                    static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++                    if *TRACE.get_or_init(|| std::env::var_os("LARP_TEST_FRAME_GAP_TRACE").is_some_and(|v| v == "1")) {
++                        tracing::info!(backend, previous, current = frame, epoch = ?self.epoch,
++                            render = ?render, upscale = ?upscale, "diagnostic stock upscaler frame gap; history reset retained");
++                    }
++                }
++            }
+         }
+         self.observed += 1;
+         if self.observed == 120 {
+-            if self.reset_counts.iter().any(|&n| n != 0) {
++            if self.reset_counts.iter().any(|&n| n != 0) || self.experimental_xess_gap_skipped != 0 {
+                 tracing::info!(
+                     backend, dispatches = self.observed,
+                     requested_or_invalid_time = self.reset_counts[ResetReason::Requested as usize],
+                     initial_or_invalidated = self.reset_counts[ResetReason::InitialOrInvalidated as usize],
+                     frame_gap = self.reset_counts[ResetReason::FrameGap as usize],
++                    frame_gap_forward_one_skipped = self.forward_one_skipped,
++                    frame_gap_forward_large = self.forward_large,
++                    frame_gap_backwards = self.backwards,
++                    frame_gap_max_forward_delta = self.max_forward_delta,
++                    experimental_xess_single_gap_skipped = self.experimental_xess_gap_skipped,
+                     output_changed = self.reset_counts[ResetReason::OutputChanged as usize],
+                     render_changed = self.reset_counts[ResetReason::RenderChanged as usize],
+                     "upscaler temporal history resets"
+@@ -87,6 +132,11 @@ impl History {
+             }
+             self.observed = 0;
+             self.reset_counts = [0; 5];
++            self.forward_one_skipped = 0;
++            self.forward_large = 0;
++            self.backwards = 0;
++            self.max_forward_delta = 0;
++            self.experimental_xess_gap_skipped = 0;
+         }
+         reason.is_some()
+     }
+@@ -182,6 +232,57 @@ mod tests {
+         assert_eq!(h.reset_reason(a, out, 13, false), Some(ResetReason::InitialOrInvalidated));
+     }
+ 
++    #[test]
++    fn frame_gap_direction_receipts_preserve_all_history_resets() {
++        let mut h = History::default();
++        let a = [960, 540]; let out = [1920, 1080];
++        h.record(a, out, 10, true);
++        assert!(!h.observe_reset("test", a, out, 11, false));
++        assert!(h.observe_reset("test", a, out, 12, false));
++        assert!(h.observe_reset("test", a, out, 50, false));
++        assert!(h.observe_reset("test", a, out, 9, false));
++        assert!(h.observe_reset("test", a, out, 12, true));
++        assert!(h.observe_reset("test", a, [1280, 720], 11, false));
++        assert!(h.observe_reset("test", [1280, 720], out, 11, false));
++        assert_eq!(h.reset_counts[ResetReason::FrameGap as usize], 3);
++        assert_eq!((h.forward_one_skipped, h.forward_large, h.backwards, h.max_forward_delta), (1, 1, 1, 40));
++        // No observation changes last successful frame or permits stale history.
++        assert_eq!(h.last, Some((a, out, 10)));
++        for _ in 7..120 { assert!(!h.observe_reset("test", a, out, 11, false)); }
++        assert_eq!(h.observed, 0);
++        assert_eq!((h.forward_one_skipped, h.forward_large, h.backwards, h.max_forward_delta), (0, 0, 0, 0));
++        h.invalidate();
++        assert!(h.observe_reset("test", a, out, 11, false));
++    }
++
++    #[test]
++    fn experimental_xess_single_gap_is_strict_and_opt_in() {
++        let a = [960, 540]; let out = [1920, 1080]; let b = [1280, 720];
++        let mut h = History::default();
++        h.begin_epoch(1);
++        let mut check = |backend, r, o, f, req, enabled| {
++            h.record(a, out, 10, true);
++            h.observe_reset_with_policy(backend, r, o, f, req, enabled)
++        };
++        assert!(check("XeSS", a, out, 12, false, false));
++        assert!(!check("XeSS", a, out, 12, false, true));
++        assert!(check("FSR", a, out, 12, false, true));
++        assert!(check("XeSS", a, out, 9, false, true));
++        assert!(check("XeSS", a, out, 13, false, true));
++        assert!(check("XeSS", a, out, 12, true, true));
++        assert!(check("XeSS", b, out, 12, false, true));
++        assert!(check("XeSS", a, b, 12, false, true));
++        assert!(check("XeSS", [976, 544], out, 12, false, true));
++        assert_eq!(h.experimental_xess_gap_skipped, 1);
++        h.begin_epoch(2);
++        assert!(h.observe_reset_with_policy("XeSS", a, out, 12, false, true));
++        h.record(a, out, 10, false);
++        assert!(h.observe_reset_with_policy("XeSS", a, out, 12, false, true));
++        h.record(a, out, u64::MAX - 1, true);
++        assert!(h.observe_reset_with_policy("XeSS", a, out, 1, false, true));
++        assert_eq!(h.experimental_xess_gap_skipped, 1);
++    }
++
+     #[test]
+     fn reset_receipts_roll_over_and_do_not_change_reset_policy() {
+         let mut h = History::default();
