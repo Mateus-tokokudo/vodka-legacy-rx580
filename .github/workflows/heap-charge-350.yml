@@ -1,0 +1,73 @@
+name: Unpublished upstream heap accounting lifetime backport
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/rx570-350/heap-charge.patch'
+      - '.github/workflows/heap-charge-350.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52210093984
+          name: continued-112-source-fd5d2b8a13736650fc008ae3c11caf684e479d38
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audited-artifact
+      - name: Verify source and isolated patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.0 --repo $env:GITHUB_REPOSITORY --pattern vodka-legacy-v0.10.0-source.zip --dir .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = 'vodka-legacy-v0.10.0-source.zip'
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -cne '85980b76eaf0a8901b0aa83725276da9251238f88b5f91be6d66d514a7317ed6') { throw 'Release source mismatch' }
+          $patch = (Resolve-Path 'research/rx570-350/heap-charge.patch').Path
+          if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne '429f775b96cffddcdf31da71f7bb297873935cb9093501b35d1cf72ebccd043b') { throw 'Patch mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath source
+          Set-Location source/vodka-legacy-v0.10.0
+          git init -q
+          git apply --check $patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git apply $patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((git hash-object crates/larp-gpu/src/heaps.rs) -cne '56aa86f823b340b2a1d683f60084cbf1be0cd989') { throw 'Unexpected patched source' }
+      - name: Prepare pinned FFX and compiler
+        run: |
+          New-Item -ItemType Directory -Force source/vodka-legacy-v0.10.0/target/ffx-fg-v2.4.0 | Out-Null
+          tar -xzf audited-artifact/continued-ffx-stock.tar.gz -C source/vodka-legacy-v0.10.0/target/ffx-fg-v2.4.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $compiler = Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $compiler) { throw 'DXC unavailable' }
+          "DXC=$($compiler.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exact WARP heap destruction and pressure regressions
+        working-directory: source/vodka-legacy-v0.10.0
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          $tests = @(
+            'heaps::tests::warp_tile_heap_remains_charged_during_destruction',
+            'heaps::tests::deferred_release_charges_batches_through_destruction_and_never_exceeds_256_mib',
+            'heaps::tests::only_the_card_s_own_pressure_releases_a_heap_at_once',
+            'heaps::tests::kinds_lock_independently_and_pieces_coalesce_on_return',
+            'heaps::tests::the_spares_a_pool_keeps_are_the_same_on_return_and_on_a_retry',
+            'heaps::tests::geometry_tiles_use_dedicated_fixed_heap_kind'
+          )
+          foreach ($test in $tests) {
+            cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath runtime-test.log
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if (-not (Select-String -Path runtime-test.log -SimpleMatch "test $test ... ok") -or -not (Select-String -Path runtime-test.log -SimpleMatch 'test result: ok. 1 passed; 0 failed; 0 ignored')) { throw "Exact test missing: $test" }
+          }
