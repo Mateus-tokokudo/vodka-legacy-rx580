@@ -11,3 +11,9 @@ The isolated source candidate makes the scalar preference the default for exact 
 ## Verification receipt, 2026-12-28 21:40 UTC
 
 [Exact Windows CI 52390385401](https://github.com/cgz12345/vodka-legacy/actions/runs/52390385401) passed. Exact release archive and isolated patch verified; all five named tests executed (native PCI policy, explicit comparison and fallback, actual WARP grouped-vs-scalar and mixed-vs-scalar indirect/HWM readbacks, switch matrix). This tests implementation consistency, not Navi 10 gameplay. The new Pascal Patch 08 follow-up is reviewed separately in [stage2c-review.md](stage2c-review.md); no new renderer policy or release changes.
+
+## New corroborating report: RX 5500 XT, 2026-12-29
+
+[Issue #354](https://github.com/cgz12345/vodka-legacy/issues/354) reports RX 5500 XT 8 GB, driver `32.0.21045.35002`, 0.10.0, Series S / 1920×1080 / FSR Ultra Quality; previous versions reportedly rendered cleanly. The attached 1920×1080 PNG (SHA-256 `bf7a31afc5bdce0dbf981fa01bb6d5d595b6daba5f65853fcbed3f364d0efecf`) visibly contains large stretched, textured triangular surfaces covering the frame. This is consistent with geometry corruption, but a screenshot alone cannot identify the producing pass or exclude frame generation. Actual PCI ID, exact build, native vs generated frame status, and launcher log are not yet available. No claim that the tested Navi 10 selector covers Navi 14.
+
+First obtain the existing launcher log and isolate FG off in the same scene/settings if the reporter is willing. Only if the corruption persists with FG off, a subsequent reversible single-variable comparison of the already-released `LARP_MESH_GROUPED_PREP=0` is relevant, with the prior setting restored afterwards. Do not switch both settings at once, ask users to rebuild, widen the native PCI policy blindly, or infer that #351's FG regression has the same cause. No new runtime changes or hardware validation.
