@@ -1,0 +1,196 @@
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index 9b0c180..70a23aa 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -761,6 +761,8 @@ struct Inputs {
+     jitter: [f32; 2],
+     /// The title's reset, where a cut is not ruled out ([`kept_reset`]).
+     reset: bool,
++    // Observational only: reasons on this input, carried to shared consumption.
++    reset_causes: u16,
+     planes: [f32; 2],
+     fov: f32,
+     depth_inverted: bool,
+@@ -894,8 +896,15 @@ fn take_current_inputs_checked() -> Result<Inputs, InputUnavailable> {
+         vectors: i.vectors_size,
+         flags: [i.depth_inverted, i.vectors_jittered, i.vectors_at_output],
+     };
+-    i.reset |= last.as_ref() != Some(&signature);
++    let signature_reset = last.as_ref() != Some(&signature);
++    if signature_reset {
++        i.reset_causes |= if last.is_none() { RESET_NO_SIGNATURE } else { RESET_SIGNATURE_CHANGED };
++    }
++    i.reset |= signature_reset;
+     *last = Some(signature);
++    if shared_reset_receipts_enabled() {
++        held(&SHARED_RESET_RECEIPTS).note(i.reset, i.reset_causes);
++    }
+     Ok(i)
+ }
+ 
+@@ -1196,6 +1205,9 @@ pub(crate) fn dispatched(list: &HostList, title_list: This, d: &Dispatched) {
+         vectors_scale: sanitize_fg_scale(d.vectors_scale),
+         jitter: sanitize_fg_jitter(d.jitter),
+         reset: kept_reset(d.reset, before, frame, pose),
++        reset_causes: if shared_reset_receipts_enabled() {
++            copied_reset_causes(d.reset, before, frame, pose)
++        } else { 0 },
+         planes: d.planes,
+         fov: d.fov,
+         depth_inverted: d.depth_inverted,
+@@ -1265,6 +1277,99 @@ fn kept_reset(asked: bool, before: Option<(u64, Option<Pose>)>, frame: u64, now:
+     asked || (frame > then.saturating_add(1) || is_camera_cut(a.0, b.0, a.1, b.1, a.2, b.2))
+ }
+ 
++// #18: shared reset receipts are not backend acceptance or generated
++// pictures. Causes may overlap; a consumed input can count as reset at most
++// once. Carried bits describe the replacement boundary, not the earlier
++// discarded input's reason or its frame. No decision reads these bits.
++const RESET_REQUEST: u16 = 1 << 0;
++const RESET_FRAME_GAP: u16 = 1 << 1;
++const RESET_POSITION: u16 = 1 << 2;
++const RESET_ROTATION: u16 = 1 << 3;
++const RESET_FOV: u16 = 1 << 4;
++const RESET_PENDING_CARRY: u16 = 1 << 5;
++const RESET_SUBMITTED_CARRY: u16 = 1 << 6;
++const RESET_NO_SIGNATURE: u16 = 1 << 7;
++const RESET_SIGNATURE_CHANGED: u16 = 1 << 8;
++const RESET_CAUSES: usize = 9;
++
++fn copied_reset_causes(asked: bool, before: Option<(u64, Option<Pose>)>, frame: u64, now: Option<Pose>) -> u16 {
++    let mut bits = if asked { RESET_REQUEST } else { 0 };
++    let (Some((then, Some(a))), Some(b)) = (before, now) else { return bits };
++    if frame > then.saturating_add(1) { bits |= RESET_FRAME_GAP; }
++    let dx = b.0[0] - a.0[0];
++    let dy = b.0[1] - a.0[1];
++    let dz = b.0[2] - a.0[2];
++    if dx * dx + dy * dy + dz * dz > 25.0 * 25.0 { bits |= RESET_POSITION; }
++    let cos_angle = a.1[0] * b.1[0] + a.1[1] * b.1[1] + a.1[2] * b.1[2];
++    if cos_angle < 0.707 { bits |= RESET_ROTATION; }
++    if (b.2 - a.2).abs() > 0.25 * a.2 { bits |= RESET_FOV; }
++    bits
++}
++
++fn shared_reset_receipts_enabled() -> bool {
++    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *ENABLED.get_or_init(|| std::env::var_os("LARP_FG_RESET_RECEIPTS").is_some_and(|v| v == "1"))
++}
++
++#[derive(Default)]
++struct SharedResetReceipts {
++    consumed: u64,
++    resets: u64,
++    unclassified: u64,
++    cause: [u64; RESET_CAUSES],
++}
++
++impl SharedResetReceipts {
++    fn note(&mut self, reset: bool, bits: u16) {
++        self.consumed += 1;
++        if !reset { return; }
++        self.resets += 1;
++        if bits == 0 { self.unclassified += 1; }
++        for (index, counter) in self.cause.iter_mut().enumerate() {
++            if bits & (1 << index) != 0 { *counter += 1; }
++        }
++    }
++}
++
++static SHARED_RESET_RECEIPTS: Mutex<SharedResetReceipts> = Mutex::new(SharedResetReceipts {
++    consumed: 0, resets: 0, unclassified: 0, cause: [0; RESET_CAUSES],
++});
++
++pub(crate) fn report_shared_resets() {
++    if !shared_reset_receipts_enabled() { return; }
++    let r = std::mem::take(&mut *held(&SHARED_RESET_RECEIPTS));
++    if r.consumed == 0 { return; }
++    let [requested, frame_gap, position, rotation, fov, pending_carry, submitted_carry,
++        no_signature, signature_changed] = r.cause;
++    tracing::info!(consumed = r.consumed, resets = r.resets, unclassified = r.unclassified,
++        requested, frame_gap, position, rotation, fov, pending_carry, submitted_carry,
++        no_signature, signature_changed, "shared FG/warp input reset receipts (causes overlap)");
++}
++
++#[test]
++fn shared_reset_diagnostics_match_policy_and_count_a_consumed_reset_once() {
++    let at = |x: f64| -> Pose { ([x, 0.0, 0.0], [0.0, 0.0, 1.0], 1.0) };
++    let cut = ([50.0, 0.0, 0.0], [0.0, 0.0, -1.0], 1.3);
++    for asked in [false, true] {
++        for before in [None, Some((10, None)), Some((10, Some(at(0.0)))), Some((u64::MAX, Some(at(0.0))))] {
++            for now in [None, Some(at(0.5)), Some(at(25.0)), Some(cut)] {
++                for frame in [10, 11, 12, u64::MAX] {
++                    assert_eq!(kept_reset(asked, before, frame, now),
++                        copied_reset_causes(asked, before, frame, now) != 0);
++                }
++            }
++        }
++    }
++    let bits = copied_reset_causes(true, Some((10, Some(at(0.0)))), 12, Some(cut));
++    assert_eq!(bits, RESET_REQUEST | RESET_FRAME_GAP | RESET_POSITION | RESET_ROTATION | RESET_FOV);
++    let mut meter = SharedResetReceipts::default();
++    meter.note(true, bits | RESET_PENDING_CARRY | RESET_SUBMITTED_CARRY | RESET_NO_SIGNATURE | RESET_SIGNATURE_CHANGED);
++    meter.note(false, 0);
++    meter.note(true, 0);
++    assert_eq!((meter.consumed, meter.resets, meter.unclassified), (3, 2, 1));
++    assert_eq!(meter.cause, [1; RESET_CAUSES]);
++}
++
+ pub(crate) fn missing(title_list: This) {
+     if wants_inputs() {
+         missed_upscale(Some(title_list));
+@@ -1325,7 +1430,10 @@ fn pending_input(
+             true
+         } else {
+             let temporal_epoch = inputs.as_ref().map_or_else(crate::dlss::temporal_epoch, |i| i.epoch);
+-            record_pending(pending, key, temporal_epoch, inputs.take(), |i| i.reset, |i| i.reset = true);
++            record_pending(pending, key, temporal_epoch, inputs.take(), |i| i.reset, |i| {
++                i.reset = true;
++                i.reset_causes |= RESET_PENDING_CARRY;
++            });
+             let cut = pending.last().is_none_or(|(_, _, i)| i.as_ref().is_none_or(|i| i.reset));
+             PENDING_ANY.store(true, Relaxed);
+             cut
+@@ -1377,7 +1485,10 @@ pub(crate) fn submitted(lists: &[This]) {
+     let mut pending = held(&PENDING);
+     submit_pending(&mut pending, lists, crate::dlss::temporal_epoch(), |mut inputs| {
+         let mut submitted = held(&SUBMITTED);
+-        carry_reset(submitted.as_ref(), &mut inputs, |i| i.reset, |i| i.reset = true);
++        carry_reset(submitted.as_ref(), &mut inputs, |i| i.reset, |i| {
++            i.reset = true;
++            i.reset_causes |= RESET_SUBMITTED_CARRY;
++        });
+         if inputs.is_some() { crate::xefg::capture_stage(6); }
+         *submitted = Some(inputs);
+     });
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index 03b15b6..dd76bcf 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -25486,6 +25486,7 @@ impl Meter {
+             crate::cardzones::report();
+             crate::descriptor::demand::report(frames);
+             crate::mesh_emu::report(frames);
++            crate::dlssfg::report_shared_resets();
+             crate::barriers::legacy::report(frames);
+             if let Some(report) = ON_EVERY_REPORT.get() {
+                 report();
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 6b2fde7..afb6d64 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -205,6 +205,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_THIN_TRACE_MS",
+     "LARP_PSO_BIND_TRACE_US",
+     "LARP_INDIRECT_DROP_RECEIPTS",
++    "LARP_FG_RESET_RECEIPTS",
+     "LARP_PSO_PREBIND",
+     "LARP_PSO_ACTIVITY",
+     "LARP_BG_ECORES",
+@@ -1693,6 +1694,7 @@ mod tests {
+             "LARP_MESH_HWM_CPU_TRACE",
+             "LARP_XESS_DISPATCH_TRACE",
+             "LARP_INDIRECT_DROP_RECEIPTS",
++            "LARP_FG_RESET_RECEIPTS",
+             "LARP_MESH_DRAIN",
+             "LARP_MESH_ARENA_BALANCED", "LARP_MESH_ARENA_PROBE", "LARP_DRIVER_CORES", "LARP_THROTTLE_NV_COMPILER",
+             "LARP_TEXEVENTS_DEFER_BLOCKED",
