@@ -1,0 +1,8 @@
+# Internal post-0.10.1 combined candidate
+
+Not a new public release. Start from exact published source archive SHA256 `66c1d8c1f9934eb0043c05d81e93bf8be7c6b5f165018e3c79580d7aa624a1ba`, base tree `a9d3f0bba4267ae724b57a9cf281b1602397609d`; apply leaves in order:
+1. [#349 save protection](../save-safety-349/README.md), sha `d7ea47250d0d82812de742e3cbc778de1a51a31c9ad5da44d0ca9c5dc5b65cb5`, tree `7afdbf41a2cb2fb551498bfb95ba6ceab73867c9`. [Focused CI 52740983260](https://github.com/cgz12345/vodka-legacy/actions/runs/52740983260) PASS 558 frontend tests, 36 Rust save tests and 9 source discovery tests (1 existing ignored). New auto-snapshot and explicit source selection are behavior changes.
+2. [#18 native TAAU stamp diagnostic](../taau-xefg-18/README.md), sha `1bf1f21dda50fc357e5e05cf380a55c4aba2e4d0bf5fb08d285b138b87f69903`, tree `8f9adc9c71a2fe30aae5ec1d6c679609148652d0`. [Focused CI 52741416091](https://github.com/cgz12345/vodka-legacy/actions/runs/52741416091) PASS all three exact tests. No gameplay behavior changes.
+3. [#371 FSR private presenter drop reasons](../fsr-pacing-371/README.md), sha `b8918e0d55e2069d149c047fee9802cd574371991385e780ab1b3c1a587c31d2`, final tree `8c0825427549080e8feae3ddc289d3404cb55691`. Local clean apply verified cumulatively; integrated CI pending. No gameplay behavior changes.
+
+Combined workflow verifies exact tree, runs cumulative runtime/WARP regressions, full frontend and synthetic save tests, builds ordinary internal package with all five real cache key manifests and matching launcher/runtime identity. It does not publish, touch stable tags or assert the user's actual game save data is verified. Physical tests need exact package, and visual/pacing fixes remain unproven; no new stable release without approval.

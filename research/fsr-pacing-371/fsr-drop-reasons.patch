@@ -1,0 +1,99 @@
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index d413807..85981fb 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -920,7 +920,31 @@ static NO_CAMERA: AtomicU64 = AtomicU64::new(0);
+ static STEPPED_ASIDE: AtomicU64 = AtomicU64::new(0);
+ static RESETS: AtomicU64 = AtomicU64::new(0);
+ static LATE: AtomicU64 = AtomicU64::new(0);
++// One increment per abandoned generated picture, as before. The ordinary
++// release meter now partitions the same total by decision site, with no
++// new wait, lock or policy change. The diagnostics build keeps its old total.
++#[cfg(feature = "diagnostics")]
+ static DROPPED: AtomicU64 = AtomicU64::new(0);
++#[cfg(not(feature = "diagnostics"))]
++static DROP_REASONS: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++#[repr(usize)]
++enum DropReason { CatchUp, Spacing, ShowUnavailable }
++
++fn before_show_drop(caught_up: bool) -> DropReason {
++    if caught_up { DropReason::CatchUp } else { DropReason::Spacing }
++}
++
++fn record_drop(reason: DropReason) {
++    #[cfg(not(feature = "diagnostics"))]
++    DROP_REASONS[reason as usize].fetch_add(1, Relaxed);
++    #[cfg(feature = "diagnostics")]
++    {
++        let _ = reason;
++        DROPPED.fetch_add(1, Relaxed);
++    }
++}
+ static COPIED: AtomicU64 = AtomicU64::new(0);
+ static UNSUBMITTED: AtomicU64 = AtomicU64::new(0);
+ /// FSR generations the car fix ([`crate::fgcar`]) was on for, without its mask.
+@@ -2921,13 +2945,13 @@ pub(crate) fn present(
+     GENERATED[generator.index()].fetch_add(u64::from(each), Relaxed);
+     debug_assert_eq!(each, 1);
+     if !p.cadence.permit(Instant::now(), caught_up) {
+-        DROPPED.fetch_add(1, Relaxed);
++        record_drop(before_show_drop(caught_up));
+         return p.real_only(host, if caught_up { "catch-up" } else { "spacing" });
+     }
+     let first = p.show(host, Shown::Generated(0), true);
+     let previous = p.cadence.kept_due.filter(|_| p.cadence.paired);
+     let Some(due) = p.cadence.interval.and_then(|interval| first.due(interval, previous)) else {
+-        DROPPED.fetch_add(1, Relaxed);
++        record_drop(DropReason::ShowUnavailable);
+         p.cut();
+         return match first {
+             Show::Called { hr, .. } if hr > 0 => {
+@@ -3726,9 +3750,13 @@ fn pacer(host: &'static Host) {
+ #[cfg(not(feature = "diagnostics"))]
+ pub(crate) fn report_release_interval() {
+     let fsr = Generator::Fsr.index();
+-    let [title, warmup, no_inputs, no_camera, plain, generated, failed, dropped, shown, resets] =
++    let [title, warmup, no_inputs, no_camera, plain, generated, failed, shown, resets,
++        drop_catch_up, drop_spacing, drop_show_unavailable] =
+         drain_fg_interval([&TITLE_FRAMES, &CADENCE_WARMUP, &NO_INPUTS, &NO_CAMERA, &STEPPED_ASIDE,
+-            &GENERATED[fsr], &FAILED[fsr], &DROPPED, &GENERATED_PRESENTED, &RESETS]);
++            &GENERATED[fsr], &FAILED[fsr], &GENERATED_PRESENTED, &RESETS,
++            &DROP_REASONS[DropReason::CatchUp as usize], &DROP_REASONS[DropReason::Spacing as usize],
++            &DROP_REASONS[DropReason::ShowUnavailable as usize]]);
++    let dropped = drop_catch_up + drop_spacing + drop_show_unavailable;
+     if running() != Some(Generator::Fsr) && generated == 0 && failed == 0 {
+         return;
+     }
+@@ -3736,7 +3764,8 @@ pub(crate) fn report_release_interval() {
+     // two FSR-specific counts are separate; the remaining counters are shared.
+     tracing::info!(backend_at_end = ?running(), title_frames = title, cadence_warmup = warmup,
+         missing_inputs = no_inputs, missing_camera = no_camera, plain, fsr_generated = generated,
+-        fsr_failed = failed, dropped, private_generated_presented = shown, resets,
++        fsr_failed = failed, dropped, drop_catch_up, drop_spacing, drop_show_unavailable,
++        private_generated_presented = shown, resets,
+         "frame generation interval counts (FSR plus shared presenter counters)");
+ }
+ 
+@@ -3745,6 +3774,20 @@ fn drain_fg_interval<const N: usize>(counters: [&AtomicU64; N]) -> [u64; N] {
+     counters.map(|counter| counter.swap(0, Relaxed))
+ }
+ 
++#[test]
++fn private_fg_drop_classes_partition_the_original_total() {
++    assert_eq!(before_show_drop(true), DropReason::CatchUp);
++    assert_eq!(before_show_drop(false), DropReason::Spacing);
++    let counts = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
++    for reason in [before_show_drop(true), before_show_drop(false), before_show_drop(true), DropReason::ShowUnavailable] {
++        counts[reason as usize].fetch_add(1, Relaxed);
++    }
++    let drained = drain_fg_interval(counts.each_ref());
++    assert_eq!(drained, [2, 1, 1]);
++    assert_eq!(drained.iter().sum::<u64>(), 4);
++    assert_eq!(drain_fg_interval(counts.each_ref()), [0, 0, 0]);
++}
++
+ #[test]
+ fn release_fg_interval_reads_each_counter_once_and_preserves_the_next_window() {
+     let counts = [AtomicU64::new(7), AtomicU64::new(2), AtomicU64::new(11)];
