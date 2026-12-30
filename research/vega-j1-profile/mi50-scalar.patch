@@ -1,0 +1,57 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 03c2509..e15b1e5 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -1432,12 +1432,12 @@ fn grouped_prep_enabled() -> bool {
+     // must not choose the policy of a subsequently selected real adapter.
+     static OVERRIDE: OnceLock<Option<String>> = OnceLock::new();
+     let value = OVERRIDE.get_or_init(|| std::env::var("LARP_MESH_GROUPED_PREP").ok()).as_deref();
+-    let scalar_default = crate::vendor::rdna1_confirmed_scalar_prep();
++    let scalar_default = crate::vendor::confirmed_scalar_prep();
+     let enabled = grouped_prep_for(value, crate::vendor::runs_under_wine(),
+         crate::host::HostList::close_trace_enabled(), scalar_default);
+     if scalar_default && value.is_none() {
+         static SAID: std::sync::Once = std::sync::Once::new();
+-        SAID.call_once(|| tracing::info!("Verified reported RDNA1 IDs (7340/731f) compatibility: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
++        SAID.call_once(|| tracing::info!("Verified reported native AMD IDs (7340/731f/66a1) compatibility: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
+     }
+     enabled
+ }
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 4c546c1..20c2b5b 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -602,8 +602,31 @@ fn rdna1_confirmed_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> b
+     vendor == Vendor::Amd && matches!(device, 0x7340 | 0x731f) && !wine
+ }
+ 
+-pub(crate) fn rdna1_confirmed_scalar_prep() -> bool {
+-    HOST.get().is_some_and(|host| rdna1_confirmed_scalar_prep_for(host.vendor, host.device_id, host.translator.wine))
++// #242: on native Vega 20 (MI50/Radeon VII, PCI 66a1) the reporter
++// recovered all colored triangles with only grouped prep disabled.
++// Keep indexed fast unchanged; do not select the Vega 10 J1 profile.
++fn mi50_confirmed_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> bool {
++    vendor == Vendor::Amd && device == 0x66a1 && !wine
++}
++
++pub(crate) fn confirmed_scalar_prep() -> bool {
++    HOST.get().is_some_and(|host| {
++        let (vendor, device, wine) = (host.vendor, host.device_id, host.translator.wine);
++        rdna1_confirmed_scalar_prep_for(vendor, device, wine)
++            || mi50_confirmed_scalar_prep_for(vendor, device, wine)
++    })
++}
++
++#[test]
++fn mi50_confirmed_scalar_prep_is_narrow_and_native_only() {
++    for vendor in [Vendor::Amd, Vendor::Nvidia, Vendor::Other(0)] {
++        for id in [0, 0x66a0, 0x66a1, 0x66af, 0x687f, 0x731f, 0x7340, 0x67df, 0x1db4] {
++            for wine in [false, true] {
++                assert_eq!(mi50_confirmed_scalar_prep_for(vendor, id, wine),
++                    vendor == Vendor::Amd && id == 0x66a1 && !wine);
++            }
++        }
++    }
+ }
+ 
+ #[test]
