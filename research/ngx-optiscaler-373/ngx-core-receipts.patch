@@ -1,0 +1,80 @@
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 7468245..18d9c6f 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -968,6 +968,58 @@ fn load_core() -> Result<(usize, String), String> {
+     Err(format!("no NGX core ({})", tried.join(", ")))
+ }
+ 
++// #373: a loader candidate name is not proof of which module Windows
++// (or an installed interposer) returned. Observe the existing handle;
++// do not load, prioritize, or trust any additional DLL on this path.
++fn ngx_core_origin(loaded: Option<&std::path::Path>, exe: Option<&std::path::Path>, candidate: &std::path::Path) -> &'static str {
++    let Some(loaded) = loaded else { return "unknown module path" };
++    let same = |a: &std::path::Path, b: &std::path::Path| a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy());
++    if let (Some(a), Some(b)) = (loaded.parent(), exe.and_then(std::path::Path::parent)) {
++        if same(a,b) { return "application directory"; }
++    }
++    if candidate.is_absolute() && same(loaded,candidate) {
++        return "requested absolute path";
++    }
++    "other or unknown directory"
++}
++
++fn report_sr_core(module: usize, candidate: &str, route: crate::vendor::NgxSrRoute, explicit: bool) {
++    use std::os::windows::ffi::OsStringExt;
++    use std::path::{Path, PathBuf};
++    use windows_sys::Win32::System::LibraryLoader::GetModuleFileNameW;
++    const ROOM: usize = 32768;
++    let mut buffer = vec![0u16; ROOM];
++    // SAFETY: the live handle returned by the original core loader, with
++    // space for ROOM UTF-16 code units. The receipt does not claim trust.
++    let n = unsafe { GetModuleFileNameW(module as _, buffer.as_mut_ptr(), ROOM as u32) } as usize;
++    let actual = buffer.get(..n).filter(|p| !p.is_empty() && p.len() < ROOM)
++        .map(|p| PathBuf::from(std::ffi::OsString::from_wide(p)));
++    let exe = std::env::current_exe().ok();
++    let filename = |p: Option<&Path>| p.and_then(Path::file_name)
++        .map(|v| v.to_string_lossy().into_owned()).unwrap_or_else(|| "unknown".to_owned());
++    // No new absolute paths are printed: the old startup line already
++    // reports the selected candidate, and these fields distinguish origin.
++    tracing::info!(?route, explicit_core_requested = explicit,
++        explicit_core_used = route == crate::vendor::NgxSrRoute::External,
++        executable = %filename(exe.as_deref()), module_file = %filename(actual.as_deref()),
++        origin = ngx_core_origin(actual.as_deref(), exe.as_deref(), Path::new(candidate)),
++        "DLSS SR core selection receipt");
++}
++
++#[test]
++fn ngx_core_origin_reports_local_candidate_and_unknown_without_loading() {
++    use std::path::Path;
++    let exe = Path::new(r"C:\game\vodka-continued.exe");
++    let local = Path::new(r"C:\Game\_nvngx.dll");
++    let driver = Path::new(r"C:\driver\_nvngx.dll");
++    let other = Path::new(r"C:\other\nvngx.dll");
++    assert_eq!(ngx_core_origin(Some(local), Some(exe), driver), "application directory");
++    assert_eq!(ngx_core_origin(Some(driver), Some(exe), driver), "requested absolute path");
++    assert_eq!(ngx_core_origin(Some(other), Some(exe), driver), "other or unknown directory");
++    assert_eq!(ngx_core_origin(None, Some(exe), driver), "unknown module path");
++    assert_eq!(ngx_core_origin(Some(driver), None, Path::new("_nvngx.dll")), "other or unknown directory");
++}
++
+ fn export(module: usize, name: &std::ffi::CStr) -> Result<usize, String> {
+     use windows_sys::Win32::System::LibraryLoader::GetProcAddress;
+     // SAFETY: a loaded module and a terminated name.
+@@ -1102,6 +1154,7 @@ pub fn prepare() -> Result<String, String> {
+         }
+         crate::vendor::NgxSrRoute::Unavailable => return Err("DLSS requires an NVIDIA adapter; experimental explicit HelixSR is native AMD/Intel only".into()),
+     };
++    report_sr_core(module, &core, route, explicit.is_some());
+     let init = export(module, c"NVSDK_NGX_D3D12_Init_ProjectID")?;
+     let get_capability = export(module, c"NVSDK_NGX_D3D12_GetCapabilityParameters")?;
+     let allocate = export(module, c"NVSDK_NGX_D3D12_AllocateParameters")?;
+@@ -1198,6 +1251,8 @@ pub fn prepare() -> Result<String, String> {
+     let rr_capable = map.get_i32(c"SuperSamplingDenoising.Available") == Some(1)
+         && map.get_i32(c"SuperSamplingDenoising.NeedsUpdatedDriver").is_none_or(|v| v == 0);
+     let rr_available = !external && rr_capable && rr_runtime_present(model.as_deref());
++    tracing::info!(?route, ?available, ?old_driver, ?init_result, rr_capable,
++        model_directory_configured = model.is_some(), "DLSS SR capability receipt");
+     // SAFETY: a map from `get_capability`, which the caller destroys.
+     unsafe { destroy(caps) };
+     drop(held);
