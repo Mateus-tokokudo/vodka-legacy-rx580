@@ -1,0 +1,122 @@
+diff --git a/launcher/src/pages/system.ts b/launcher/src/pages/system.ts
+index e1c9970..7ad5cf0 100644
+--- a/launcher/src/pages/system.ts
++++ b/launcher/src/pages/system.ts
+@@ -255,6 +255,17 @@ async function installRuntimeIds(ids: string[], trigger?: import('../runtime-aut
+       if (request !== state.runtimeRequest || larpExe !== state.config.paths.larpExe) return
+       state.packages = packages
+       state.runtimesChecked = true
++      // An explicit install/repair is complete only if the backend's fresh
++      // member verification confirms the selected pinned package. Do not
++      // silently report success for missing or mismatched files.
++      if (!trigger && packages.find(pkg => pkg.id === id)?.status !== 'Verified') {
++        const installed = packages.find(pkg => pkg.id === id)
++        const details = [
++          installed?.missing?.length ? t('Missing: {0}', installed.missing.join(', ')) : '',
++          installed?.mismatched?.length ? t('SHA-256 differs: {0}', installed.mismatched.join(', ')) : '',
++        ].filter(Boolean).join(' ')
++        throw new Error([t('Could not install {0}. These features may be unavailable. Retry in System.', t(title)), details].filter(Boolean).join(' '))
++      }
+       state.runtimeAuto?.settled()
+     }
+     if (!trigger) setNotice(t('Runtime installation complete.'))
+diff --git a/launcher/src/render.ts b/launcher/src/render.ts
+index 3b0c49c..64036fc 100644
+--- a/launcher/src/render.ts
++++ b/launcher/src/render.ts
+@@ -290,7 +290,21 @@ function runtimeNote(id: 'dlss' | 'xess'): string {
+     </div>`
+   }
+   if (state.hardwarePending) return ''
+-  const { missingIds } = dlssFgStackState()
++  const { missingIds, provider } = dlssFgStackState()
++  // A non-RTX NVIDIA adapter may use a third-party compatibility layer. An
++  // explicit DLSS FG choice can offer the optional, pinned Streamline package
++  // without making it recommended or claiming native DLSS FG capability.
++  if (!missingIds.length && provider === 'none' && isNvidiaGpu() &&
++      settingValue('frame_generator') === 'dlss' &&
++      ['2x', '3x', '4x'].includes(settingValue('frame_generation')) &&
++      state.packages.some(pkg => pkg.id === 'streamline' && pkg.status === 'Missing')) {
++    const status = runtimeInstallStatus('streamline', 'Streamline')
++    if (status !== undefined) return status && `<div class="quick-runtime" role="note">${status}</div>`
++    return `<div class="quick-runtime" role="note">
++      <span>${tx('DLSS needs an RTX card. FSR works on most GPUs.')} ${tx('Optional')}: Streamline</span>
++      <button class="btn sm" type="button" data-runtime="streamline" data-unavailable="${!state.config.paths.larpExe}">${tx('Install {0}', 'Streamline')}</button>
++    </div>`
++  }
+   if (!missingIds.length) return ''
+   const names: Record<string, string> = { streamline: 'Streamline', mfg: 'MFG Unlocker', 'dlss-int8': 'DLSS INT8' }
+   const pending = missingIds.map(id => ({ id, status: runtimeInstallStatus(id, names[id]) }))
+diff --git a/launcher/tests/play.test.mjs b/launcher/tests/play.test.mjs
+index db423f3..e913f11 100644
+--- a/launcher/tests/play.test.mjs
++++ b/launcher/tests/play.test.mjs
+@@ -443,3 +443,31 @@ test('a native start shows its shader preparation, then the running game', () =>
+   assert.equal(s.playHeading()[0], 'Playing')
+   assert.match(s.statusText()[0], /^Running/)
+ })
++
++
++test('explicit Pascal DLSS FG choice offers optional Streamline, not a native FG stack', () => {
++  const s = fixture()
++  s.runtimesChecked = true
++  s.hardware = { arch: 'pascal', gpu: 'GTX 1080 Ti' }
++  s.config.paths.larpExe = 'fixture.exe'
++  s.packages = [{ id: 'streamline', status: 'Missing' }, { id: 'mfg', status: 'Missing' }]
++  Object.assign(s.values, { frame_generation: '2x', frame_generator: 'dlss' })
++  assert.equal(s.dlssFgStackState().provider, 'none')
++  assert.deepEqual([...s.dlssFgStackState().missingIds], [])
++  assert.match(s.runtimeNote('dlss'), /DLSS needs an RTX card/)
++  assert.match(s.runtimeNote('dlss'), /data-runtime="streamline"/)
++  assert.doesNotMatch(s.runtimeNote('dlss'), /install-dlss-fg|MFG Unlocker/)
++  for (const generator of ['default', 'fsr', 'xess']) {
++    s.values.frame_generator = generator
++    assert.equal(s.runtimeNote('dlss'), '')
++  }
++  s.values.frame_generator = 'dlss'
++  s.values.frame_generation = 'off'
++  assert.equal(s.runtimeNote('dlss'), '')
++  s.values.frame_generation = '2x'
++  s.packages[0].status = 'Verified'
++  assert.equal(s.runtimeNote('dlss'), '')
++  s.packages[0].status = 'Missing'
++  s.isNvidiaGpu = () => false
++  assert.equal(s.runtimeNote('dlss'), '')
++})
+diff --git a/launcher/tests/runtime-auto.test.mjs b/launcher/tests/runtime-auto.test.mjs
+index cb17c6a..8f1e780 100644
+--- a/launcher/tests/runtime-auto.test.mjs
++++ b/launcher/tests/runtime-auto.test.mjs
+@@ -68,7 +68,7 @@ function fixture(missing = ['streamline']) {
+         }
+         assert.equal(s.runtimeProgress.id, args.id)
+         await s.download?.(args)
+-        return s.packages.map(pkg => pkg.id === args.id ? { ...pkg, status: 'Verified' } : pkg)
++        return s.packages.map(pkg => pkg.id === args.id ? { ...pkg, status: 'Verified', ...s.installResult } : pkg)
+       }
+       if (command === 'save_config') { s.saved = args.config; return }
+       assert.equal(command, 'start_process')
+@@ -491,3 +491,23 @@ test('manual install all shares one manual deadline across IPC calls', async ()
+   assert.ok(batches[0] > 0)
+   assert.equal(batches[0], batches[1])
+ })
++
++
++test('Pascal optional Streamline manual install is explicit and verifies missing members', async () => {
++  const s = fixture(['streamline'])
++  s.hardware = { vendorId: 0x10de, arch: 'pascal', gpu: 'GTX 1080 Ti' }
++  s.values.frame_generator = 'dlss'
++  assert.deepEqual(s.ids('startup'), [])
++  assert.ok(s.selectedRuntimes().optional.some(pkg => pkg.id === 'streamline'))
++  s.installResult = { status: 'Missing', missing: ['nvngx_dlssg.dll'] }
++  await s.runRuntimeAction('streamline')
++  assert.deepEqual(s.calls, ['streamline', 'runtime_status'])
++  assert.match(String(s.warnings[0]), /Could not install streamline.*nvngx_dlssg.dll/)
++  assert.notEqual(s.notice?.text, 'Runtime installation complete.')
++  assert.equal(s.runtimeBusy, false)
++  s.installResult = undefined
++  await s.runRuntimeAction('streamline')
++  assert.equal(s.calls.at(-1), 'streamline')
++  assert.equal(s.notice?.text, 'Runtime installation complete.')
++  assert.equal(s.packages.find(pkg => pkg.id === 'streamline').status, 'Verified')
++})
