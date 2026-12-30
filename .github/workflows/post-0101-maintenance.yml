@@ -12,6 +12,7 @@ on:
       - 'research/fg-shared-reset-18/*.patch'
       - 'research/ngx-optiscaler-373/*.patch'
       - 'research/texture-arena-pressure/*.patch'
+      - 'research/streamline-explicit-373/*.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -38,6 +39,7 @@ jobs:
             research/fg-shared-reset-18
             research/ngx-optiscaler-373
             research/texture-arena-pressure
+            research/streamline-explicit-373
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -51,7 +53,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and eight ordered leaves
+      - name: Verify exact 0.10.1 release source and nine ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -80,7 +82,8 @@ jobs:
             @{ Path='research/mi50-indirect-242/indirect-compute-receipts.patch'; Sha='70863b407d0f15c496e48057d1ba5f1a024836d75b25980196cf6bcf94ac8ea0'; Tree='54cabcb631bf9bd2d2cfaa0e74290560ef9a7634' },
             @{ Path='research/fg-shared-reset-18/shared-reset-receipts.patch'; Sha='9f7563e16bcb7a7ff49834f25ddca7e14ff12561001c0f0178a2b1f5a6b73a9f'; Tree='167d2dd7d2363ac4876fd25ca4900c48af213ac4' },
             @{ Path='research/ngx-optiscaler-373/ngx-core-receipts.patch'; Sha='64858a26106fa6ef52f66dd5ef5f0eff5e7a208c4a874c92fed3a211c50eb55b'; Tree='23b23b0a7a92061fafbbdd1de9d39ab535d840f0' },
-            @{ Path='research/texture-arena-pressure/texture-arena-pressure.patch'; Sha='72e72dc95e492c4766a8336e6f602272393c62c359a495a39e30d2de2280e53e'; Tree='60133a438f83b1ae679f88f64ee2bd0b5b1de50a' }
+            @{ Path='research/texture-arena-pressure/texture-arena-pressure.patch'; Sha='72e72dc95e492c4766a8336e6f602272393c62c359a495a39e30d2de2280e53e'; Tree='60133a438f83b1ae679f88f64ee2bd0b5b1de50a' },
+            @{ Path='research/streamline-explicit-373/streamline-explicit.patch'; Sha='1d5d56f2728b15cd904488b8a43f91806c146e4909ac36bcee3878617a1ec38f'; Tree='0cfb990fb7ff7915e83abcc3198f1ebc6801e04a' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
