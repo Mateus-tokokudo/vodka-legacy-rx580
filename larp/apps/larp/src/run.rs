@@ -287,6 +287,17 @@ pub fn run(
     crate::hooks::speech(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
+    // Ivy Bridge / no-AVX2: rewrite CPU instructions the host lacks
+    // (LZCNT, AVX2, BMI1/2, FMA, MOVBE) across the executable and every
+    // loaded title DLL before title code executes. No-op on hosts with
+    // full support. Ported from unlarp-ivybridge (allydevs0), GPL-3.0.
+    // SAFETY: mapped images, all hooks placed, no title thread started yet.
+    unsafe {
+        crate::ivy_bridge::install_image(&exe_name, &image)?;
+        for (name, dll) in &dlls {
+            crate::ivy_bridge::install_image(name, dll)?;
+        }
+    }
     // Direct 1:1 mouse camera (`LARP_MOUSE_CAMERA=direct`), before the title runs.
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { larp_hle::mousehook::install(image.base()) };
@@ -617,6 +628,8 @@ impl LateDlls {
                     );
                     show(name, dll.bind_imports(&resolver, self.policy)?);
                     set_image_path(dll.base(), &self.title_dir.join(name));
+                    // SAFETY: newly mapped and bound DLL; not yet attached (`DllMain`).
+                    unsafe { crate::ivy_bridge::install_image(name, dll)? };
                 }
                 // Visible before their `DllMain`s run, which may load more.
                 mapped.extend(new.iter().cloned());

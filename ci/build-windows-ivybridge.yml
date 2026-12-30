@@ -1,0 +1,55 @@
+name: Build Windows IvyBridge (vodka-legacy, no AVX2)
+
+# Publicar em ci/ porque o GitHub App nao escreve em .github/workflows/.
+# MOVER para .github/workflows/build-windows-ivybridge.yml para rodar.
+# Builda o commit do checkout (nunca re-clona), com target-cpu=ivybridge,
+# para CPUs sem AVX2 (Xeon E5-2650 v2 / Ivy Bridge).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-patch, vodka-continued-dev, ivybridge-noavx2]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 150
+    env:
+      RUSTFLAGS: '-C target-cpu=ivybridge'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python tests (preflight)
+        shell: pwsh
+        run: python -B -m py_compile rx580-ivybridge/tools/preflight.py
+      - name: Build runtime (Ivy Bridge, sem AVX2)
+        working-directory: larp
+        shell: pwsh
+        run: |
+          if (Test-Path tools/fetch-ffx.ps1) { .\tools\fetch-ffx.ps1 }
+          cargo build --locked --release -p larp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist/package -Force | Out-Null
+          Copy-Item larp/target/release/larp.exe dist/package -ErrorAction SilentlyContinue
+          Copy-Item larp/target/release/vodka.exe dist/package -ErrorAction SilentlyContinue
+          if (Test-Path larp/target/shader-replace) { Copy-Item larp/target/shader-replace dist/package -Recurse }
+          Copy-Item -Recurse rx580-ivybridge dist/package/rx580-ivybridge
+          $env:GITHUB_SHA | Set-Content -Encoding ascii dist/package/BUILD-COMMIT.txt
+          Compress-Archive -Path dist/package/* -DestinationPath dist/vodka-legacy-ivybridge-win64.zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 dist/vodka-legacy-ivybridge-win64.zip).Hash.ToLowerInvariant()
+          "$hash  vodka-legacy-ivybridge-win64.zip" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vodka-legacy-ivybridge-win64
+          path: |
+            dist/vodka-legacy-ivybridge-win64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
