@@ -1,0 +1,270 @@
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 18d9c6f..634e8c3 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -216,6 +216,12 @@ pub(crate) fn evidence_upscaler(requested: Option<u32>, offline: bool) -> u32 {
+ /// Missing hooks, a partial patch or an unknown build leave this unset.
+ static BUDGETED_OUTPUT: OnceLock<(u32, u32)> = OnceLock::new();
+ 
++/// First output size whose title pool budgets are verified. It is not a
++/// dynamic resize receipt.
++pub(crate) fn settled_output() -> Option<(u32, u32)> {
++    BUDGETED_OUTPUT.get().copied()
++}
++
+ /// Called once by the host's first settings apply after all budget patches succeed.
+ pub fn render_pools_ready(width: u32, height: u32) {
+     if BUDGETED_OUTPUT.set((width, height)).is_ok()
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index bad2b52..4e0e4cf 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -522,6 +522,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_ALIAS_TILED",
+     "LARP_ALIAS_SHARE",
+     "LARP_ALIAS_OWN",
++    "LARP_FOCUS_ALIAS_ISOLATE",
+     "LARP_ALIAS_WHOLE",
+     "LARP_ALIAS_SHARE_MIN",
+     // SDK discovery paths do not change the title's pipeline descriptions.
+@@ -1618,7 +1619,7 @@ mod tests {
+             "LARP_DATA_DIR", "LARP_TILES_AFTER_COPIES", "LARP_COMPILER_GUARD", "LARP_AMD_FAST_FP",
+             "LARP_SHADOW_SLABS", "LARP_COPY_SLAB", "LARP_DEFER_LISTS", "LARP_ALLOCATOR_RESETS",
+             "LARP_DLSS_MASK_COMBINE", "LARP_KEPT_HOLES_CREDIT",
+-            "LARP_RESET_TARGET_VIEWS", "LARP_DLSS_BIAS_MASK", "LARP_ALIAS_SHARE", "LARP_ALIAS_OWN", "LARP_ALIAS_WHOLE", "LARP_ALIAS_SHARE_MIN",
++            "LARP_RESET_TARGET_VIEWS", "LARP_DLSS_BIAS_MASK", "LARP_ALIAS_SHARE", "LARP_ALIAS_OWN", "LARP_FOCUS_ALIAS_ISOLATE", "LARP_ALIAS_WHOLE", "LARP_ALIAS_SHARE_MIN",
+             "LARP_PLACED_DROP_EVICT",
+             "LARP_RR_MENU_PLAIN",
+             "LARP_RESIDENCY_ALIAS_POOL", "LARP_RESIDENCY_IDLE_LOW",
+diff --git a/crates/larp-gpu/src/poolheap.rs b/crates/larp-gpu/src/poolheap.rs
+index 205b2c9..f2789b7 100644
+--- a/crates/larp-gpu/src/poolheap.rs
++++ b/crates/larp-gpu/src/poolheap.rs
+@@ -945,13 +945,14 @@ impl AliasPolicy {
+     fn sharing(
+         &self,
+         formats: &[i32],
++        focus: &[bool],
+         pages: &mut [Vec<[usize; 2]>],
+         by_page: &HashMap<[usize; 2], Vec<usize>>,
+         tiled: bool,
+     ) -> Vec<Vec<bool>> {
+         let n = pages.len();
+         let mut shares = vec![vec![false; n]; n];
+-        let own: Vec<_> = formats.iter().map(|f| self.own.contains(f)).collect();
++        let own: Vec<_> = formats.iter().zip(focus).map(|(f, focus)| self.own.contains(f) || *focus).collect();
+         if self.min == 0.0 && self.whole.is_empty() {
+             // Usual path. Preserve the original page walk without
+             // calculating fractions or looking up each member's pages.
+@@ -1041,16 +1042,70 @@ fn kind(desc: &D3D12_RESOURCE_DESC) -> usize {
+     }
+ }
+ 
++// Narrow experiment based on vriken's upstream VODKA #2434: isolate only
++// the sampled output-sized RGBA8/RG8 targets, not every texture of either
++// format. The physical evidence is for 1080p; preserve all other profiles
++// and existing player/raw-reflection choices. Refuse if the certified first
++// output is unavailable, and never turn this into an unconditional allocation.
++const FOCUS_EXTRA_LIMIT: u64 = 64 << 20;
++
++fn focus_output(setting: Option<&str>, settled: Option<(u32, u32)>) -> Option<(u32, u32)> {
++    (setting.is_some_and(|v| v.trim() == "1") && settled == Some((1920, 1080)))
++        .then_some((1920, 1080))
++}
++
++fn focus_target(desc: &D3D12_RESOURCE_DESC, output: Option<(u32, u32)>) -> bool {
++    use windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_DIMENSION_TEXTURE2D;
++    use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R8G8_UNORM};
++    desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE2D
++        && desc.DepthOrArraySize == 1
++        && desc.MipLevels == 1
++        && desc.SampleDesc.Count == 1
++        && matches!(desc.Format, DXGI_FORMAT_R8G8B8A8_UNORM | DXGI_FORMAT_R8G8_UNORM)
++        && output.is_some_and(|(w, h)| (desc.Width, desc.Height) == (u64::from(w), h))
++}
++
++fn focus_extra_bytes(
++    policy: &AliasPolicy,
++    members: impl Iterator<Item = (i32, u64, bool)>,
++) -> u64 {
++    members.filter(|(format, _, focus)| *focus && !policy.own.contains(format))
++        .fold(0, |total, (_, bytes, _)| u64::saturating_add(total, bytes))
++}
++
++fn try_focus<T>(
++    output: Option<(u32, u32)>,
++    lay: impl Fn(Option<(u32, u32)>) -> Result<T, Why>,
++) -> Result<T, Why> {
++    match lay(output) {
++        Err(Why::NoHeap) if output.is_some() => {
++            tracing::info!("alias pool: focus isolation refused; retrying original policy");
++            // Keep the same player and raw-reflection policy for this retry.
++            lay(None)
++        }
++        result => result,
++    }
++}
++
+ /// The layout of reservation `range`, the pool's `placement`th, for
+ /// `members` (module comment).
+ fn lay_out(members: &BTreeMap<usize, Member>, range: (usize, usize), placement: u64) -> Result<Layout, Why> {
++    let output = focus_output(
++        std::env::var("LARP_FOCUS_ALIAS_ISOLATE").ok().as_deref(),
++        crate::dlss::settled_output(),
++    );
+     by_policy(
+         AliasPolicy::player(),
+         crate::rrraw::state::isolating(),
+         |formats| {
+             members.range(range.0..range.1).any(|(_, m)| m.fits(placement, range.1) && formats.contains(&m.desc.Format.0))
+         },
+-        |policy| try_layout(members, range, placement, policy),
++        |policy| {
++            let output = output.filter(|_| members.range(range.0..range.1).any(|(_, m)|
++                m.fits(placement, range.1) && !policy.own.contains(&m.desc.Format.0)
++                    && focus_target(&m.desc, output)));
++            try_focus(output, |output| try_layout(members, range, placement, policy, output))
++        },
+         || crate::rrraw::state::refuse_reads("too little video memory for their textures"),
+     )
+ }
+@@ -1116,6 +1171,7 @@ fn try_layout(
+     range: (usize, usize),
+     placement: u64,
+     policy: &AliasPolicy,
++    focus_output: Option<(u32, u32)>,
+ ) -> Result<Layout, Why> {
+     let host = crate::host::host().ok_or(Why::NoHeap)?;
+     let pages = crate::regions::pool_pages(range.0, range.1).ok_or(Why::Busy)?;
+@@ -1192,7 +1248,14 @@ fn try_layout(
+         });
+     }
+     let formats: Vec<_> = ones.iter().map(|o| o.desc.Format.0).collect();
+-    let mut shares = policy.sharing(&formats, &mut pages_of, &by_page, tiled);
++    let focus: Vec<_> = ones.iter().map(|o| focus_target(&o.desc, focus_output)).collect();
++    let focus_bytes = focus_extra_bytes(policy, ones.iter().zip(&focus).map(|(o, &kept)|
++        (o.desc.Format.0, o.size, kept)));
++    if focus_bytes > FOCUS_EXTRA_LIMIT {
++        tracing::info!(focus_bytes, "alias pool: focus isolation exceeded experiment size limit");
++        return Err(Why::NoHeap);
++    }
++    let mut shares = policy.sharing(&formats, &focus, &mut pages_of, &by_page, tiled);
+     // Issue #215 / larpcity #1816 (hasmangreg, ivorycrayon): two alias-pool members
+     // that share a console physical page usually overlap on only part of their bytes,
+     // and the title reads retained bytes from the non-overlapping part even across an
+@@ -1356,8 +1419,8 @@ fn try_layout(
+     } else {
+         [D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES, D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES, D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS]
+     };
+-    let protected_bytes = policy.protected_bytes(ones.iter().map(|o| (o.desc.Format.0, o.size)));
+-    let optional_bytes = policy.optional_bytes(ones.iter().map(|o| (o.desc.Format.0, o.size)));
++    let protected_bytes = policy.protected_bytes(ones.iter().map(|o| (o.desc.Format.0, o.size))).saturating_add(focus_bytes);
++    let optional_bytes = policy.optional_bytes(ones.iter().map(|o| (o.desc.Format.0, o.size))).saturating_add(focus_bytes);
+     if optional_bytes != 0 {
+         let memory = crate::cardmem::fresh_figures();
+         if !AliasPolicy::fits(memory, optional_bytes) {
+@@ -1410,6 +1473,7 @@ fn try_layout(
+     // Once a layout (a few a run): at info, as the card memory summary.
+     tracing::info!(
+         own_formats = ?policy.own, whole_formats = ?policy.whole, minimum = policy.min, protected_bytes,
++        focus_output = ?focus_output, focus_members = focus.iter().filter(|&&kept| kept).count(), focus_bytes,
+         "alias pool: {:#x}+{:#x} laid out on the host: {} members of {} with pages under them, {} MB with memory of its \
+          own each, {} MB in {} heap(s) of {} (the title's pages: {} MB), members overlapping only where the title has \
+          them share a page",
+@@ -2157,7 +2221,7 @@ mod alias_policy_tests {
+                 by_page.entry(page).or_insert_with(Vec::new).push(i);
+             }
+         }
+-        let shares = policy.sharing(&[26, 10, 28, 28], &mut pages, &by_page, tiled);
++        let shares = policy.sharing(&[26, 10, 28, 28], &[false; 4], &mut pages, &by_page, tiled);
+         (pages, shares)
+     }
+ 
+@@ -2227,6 +2291,87 @@ mod alias_policy_tests {
+         }
+     }
+ 
++    #[test]
++    fn focus_output_targets_are_opt_in_and_disjoint_on_both_packers() {
++        use windows::Win32::Graphics::Direct3D12::D3D12_RESOURCE_DIMENSION_TEXTURE2D;
++        use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT, DXGI_SAMPLE_DESC};
++        let output = Some((1920, 1080));
++        assert_eq!(focus_output(None, output), None);
++        assert_eq!(focus_output(Some("0"), output), None);
++        assert_eq!(focus_output(Some("1"), None), None);
++        assert_eq!(focus_output(Some("1"), Some((3840, 2160))), None);
++        assert_eq!(focus_output(Some("1"), output), output);
++        let desc = |format, width, height| D3D12_RESOURCE_DESC {
++            Dimension: D3D12_RESOURCE_DIMENSION_TEXTURE2D,
++            Width: width, Height: height, DepthOrArraySize: 1, MipLevels: 1,
++            Format: DXGI_FORMAT(format), SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
++            ..Default::default()
++        };
++        let ds = [desc(26, 64, 64), desc(10, 1920, 1080), desc(10, 1920, 1080),
++            desc(28, 1920, 1080), desc(49, 1920, 1080), desc(28, 1280, 720)];
++        let focus = ds.map(|d| focus_target(&d, output));
++        assert_eq!(focus, [false, false, false, true, true, false]);
++        assert!(!focus_target(&D3D12_RESOURCE_DESC { DepthOrArraySize: 2, ..ds[3] }, output));
++        assert!(!focus_target(&D3D12_RESOURCE_DESC { MipLevels: 2, ..ds[3] }, output));
++        assert!(!focus_target(&D3D12_RESOURCE_DESC { SampleDesc: DXGI_SAMPLE_DESC { Count: 2, Quality: 0 }, ..ds[3] }, output));
++        let formats = ds.map(|d| d.Format.0);
++        let p = PAGE as u64;
++        let sizes = [(p, p); 6];
++        let packed: Vec<_> = sizes.iter().enumerate().map(|(address, &(size, alignment))|
++            Packed { size, alignment, heap: 0, address }).collect();
++        for policy in [AliasPolicy::new(None, None, None), AliasPolicy::new(None, Some("28"), Some("1"))] {
++            for tiled in [false, true] {
++                let mut pages = vec![vec![[0, 1]]; 6];
++                let index = HashMap::from([([0, 1], (0..6).collect::<Vec<_>>())]);
++                let shares = policy.sharing(&formats, &focus, &mut pages, &index, tiled);
++                assert!(shares[1][2] && shares[1][5]);
++                for i in [0, 3, 4] {
++                    assert!(shares[i].iter().all(|&x| !x) && shares.iter().all(|r| !r[i]));
++                }
++                if tiled {
++                    assert!(pages[3].is_empty() && pages[4].is_empty());
++                    let (offsets, maps, _) = tile_layout(&sizes, &[false; 6], &pages, &shares);
++                    let tiles = |i: usize| maps[i].clone().unwrap_or_else(|| vec![(offsets[i] / p) as u32]);
++                    for i in [0, 3, 4] {
++                        for j in (0..6).filter(|&j| j != i) {
++                            assert!(tiles(i).iter().all(|t| !tiles(j).contains(t)));
++                        }
++                    }
++                    assert_eq!(tiles(1), tiles(2));
++                } else {
++                    let (offsets, _) = pack(&packed, &shares, 1);
++                    for i in [0, 3, 4] {
++                        assert!((0..6).filter(|&j| j != i).all(|j| offsets[i] != offsets[j]));
++                    }
++                    assert_eq!(offsets[1], offsets[2]);
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn focus_alias_bytes_are_optional_and_retry_preserves_other_policy() {
++        let player = AliasPolicy::new(Some("26,28"), None, None).for_raw_reflections();
++        let members = [(28, 8 << 20, true), (49, 4 << 20, true), (28, 40 << 20, false)];
++        assert_eq!(focus_extra_bytes(&player, members.into_iter()), 4 << 20);
++        let auto = AliasPolicy::new(None, None, None);
++        assert_eq!(focus_extra_bytes(&auto, members.into_iter()), 12 << 20);
++        assert!(focus_extra_bytes(&auto, [(49, 65 << 20, true)].into_iter()) > FOCUS_EXTRA_LIMIT);
++        let room = Figures { system: 8 << 30, budget: 7 << 30, used: 4 << 30 };
++        let available = room.target().saturating_sub(room.used).saturating_sub(room.reserve());
++        let tight = Figures { used: room.used + available - (4 << 20) + 1, ..room };
++        assert!(!AliasPolicy::fits(Some(tight), 4 << 20));
++        let calls = std::cell::RefCell::new(Vec::new());
++        let output = Some((1920, 1080));
++        let got = try_focus(output, |out| {
++            calls.borrow_mut().push((out, player.own.clone(), player.raw.clone()));
++            if out.is_some() { Err(Why::NoHeap) } else { Ok(42) }
++        });
++        assert_eq!(got, Ok(42));
++        assert_eq!(*calls.borrow(), vec![(output, player.own.clone(), player.raw.clone()), (None, player.own.clone(), player.raw.clone())]);
++        assert_eq!(try_focus::<()>(output, |_| Err(Why::Busy)), Err(Why::Busy));
++    }
++
+     #[test]
+     fn empty_own_restores_sharing_and_explicit_lists_override_the_default() {
+         let (pages, baseline) = fixture(AliasPolicy::new(Some(""), None, None), true);
