@@ -9,6 +9,7 @@ on:
       - 'research/fsr-pacing-371/*.patch'
       - 'research/vega-j1-profile/mi50-scalar.patch'
       - 'research/mi50-indirect-242/*.patch'
+      - 'research/fg-shared-reset-18/*.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
             research/fsr-pacing-371
             research/vega-j1-profile
             research/mi50-indirect-242
+            research/fg-shared-reset-18
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -45,7 +47,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and five ordered leaves
+      - name: Verify exact 0.10.1 release source and six ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -71,7 +73,8 @@ jobs:
             @{ Path='research/taau-xefg-18/native-stamp-receipts.patch'; Sha='1bf1f21dda50fc357e5e05cf380a55c4aba2e4d0bf5fb08d285b138b87f69903'; Tree='8f9adc9c71a2fe30aae5ec1d6c679609148652d0' },
             @{ Path='research/fsr-pacing-371/fsr-drop-reasons.patch'; Sha='b8918e0d55e2069d149c047fee9802cd574371991385e780ab1b3c1a587c31d2'; Tree='8c0825427549080e8feae3ddc289d3404cb55691' },
             @{ Path='research/vega-j1-profile/mi50-scalar.patch'; Sha='e5b5c0d5624ccf23acfba88f9474016bf6889a22d9b9787d99664c6942a8f9fb'; Tree='95d02c41b83158e33c19308580c6a8efea21fdc3' },
-            @{ Path='research/mi50-indirect-242/indirect-compute-receipts.patch'; Sha='70863b407d0f15c496e48057d1ba5f1a024836d75b25980196cf6bcf94ac8ea0'; Tree='54cabcb631bf9bd2d2cfaa0e74290560ef9a7634' }
+            @{ Path='research/mi50-indirect-242/indirect-compute-receipts.patch'; Sha='70863b407d0f15c496e48057d1ba5f1a024836d75b25980196cf6bcf94ac8ea0'; Tree='54cabcb631bf9bd2d2cfaa0e74290560ef9a7634' },
+            @{ Path='research/fg-shared-reset-18/shared-reset-receipts.patch'; Sha='9f7563e16bcb7a7ff49834f25ddca7e14ff12561001c0f0178a2b1f5a6b73a9f'; Tree='167d2dd7d2363ac4876fd25ca4900c48af213ac4' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -138,7 +141,11 @@ jobs:
             'dlssfg::private_fg_drop_classes_partition_the_original_total',
             'dlssfg::tests::pair_deadline_is_relative_to_actual_entry_even_when_present_blocks',
             'pipeline::indirect_compute_refusal_receipts_are_bounded_and_keep_known_keys',
-            'pipeline::manifest::tests::runtime_switches_preserve_blob_and_manifest_identity'
+            'pipeline::manifest::tests::runtime_switches_preserve_blob_and_manifest_identity',
+            'dlssfg::shared_reset_diagnostics_match_policy_and_count_a_consumed_reset_once',
+            'dlssfg::tests::frame_generation_preserves_explicit_reset_and_adds_camera_cuts',
+            'dlssfg::tests::recording_replacement_carries_reset_and_misses_within_the_epoch',
+            'dlssfg::tests::a_submitted_miss_forces_the_next_success_to_reset'
           )
           foreach ($test in $tests) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath ../one-runtime-test.log
