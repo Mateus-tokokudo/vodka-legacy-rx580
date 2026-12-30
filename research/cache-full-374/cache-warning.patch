@@ -1,0 +1,394 @@
+diff --git a/launcher/src-tauri/src/process.rs b/launcher/src-tauri/src/process.rs
+index 3330e48..8155e4d 100644
+--- a/launcher/src-tauri/src/process.rs
++++ b/launcher/src-tauri/src/process.rs
+@@ -80,6 +80,8 @@ struct Status {
+     total: Option<u64>,
+     /// The game is to start in this run, but shaders are being prepared for it first.
+     preparing: bool,
++    /// A verified shader/pipeline cache write failed with a disk-full status.
++    cache_disk_full: bool,
+     failed: bool,
+     cancelled: bool,
+     startup_error: Option<StartupError>,
+diff --git a/launcher/src-tauri/src/process/evidence.rs b/launcher/src-tauri/src/process/evidence.rs
+index 811d444..838ebc5 100644
+--- a/launcher/src-tauri/src/process/evidence.rs
++++ b/launcher/src-tauri/src/process/evidence.rs
+@@ -699,3 +699,25 @@ impl Diagnostics {
+         }
+     }
+ }
++
++
++// Only a current child's exact cache write warning establishes this receipt.
++// Error 112 = ERROR_DISK_FULL, 39 = ERROR_HANDLE_DISK_FULL. Never infer it
++// from free-form title output, an unrelated I/O error, or graphics failure.
++pub(super) fn cache_disk_full(line: &Line) -> bool {
++    if line.source != "stderr" { return false; }
++    let trace = line.text.trim_start();
++    let trace = trace.split_once(' ')
++        .filter(|(stamp, _)| stamp.ends_with('Z') && stamp.starts_with(|c: char| c.is_ascii_digit()))
++        .map_or(trace, |(_, rest)| rest.trim_start());
++    let Some(rest) = trace.strip_prefix("WARN ") else { return false };
++    let prefixes = [
++        "larp_gpu::shader_cache: shader cache: write failed, using the translation in memory error=",
++        "larp_gpu::pipeline::blobs: pipeline creations: the list for the next start is not saved error=",
++        "larp_gpu::pipeline::blobs: pipeline warm manifest: not saved error=",
++        "larp_gpu::pipeline::blobs: pipeline blobs: an entry was not written error=",
++    ];
++    let Some(error) = prefixes.iter().find_map(|&prefix| rest.strip_prefix(prefix)) else { return false };
++    let error = error.split_once(" path=").map_or(error, |(message, _)| message);
++    error.ends_with("(os error 112)") || error.ends_with("(os error 39)")
++}
+diff --git a/launcher/src-tauri/src/process/runner.rs b/launcher/src-tauri/src/process/runner.rs
+index 0dcd48c..66f4a91 100644
+--- a/launcher/src-tauri/src/process/runner.rs
++++ b/launcher/src-tauri/src/process/runner.rs
+@@ -161,6 +161,7 @@ impl Status {
+             done: None,
+             total: None,
+             preparing: false,
++            cache_disk_full: false,
+             failed: false,
+             cancelled: false,
+             startup_error: None,
+@@ -778,6 +779,18 @@ impl Runner {
+                     }
+                 }
+                 diagnostics.observe(output.status.kind, line, &lower);
++                // This is a non-fatal persistence warning, not a GPU fault.
++                // Keep the receipt for the entire Play operation, including
++                // the transition from shader preparation to gameplay.
++                if output.status.kind == Kind::Play
++                    && !output.status.cache_disk_full
++                    && cache_disk_full(line)
++                {
++                    output.status.cache_disk_full = true;
++                    if update.is_none() {
++                        update = Some(output.status.message.clone());
++                    }
++                }
+                 if crate::platform::WRAPPED && output.status.kind == Kind::Shaders {
+                     if log_file.is_none()
+                         && let Some(path) = line.text.strip_prefix("VODKA log: ")
+diff --git a/launcher/src-tauri/src/process/tests_contract.rs b/launcher/src-tauri/src/process/tests_contract.rs
+index 1934838..0a71561 100644
+--- a/launcher/src-tauri/src/process/tests_contract.rs
++++ b/launcher/src-tauri/src/process/tests_contract.rs
+@@ -640,6 +640,7 @@ fn process_status_and_batched_log_payloads() {
+         done: Some(1),
+         total: Some(4),
+         preparing: false,
++        cache_disk_full: false,
+         failed: false,
+         cancelled: false,
+         startup_error: None,
+@@ -649,7 +650,7 @@ fn process_status_and_batched_log_payloads() {
+         to_value(&status).unwrap(),
+         json!({
+             "kind": "shaders", "active": true, "message": "Preparing", "done": 1, "total": 4, "preparing": false,
+-            "failed": false, "cancelled": false, "startupError": null, "crash": null
++            "failed": false, "cacheDiskFull": false, "cancelled": false, "startupError": null, "crash": null
+         })
+     );
+     status.kind = Kind::Play;
+@@ -658,6 +659,7 @@ fn process_status_and_batched_log_payloads() {
+     status.done = None;
+     status.total = None;
+     status.failed = true;
++    status.cache_disk_full = true;
+     for (error, wire) in [
+         (StartupError::Agility, json!("agility")),
+         (StartupError::EnhancedBarriers, json!("enhancedBarriers")),
+@@ -672,7 +674,7 @@ fn process_status_and_batched_log_payloads() {
+             to_value(&status).unwrap(),
+             json!({
+                 "kind": "play", "active": false, "message": "Failed", "done": null, "total": null, "preparing": false,
+-                "failed": true, "cancelled": false, "startupError": wire, "crash": null
++                "failed": true, "cacheDiskFull": true, "cancelled": false, "startupError": wire, "crash": null
+             })
+         );
+     }
+diff --git a/launcher/src-tauri/src/process/tests_evidence.rs b/launcher/src-tauri/src/process/tests_evidence.rs
+index 92465e7..c2e3b79 100644
+--- a/launcher/src-tauri/src/process/tests_evidence.rs
++++ b/launcher/src-tauri/src/process/tests_evidence.rs
+@@ -267,6 +267,7 @@ fn startup_recovery_is_separate_from_the_original_process_message() {
+             done: None,
+             total: None,
+             preparing: false,
++            cache_disk_full: false,
+             startup_error: error,
+             crash: None,
+         })
+@@ -1594,3 +1595,29 @@ fn crash_reporter_breakpoint_alone_is_still_reported() {
+     let other = diagnostics(&[GAME_AV, BREAK]).fault.join("\n");
+     assert_eq!(other, BREAK.trim_start_matches("larp: "));
+ }
++
++#[test]
++fn cache_disk_full_requires_exact_current_cache_write_warning() {
++    let line = |source, text: &str| Line { source, text: text.to_owned() };
++    let prefixes = [
++        "larp_gpu::shader_cache: shader cache: write failed, using the translation in memory error=",
++        "larp_gpu::pipeline::blobs: pipeline creations: the list for the next start is not saved error=",
++        "larp_gpu::pipeline::blobs: pipeline warm manifest: not saved error=",
++        "larp_gpu::pipeline::blobs: pipeline blobs: an entry was not written error=",
++    ];
++    for prefix in prefixes {
++        for code in [39, 112] {
++            let text = format!("2026-12-30T14:35:09.052107Z  WARN {prefix}There is not enough space on the disk. (os error {code})");
++            assert!(cache_disk_full(&line("stderr", &text)));
++            assert!(cache_disk_full(&line("stderr", &format!("{text} path=C:\\cache\\pipelines"))));
++            assert!(!cache_disk_full(&line("stdout", &text)));
++            assert!(!cache_disk_full(&line("stderr", &format!("quoted: {text}"))));
++            assert!(!cache_disk_full(&line("stderr", &text.replace("WARN", "INFO"))));
++        }
++        for code in [5, 28, 1120, 1455] {
++            assert!(!cache_disk_full(&line("stderr", &format!("WARN {prefix}I/O failed. (os error {code})"))));
++        }
++    }
++    assert!(!cache_disk_full(&line("stderr", "WARN unrelated::cache: write failed error=Disk full. (os error 112)")));
++    assert!(!cache_disk_full(&line("stderr", "WARN larp_gpu::pipeline::blobs: pipeline warm manifest: not saved error=Access denied. (os error 5) path=foo (os error 112)")));
++}
+diff --git a/launcher/src/actionbar.ts b/launcher/src/actionbar.ts
+index e1918fc..16ac7ef 100644
+--- a/launcher/src/actionbar.ts
++++ b/launcher/src/actionbar.ts
+@@ -101,7 +101,8 @@ export function mirrorHome(): void {
+ /** What the launcher is doing, then the setup a Play click would use. */
+ function statusText(): [string, string] {
+   const activity = activityText()
+-  if (activity) return [activity, '']
++  if (activity) return [activity, state.process?.active && state.process.kind === 'play' && state.process.cacheDiskFull
++    ? t('Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.') : '']
+   if (!firstRunReady()) return [firstRunPlayHint(), '']
+   const warning = gameFileWarning()
+   if (warning) return [warning, [t('System'), t('Health')].join(' → ')]
+diff --git a/launcher/src/locales/ar.ts b/launcher/src/locales/ar.ts
+index b7c43a6..85a24eb 100644
+--- a/launcher/src/locales/ar.ts
++++ b/launcher/src/locales/ar.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "ظلال مصابيح ناعمة",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "ينعّم الحواف المحبّبة لظلال المصابيح بتتبع الأشعة. يكلّف بعض الإطارات في الثانية.",
+   "Needs {0} on {1} or higher.": "يتطلب ضبط {0} على {1} أو أعلى.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "تعذر حفظ ذاكرة التخزين المؤقت للمظللات أو خطوط الرسم لأن القرص ممتلئ. حرر مساحة على قرص ذاكرة التخزين المؤقت قبل اللعب مجددًا.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/de.ts b/launcher/src/locales/de.ts
+index 6dc8b99..db83542 100644
+--- a/launcher/src/locales/de.ts
++++ b/launcher/src/locales/de.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "Weiche Lampenschatten",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Macht die körnigen Kanten von Raytracing-Schatten an Lampen weicher. Kostet einige FPS.",
+   "Needs {0} on {1} or higher.": "Benötigt „{0}“ auf „{1}“ oder höher.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Der Shader- oder Pipeline-Cache konnte wegen eines vollen Datenträgers nicht gespeichert werden. Gib vor dem nächsten Spielstart Speicherplatz auf dem Cache-Laufwerk frei.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/es.ts b/launcher/src/locales/es.ts
+index a005bc7..ed3c5ca 100644
+--- a/launcher/src/locales/es.ts
++++ b/launcher/src/locales/es.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "Sombras de lámparas suaves",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Suaviza los bordes granulados de las sombras de lámparas con trazado de rayos. Cuesta algunos FPS.",
+   "Needs {0} on {1} or higher.": "Necesita {0} en {1} o superior.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "No se pudo guardar la caché de sombreadores o canalizaciones porque el disco está lleno. Libera espacio en la unidad de caché antes de volver a jugar.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/fr.ts b/launcher/src/locales/fr.ts
+index 4155cbd..699408a 100644
+--- a/launcher/src/locales/fr.ts
++++ b/launcher/src/locales/fr.ts
+@@ -2613,4 +2613,5 @@ export default {
+   "Smooth lamp shadows": "Ombres de lampes adoucies",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Adoucit les bords granuleux des ombres de lampes en ray tracing. Coûte quelques FPS.",
+   "Needs {0} on {1} or higher.": "Nécessite {0} sur {1} ou plus.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Impossible d’enregistrer le cache des shaders ou des pipelines, car le disque est plein. Libérez de l’espace sur le lecteur du cache avant de rejouer.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/it.ts b/launcher/src/locales/it.ts
+index 26609ef..fd927d9 100644
+--- a/launcher/src/locales/it.ts
++++ b/launcher/src/locales/it.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "Ombre delle lampade morbide",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Ammorbidisce i bordi granulosi delle ombre delle lampade in ray tracing. Costa alcuni FPS.",
+   "Needs {0} on {1} or higher.": "Richiede {0} su {1} o superiore.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Impossibile salvare la cache degli shader o delle pipeline perché il disco è pieno. Libera spazio sull’unità della cache prima di giocare di nuovo.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/ja.ts b/launcher/src/locales/ja.ts
+index a08e965..2373dbf 100644
+--- a/launcher/src/locales/ja.ts
++++ b/launcher/src/locales/ja.ts
+@@ -2534,4 +2534,5 @@ export default {
+   "Smooth lamp shadows": "ランプの影を滑らかに",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "レイトレーシングによるランプの影のざらついた縁を滑らかにします。FPS が少し下がります。",
+   "Needs {0} on {1} or higher.": "{0}を「{1}」以上にする必要があります。",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "ディスクの空き容量が不足しているため、シェーダーまたはパイプラインのキャッシュを保存できませんでした。再度プレイする前に、キャッシュの保存先ドライブの容量を確保してください。",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/ko.ts b/launcher/src/locales/ko.ts
+index 3bf742b..af4f38a 100644
+--- a/launcher/src/locales/ko.ts
++++ b/launcher/src/locales/ko.ts
+@@ -2587,4 +2587,5 @@ export default {
+   "Smooth lamp shadows": "부드러운 조명 그림자",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "레이 트레이싱 조명 그림자의 거친 가장자리를 부드럽게 합니다. FPS가 약간 줄어듭니다.",
+   "Needs {0} on {1} or higher.": "{0} 설정이 {1} 이상이어야 합니다.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "디스크가 가득 차 셰이더 또는 파이프라인 캐시를 저장하지 못했습니다. 다시 플레이하기 전에 캐시 드라이브의 여유 공간을 확보하세요.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/pl.ts b/launcher/src/locales/pl.ts
+index b99d411..5d93c92 100644
+--- a/launcher/src/locales/pl.ts
++++ b/launcher/src/locales/pl.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "Gładkie cienie lamp",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Wygładza ziarniste krawędzie cieni lamp z ray tracingiem. Kosztuje kilka FPS.",
+   "Needs {0} on {1} or higher.": "Wymaga opcji {0} na poziomie {1} lub wyższym.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Nie udało się zapisać pamięci podręcznej shaderów lub potoków, ponieważ dysk jest pełny. Zwolnij miejsce na dysku pamięci podręcznej przed ponowną grą.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/pt-BR.ts b/launcher/src/locales/pt-BR.ts
+index b7f2baf..e13bde0 100644
+--- a/launcher/src/locales/pt-BR.ts
++++ b/launcher/src/locales/pt-BR.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "Sombras de lâmpadas suaves",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Suaviza as bordas granuladas das sombras de lâmpadas com ray tracing. Custa alguns FPS.",
+   "Needs {0} on {1} or higher.": "Requer {0} em {1} ou superior.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Não foi possível salvar o cache de shaders ou pipelines porque o disco está cheio. Libere espaço na unidade do cache antes de jogar novamente.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/ru.ts b/launcher/src/locales/ru.ts
+index 0d3200d..547bcae 100644
+--- a/launcher/src/locales/ru.ts
++++ b/launcher/src/locales/ru.ts
+@@ -2620,4 +2620,5 @@ export default {
+   "Smooth lamp shadows": "Мягкие тени от ламп",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Смягчает зернистые края теней от ламп с трассировкой лучей. Снижает FPS на несколько кадров.",
+   "Needs {0} on {1} or higher.": "Требуется: {0} — {1} или выше.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Не удалось сохранить кэш шейдеров или конвейеров: диск заполнен. Освободите место на диске кэша перед следующим запуском игры.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/tr.ts b/launcher/src/locales/tr.ts
+index bcbfeb2..a3cc8a3 100644
+--- a/launcher/src/locales/tr.ts
++++ b/launcher/src/locales/tr.ts
+@@ -2386,4 +2386,5 @@ export default {
+   "Smooth lamp shadows": "Yumuşak lamba gölgeleri",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "Işın izlemeli lamba gölgelerinin grenli kenarlarını yumuşatır. Birkaç FPS düşürür.",
+   "Needs {0} on {1} or higher.": "{0} ayarının {1} veya üzeri olması gerekir.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Disk dolu olduğu için gölgelendirici veya işlem hattı önbelleği kaydedilemedi. Yeniden oynamadan önce önbellek sürücüsünde yer açın.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/vi.ts b/launcher/src/locales/vi.ts
+index 5d58881..91cec81 100644
+--- a/launcher/src/locales/vi.ts
++++ b/launcher/src/locales/vi.ts
+@@ -2559,4 +2559,5 @@ export default {
+   "Pictures generated between the title's frames: one, two or three to each (2x to 4x; FSR is 2x; XeSS is 2x on NVIDIA/AMD and up to 4x on Intel Arc). Needs DLSS, FSR, XeSS or DittoSR upscaling.": "Số khung hình được tạo giữa các khung hình của game: một, hai hoặc ba (2x đến 4x; FSR là 2x; XeSS là 2x trên NVIDIA/AMD và tối đa 4x trên Intel Arc). Cần bật bộ nâng cấp độ phân giải DLSS, FSR, XeSS hoặc DittoSR.",
+   "What generates the pictures between the title's frames: NVIDIA DLSS frame generation (Streamline; RTX 40/50 or MFG-Unlocker), AMD FSR (2x on any card), MVFG (2x in this build), DittoSR (2x; frame_gen=1), or Intel XeSS (2x on NVIDIA/AMD, 2x-4x on Intel Arc; libxess_fg.dll + libxell.dll in xess\\ beside the core executable; takes effect on restart).": "Phương pháp tạo khung hình giữa các khung hình của game: NVIDIA DLSS Frame Generation (Streamline; RTX 40/50 hoặc MFG-Unlocker), AMD FSR (2x trên mọi card), MVFG (2x trong bản dựng này), DittoSR (2x; frame_gen=1), hoặc Intel XeSS (2x trên NVIDIA/AMD, 2x-4x trên Intel Arc; libxess_fg.dll + libxell.dll trong thư mục xess\\ cạnh tệp thực thi chính; có hiệu lực sau khi khởi động lại).",
+   "The title's own upscaler's render size as a part of the output size, 1/1 the whole output; with no setting it renders at two thirds. While DLSS or FSR upscales its size is used instead.": "Kích thước kết xuất của bộ nâng cấp độ phân giải riêng của game, tính theo tỷ lệ kích thước đầu ra; 1/1 là toàn bộ độ phân giải đầu ra. Nếu không thiết lập, game kết xuất ở tỷ lệ hai phần ba. Khi dùng DLSS hoặc FSR, kích thước kết xuất của bộ nâng cấp tương ứng được sử dụng thay thế.",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "Không thể lưu bộ nhớ đệm shader hoặc pipeline vì ổ đĩa đã đầy. Hãy giải phóng dung lượng trên ổ đĩa chứa bộ nhớ đệm trước khi chơi lại.",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/zh-CN.ts b/launcher/src/locales/zh-CN.ts
+index 4a77322..569e046 100644
+--- a/launcher/src/locales/zh-CN.ts
++++ b/launcher/src/locales/zh-CN.ts
+@@ -2595,4 +2595,5 @@ export default {
+   "Smooth lamp shadows": "平滑灯光阴影",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "柔化光线追踪灯光阴影的颗粒状边缘。会损失少量 FPS。",
+   "Needs {0} on {1} or higher.": "需要将“{0}”设为“{1}”或更高。",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "磁盘空间已满，着色器或管线缓存无法保存。再次游戏前请释放缓存所在驱动器的空间。",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/locales/zh-TW.ts b/launcher/src/locales/zh-TW.ts
+index 1935ffd..85bfbbe 100644
+--- a/launcher/src/locales/zh-TW.ts
++++ b/launcher/src/locales/zh-TW.ts
+@@ -2612,4 +2612,5 @@ export default {
+   "Smooth lamp shadows": "平滑燈光陰影",
+   "Softens the grainy edges of ray-traced lamp shadows. Costs some FPS.": "柔化光線追蹤燈光陰影的顆粒狀邊緣。會損失少量 FPS。",
+   "Needs {0} on {1} or higher.": "需要將「{0}」設為「{1}」或更高。",
++  "Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.": "磁碟空間已滿，著色器或管線快取無法儲存。再次遊戲前，請釋放快取所在磁碟機的空間。",
+ } satisfies Record<string, string>
+diff --git a/launcher/src/pages/logs.ts b/launcher/src/pages/logs.ts
+index 593b28a..3622d12 100644
+--- a/launcher/src/pages/logs.ts
++++ b/launcher/src/pages/logs.ts
+@@ -181,6 +181,8 @@ function showProcessResult(status: DiagnosticStatus): void {
+     const refined = refineFailureNotice(status)
+     setNotice(refined.text, true, refined.actions)
+     if (status.kind === 'shaders' && state.shaderResult) state.shaderResult.notice = state.notice
++  } else if (status.kind === 'play' && status.cacheDiskFull && !status.failed) {
++    setNotice(t('Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.'), true, [{ label: 'Open Logs Folder', action: 'open-logs' }])
+   } else {
+     setNotice(status.message, status.failed)
+   }
+diff --git a/launcher/src/types.ts b/launcher/src/types.ts
+index 878df0b..32db5fb 100644
+--- a/launcher/src/types.ts
++++ b/launcher/src/types.ts
+@@ -236,6 +236,8 @@ export interface ProcessStatus {
+   total: number | null
+   /** The game is to start in this run, but shaders are being prepared for it first. */
+   preparing?: boolean
++  /** Current Play operation reported a disk-full cache write. */
++  cacheDiskFull?: boolean
+   failed: boolean
+   cancelled: boolean
+   startupError: 'agility' | 'gameBuild' | 'enhancedBarriers' | { d3d12: number } | null
+diff --git a/launcher/tests/localization.test.mjs b/launcher/tests/localization.test.mjs
+index 881c0b4..4dd88d9 100644
+--- a/launcher/tests/localization.test.mjs
++++ b/launcher/tests/localization.test.mjs
+@@ -1828,3 +1828,13 @@ test('update progress names a fork version, which has a space, in every language
+     }
+   } finally { await setLanguage('en') }
+ })
++
++
++test('cache disk-full notice is translated in every language', async () => {
++  const key = 'Shader or pipeline cache could not be saved because the disk is full. Free space on the cache drive before playing again.'
++  for (const lang of languages) {
++    await setLanguage(lang, null)
++    assert.notEqual(t(key), key, lang)
++  }
++  await setLanguage('en', null)
++})
+diff --git a/launcher/tests/logs.test.mjs b/launcher/tests/logs.test.mjs
+index 2211191..9d42a99 100644
+--- a/launcher/tests/logs.test.mjs
++++ b/launcher/tests/logs.test.mjs
+@@ -246,3 +246,17 @@ test('both support actions use the diagnostics API and report copy failure witho
+   await runLogAction('report-issue')
+   assert.deepEqual(calls[2], ['open_link', { name: 'report-issue' }])
+ })
++
++
++test('a disk-full cache receipt survives a clean Play exit without hiding crash handling', () => {
++  globalThis.document = { getElementById: () => null }
++  const status = { kind: 'play', active: false, failed: false, message: 'Game finished', cacheDiskFull: true }
++  showProcessResult(status)
++  assert.match(state.notice.text, /cache could not be saved because the disk is full/)
++  assert.equal(state.notice.actions[0].action, 'open-logs')
++  showProcessResult({ ...status, cacheDiskFull: false })
++  assert.equal(state.notice.text, 'Game finished')
++  const prior = state.notice
++  showProcessResult({ ...status, failed: true, crash: { id: 'fixture' } })
++  assert.equal(state.notice, prior)
++})
+diff --git a/launcher/tests/play.test.mjs b/launcher/tests/play.test.mjs
+index e913f11..dc49e30 100644
+--- a/launcher/tests/play.test.mjs
++++ b/launcher/tests/play.test.mjs
+@@ -471,3 +471,15 @@ test('explicit Pascal DLSS FG choice offers optional Streamline, not a native FG
+   s.isNvidiaGpu = () => false
+   assert.equal(s.runtimeNote('dlss'), '')
+ })
++
++
++test('Play shows a live cache-disk-full warning without treating it as a crash', () => {
++  const s = fixture()
++  s.process = { kind: 'play', active: true, cacheDiskFull: true }
++  assert.match(s.statusText()[0], /Running/)
++  assert.match(s.statusText()[1], /cache could not be saved because the disk is full/)
++  s.process.cacheDiskFull = false
++  assert.equal(s.statusText()[1], '')
++  s.process = { kind: 'profile', active: true, cacheDiskFull: true }
++  assert.equal(s.statusText()[1], '')
++})
