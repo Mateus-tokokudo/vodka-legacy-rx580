@@ -30,7 +30,7 @@ jobs:
           if ((Get-FileHash $zip).Hash.ToLowerInvariant() -cne '66c1d8c1f9934eb0043c05d81e93bf8be7c6b5f165018e3c79580d7aa624a1ba') { throw 'Source archive mismatch' }
           Expand-Archive -LiteralPath $zip -DestinationPath source
           $patch = (Resolve-Path research/save-safety-349/save-safety.patch).Path
-          if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne '546d7b9241934280c656a3298de0a72fd395f7e6b323557e5a0b742b0d8f5fca') { throw 'Patch mismatch' }
+          if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne 'd7ea47250d0d82812de742e3cbc778de1a51a31c9ad5da44d0ca9c5dc5b65cb5') { throw 'Patch mismatch' }
           git -C source init -q
           git -C source config core.autocrlf false
           git -C source apply --check $patch

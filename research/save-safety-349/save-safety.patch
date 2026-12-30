@@ -225,6 +225,150 @@ index 2c2ba96..90c2907 100644
  #[test]
  fn a_full_drive_is_named_with_the_way_out() {
      let error = |kind| anyhow::Error::from(io::Error::from(kind)).context("Copying");
+diff --git a/launcher/src/locales/ar.ts b/launcher/src/locales/ar.ts
+index 8e969d7..b7c43a6 100644
+--- a/launcher/src/locales/ar.ts
++++ b/launcher/src/locales/ar.ts
+@@ -607,6 +607,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "يرسم الوضع الأصلي مباشرة من بيانات اللعبة نفسها، ما قد يزيد عدد الإطارات. يحتاج إلى Windows 11 24H2 ويعمل بأفضل شكل مع Resizable BAR. لا تعمل معه بعد HDR وRay Reconstruction وNeural Rendering وFSR وXeSS والتعديلات، ولا تأثير لبعض الإعدادات الأخرى. تُنسخ ملفات الحفظ احتياطيًا قبل تشغيله.",
+   "Downloading the native renderer…": "جارٍ تنزيل العارض الأصلي…",
++  "Before playing": "قبل بدء اللعب",
+   "Before the native renderer": "قبل العارض الأصلي",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "العارض الأصلي مفقود بجوار vodka-continued.exe. استخرج vodka-continued-win64.zip كاملًا مرة أخرى أو اختر «عادي» من الإعدادات → الرسومات → العارض.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "تعذّر نسخ ملفات الحفظ احتياطيًا، لذلك لم يبدأ العارض الأصلي. وفّر مساحة على محرك الأقراص الخاص بها أو اختر «عادي» من الإعدادات → الرسومات → العارض.",
+diff --git a/launcher/src/locales/de.ts b/launcher/src/locales/de.ts
+index 2103985..6dc8b99 100644
+--- a/launcher/src/locales/de.ts
++++ b/launcher/src/locales/de.ts
+@@ -642,6 +642,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "Nativ zeichnet direkt aus den Daten des Spiels und kann mehr FPS bringen. Benötigt Windows 11 24H2 und läuft mit Resizable BAR am besten. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS und Mods funktionieren damit noch nicht, und einige andere Einstellungen haben keine Wirkung. Vor dem Start werden deine Spielstände gesichert.",
+   "Downloading the native renderer…": "Nativer Renderer wird heruntergeladen…",
++  "Before playing": "Vor dem Spielen",
+   "Before the native renderer": "Vor dem nativen Renderer",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Der native Renderer fehlt neben vodka-continued.exe. Entpacke die vollständige vodka-continued-win64.zip erneut oder wähle „Normal“ unter Einstellungen → Grafik → Renderer.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Deine Spielstände konnten nicht gesichert werden, daher wurde der native Renderer nicht gestartet. Gib auf ihrem Laufwerk Speicherplatz frei oder wähle „Normal“ unter Einstellungen → Grafik → Renderer.",
+diff --git a/launcher/src/locales/es.ts b/launcher/src/locales/es.ts
+index c58682a..a005bc7 100644
+--- a/launcher/src/locales/es.ts
++++ b/launcher/src/locales/es.ts
+@@ -607,6 +607,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "El modo nativo dibuja directamente con los datos del juego y puede dar más FPS. Necesita Windows 11 24H2 y funciona mejor con Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS y los mods aún no funcionan con él, y algunos otros ajustes no tienen efecto. Antes de iniciarlo se hace una copia de tus partidas guardadas.",
+   "Downloading the native renderer…": "Descargando el renderizador nativo…",
++  "Before playing": "Antes de jugar",
+   "Before the native renderer": "Antes del renderizador nativo",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Falta el renderizador nativo junto a vodka-continued.exe. Vuelve a extraer el archivo vodka-continued-win64.zip completo o elige Normal en Ajustes → Gráficos → Renderizador.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "No se pudo hacer una copia de tus partidas guardadas, así que el renderizador nativo no se inició. Libera espacio en su unidad o elige Normal en Ajustes → Gráficos → Renderizador.",
+diff --git a/launcher/src/locales/fr.ts b/launcher/src/locales/fr.ts
+index fc010dc..4155cbd 100644
+--- a/launcher/src/locales/fr.ts
++++ b/launcher/src/locales/fr.ts
+@@ -604,6 +604,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "Le mode natif dessine directement à partir des données du jeu et peut donner plus de FPS. Il nécessite Windows 11 24H2 et fonctionne mieux avec Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS et les mods ne fonctionnent pas encore avec lui, et certains autres paramètres sont sans effet. Vos sauvegardes sont copiées avant son lancement.",
+   "Downloading the native renderer…": "Téléchargement du moteur de rendu natif…",
++  "Before playing": "Avant de jouer",
+   "Before the native renderer": "Avant le rendu natif",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Le moteur de rendu natif est absent à côté de vodka-continued.exe. Extrayez à nouveau l’archive vodka-continued-win64.zip complète ou choisissez Normal dans Paramètres → Graphismes → Moteur de rendu.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Vos sauvegardes n’ont pas pu être copiées, le moteur de rendu natif n’a donc pas été lancé. Libérez de l’espace sur leur lecteur ou choisissez Normal dans Paramètres → Graphismes → Moteur de rendu.",
+diff --git a/launcher/src/locales/it.ts b/launcher/src/locales/it.ts
+index 25ae077..26609ef 100644
+--- a/launcher/src/locales/it.ts
++++ b/launcher/src/locales/it.ts
+@@ -607,6 +607,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "La modalità nativa disegna direttamente dai dati del gioco e può dare più FPS. Richiede Windows 11 24H2 e funziona al meglio con Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS e le mod non funzionano ancora e alcune altre impostazioni non hanno effetto. Prima dell’avvio viene fatta una copia dei salvataggi.",
+   "Downloading the native renderer…": "Download del renderer nativo…",
++  "Before playing": "Prima di giocare",
+   "Before the native renderer": "Prima del renderer nativo",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Il renderer nativo manca accanto a vodka-continued.exe. Estrai di nuovo l’archivio vodka-continued-win64.zip completo o scegli Normale in Impostazioni → Grafica → Renderer.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Non è stato possibile copiare i salvataggi, quindi il renderer nativo non è stato avviato. Libera spazio sulla loro unità o scegli Normale in Impostazioni → Grafica → Renderer.",
+diff --git a/launcher/src/locales/ja.ts b/launcher/src/locales/ja.ts
+index 4fe3897..a08e965 100644
+--- a/launcher/src/locales/ja.ts
++++ b/launcher/src/locales/ja.ts
+@@ -602,6 +602,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "ネイティブはゲーム自身のデータから直接描画し、FPSが上がる場合があります。Windows 11 24H2 が必要で、Resizable BAR があると最もよく動きます。HDR、Ray Reconstruction、Neural Rendering、FSR、XeSS、MODはまだ使えず、効果のない設定もほかにあります。起動前にセーブデータがバックアップされます。",
+   "Downloading the native renderer…": "ネイティブレンダラーをダウンロード中…",
++  "Before playing": "プレイ開始前",
+   "Before the native renderer": "ネイティブレンダラーの前",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "vodka-continued.exeの隣にネイティブレンダラーがありません。vodka-continued-win64.zip全体をもう一度展開するか、設定 → グラフィックス → レンダラーで「標準」を選んでください。",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "セーブデータをバックアップできなかったため、ネイティブレンダラーを起動しませんでした。保存先のドライブの空き容量を増やすか、設定 → グラフィックス → レンダラーで「標準」を選んでください。",
+diff --git a/launcher/src/locales/ko.ts b/launcher/src/locales/ko.ts
+index 7364b37..3bf742b 100644
+--- a/launcher/src/locales/ko.ts
++++ b/launcher/src/locales/ko.ts
+@@ -607,6 +607,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "네이티브는 게임 자체의 데이터로 직접 그려 FPS가 높아질 수 있습니다. Windows 11 24H2가 필요하며 Resizable BAR를 켜면 가장 잘 작동합니다. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS, 모드는 아직 작동하지 않으며, 일부 다른 설정도 효과가 없습니다. 시작하기 전에 저장 파일을 백업합니다.",
+   "Downloading the native renderer…": "네이티브 렌더러 다운로드 중…",
++  "Before playing": "게임 시작 전",
+   "Before the native renderer": "네이티브 렌더러 실행 전",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "vodka-continued.exe 옆에 네이티브 렌더러가 없습니다. vodka-continued-win64.zip 전체를 다시 압축 해제하거나 설정 → 그래픽 → 렌더러에서 일반을 선택하세요.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "저장 파일을 백업하지 못해 네이티브 렌더러를 시작하지 않았습니다. 해당 드라이브의 공간을 확보하거나 설정 → 그래픽 → 렌더러에서 일반을 선택하세요.",
+diff --git a/launcher/src/locales/pl.ts b/launcher/src/locales/pl.ts
+index fc8ceca..b99d411 100644
+--- a/launcher/src/locales/pl.ts
++++ b/launcher/src/locales/pl.ts
+@@ -642,6 +642,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "Tryb natywny rysuje bezpośrednio z danych gry i może dać więcej FPS. Wymaga Windows 11 24H2 i działa najlepiej z Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS i mody jeszcze z nim nie działają, a niektóre inne ustawienia nie mają wpływu. Przed uruchomieniem tworzona jest kopia zapisów gry.",
+   "Downloading the native renderer…": "Pobieranie natywnego renderera…",
++  "Before playing": "Przed rozpoczęciem gry",
+   "Before the native renderer": "Przed natywnym rendererem",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Obok vodka-continued.exe brakuje natywnego renderera. Rozpakuj ponownie całe archiwum vodka-continued-win64.zip lub wybierz Normalny w Ustawienia → Grafika → Renderer.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Nie udało się utworzyć kopii zapisów gry, dlatego natywny renderer nie został uruchomiony. Zwolnij miejsce na ich dysku lub wybierz Normalny w Ustawienia → Grafika → Renderer.",
+diff --git a/launcher/src/locales/pt-BR.ts b/launcher/src/locales/pt-BR.ts
+index e1a665b..b7f2baf 100644
+--- a/launcher/src/locales/pt-BR.ts
++++ b/launcher/src/locales/pt-BR.ts
+@@ -642,6 +642,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "O modo nativo desenha direto dos dados do jogo e pode dar mais FPS. Precisa do Windows 11 24H2 e funciona melhor com Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS e mods ainda não funcionam com ele, e algumas outras configurações não têm efeito. É feito um backup dos seus saves antes de iniciar.",
+   "Downloading the native renderer…": "Baixando o renderizador nativo…",
++  "Before playing": "Antes de jogar",
+   "Before the native renderer": "Antes do renderizador nativo",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "O renderizador nativo não está ao lado de vodka-continued.exe. Extraia novamente o arquivo vodka-continued-win64.zip completo ou escolha Normal em Configurações → Gráficos → Renderizador.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Não foi possível fazer backup dos seus saves, então o renderizador nativo não foi iniciado. Libere espaço na unidade deles ou escolha Normal em Configurações → Gráficos → Renderizador.",
+diff --git a/launcher/src/locales/ru.ts b/launcher/src/locales/ru.ts
+index 9d29933..0d3200d 100644
+--- a/launcher/src/locales/ru.ts
++++ b/launcher/src/locales/ru.ts
+@@ -602,6 +602,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "Нативный режим рисует прямо из данных игры и может дать больше FPS. Нужна Windows 11 24H2, лучше всего работает с Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS и моды с ним пока не работают, а некоторые другие настройки не действуют. Перед запуском создаётся резервная копия сохранений.",
+   "Downloading the native renderer…": "Загрузка нативного рендерера…",
++  "Before playing": "Перед запуском игры",
+   "Before the native renderer": "Перед нативным рендерером",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Рядом с vodka-continued.exe нет нативного рендерера. Распакуйте весь архив vodka-continued-win64.zip заново или выберите «Обычный» в разделе Настройки → Графика → Рендерер.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Не удалось создать резервную копию сохранений, поэтому нативный рендерер не запущен. Освободите место на их диске или выберите «Обычный» в разделе Настройки → Графика → Рендерер.",
+diff --git a/launcher/src/locales/tr.ts b/launcher/src/locales/tr.ts
+index a31a0f2..bcbfeb2 100644
+--- a/launcher/src/locales/tr.ts
++++ b/launcher/src/locales/tr.ts
+@@ -607,6 +607,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "Yerel mod doğrudan oyunun kendi verilerinden çizer ve daha fazla FPS verebilir. Windows 11 24H2 gerektirir ve en iyi Resizable BAR ile çalışır. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS ve modlar henüz onunla çalışmaz, bazı diğer ayarların da etkisi yoktur. Başlamadan önce kayıtlarınız yedeklenir.",
+   "Downloading the native renderer…": "Yerel oluşturucu indiriliyor…",
++  "Before playing": "Oyuna başlamadan önce",
+   "Before the native renderer": "Yerel oluşturucudan önce",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "vodka-continued.exe yanında yerel oluşturucu yok. vodka-continued-win64.zip arşivinin tamamını yeniden çıkarın veya Ayarlar → Grafikler → Oluşturucu altında Normal seçin.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Kayıtlarınız yedeklenemediği için yerel oluşturucu başlatılmadı. Kayıtların bulunduğu sürücüde yer açın veya Ayarlar → Grafikler → Oluşturucu altında Normal seçin.",
+diff --git a/launcher/src/locales/vi.ts b/launcher/src/locales/vi.ts
+index 05bb3c9..5d58881 100644
+--- a/launcher/src/locales/vi.ts
++++ b/launcher/src/locales/vi.ts
+@@ -609,6 +609,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "Chế độ gốc vẽ trực tiếp từ dữ liệu của trò chơi và có thể cho nhiều FPS hơn. Cần Windows 11 24H2 và chạy tốt nhất với Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS và mod chưa hoạt động với chế độ này, và một số cài đặt khác không có tác dụng. Tệp lưu được sao lưu trước khi khởi động.",
+   "Downloading the native renderer…": "Đang tải trình kết xuất gốc…",
++  "Before playing": "Trước khi chơi",
+   "Before the native renderer": "Trước trình kết xuất gốc",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "Thiếu trình kết xuất gốc bên cạnh vodka-continued.exe. Hãy giải nén lại toàn bộ vodka-continued-win64.zip hoặc chọn Thường trong Cài đặt → Đồ họa → Trình kết xuất.",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "Không thể sao lưu tệp lưu nên trình kết xuất gốc chưa được khởi động. Hãy giải phóng dung lượng trên ổ đĩa chứa chúng hoặc chọn Thường trong Cài đặt → Đồ họa → Trình kết xuất.",
 diff --git a/launcher/src/locales/zh-CN.ts b/launcher/src/locales/zh-CN.ts
 index c55506f..4a77322 100644
 --- a/launcher/src/locales/zh-CN.ts
@@ -237,6 +381,18 @@ index c55506f..4a77322 100644
    "Before the native renderer": "原生渲染器启动前",
    "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "vodka-continued.exe 旁缺少原生渲染器。请重新解压完整的 vodka-continued-win64.zip，或在 设置 → 图形 → 渲染器 中选择“普通”。",
    "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "无法备份你的存档，因此未启动原生渲染器。请在存档所在的驱动器上释放空间，或在 设置 → 图形 → 渲染器 中选择“普通”。",
+diff --git a/launcher/src/locales/zh-TW.ts b/launcher/src/locales/zh-TW.ts
+index 0d568e0..1935ffd 100644
+--- a/launcher/src/locales/zh-TW.ts
++++ b/launcher/src/locales/zh-TW.ts
+@@ -608,6 +608,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "原生模式直接使用遊戲本身的資料繪製，可能提高 FPS。需要 Windows 11 24H2，搭配 Resizable BAR 效果最佳。HDR、Ray Reconstruction、Neural Rendering、FSR、XeSS 和模組目前尚不支援，另有部分設定不起作用。啟動前會備份你的存檔。",
+   "Downloading the native renderer…": "正在下載原生算繪器…",
++  "Before playing": "開始遊戲前",
+   "Before the native renderer": "原生算繪器啟動前",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "vodka-continued.exe 旁缺少原生算繪器。請重新解壓縮完整的 vodka-continued-win64.zip，或在 設定 → 畫面 → 算繪器 中選擇「一般」。",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "無法備份你的存檔，因此未啟動原生算繪器。請在存檔所在的磁碟機上釋放空間，或在 設定 → 畫面 → 算繪器 中選擇「一般」。",
 diff --git a/launcher/src/pages/first-run.ts b/launcher/src/pages/first-run.ts
 index b94f325..da36960 100644
 --- a/launcher/src/pages/first-run.ts
