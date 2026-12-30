@@ -13,6 +13,7 @@ on:
       - 'research/ngx-optiscaler-373/*.patch'
       - 'research/texture-arena-pressure/*.patch'
       - 'research/streamline-explicit-373/*.patch'
+      - 'research/cache-full-374/*.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -40,6 +41,7 @@ jobs:
             research/ngx-optiscaler-373
             research/texture-arena-pressure
             research/streamline-explicit-373
+            research/cache-full-374
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -53,7 +55,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and nine ordered leaves
+      - name: Verify exact 0.10.1 release source and ten ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,7 +85,8 @@ jobs:
             @{ Path='research/fg-shared-reset-18/shared-reset-receipts.patch'; Sha='9f7563e16bcb7a7ff49834f25ddca7e14ff12561001c0f0178a2b1f5a6b73a9f'; Tree='167d2dd7d2363ac4876fd25ca4900c48af213ac4' },
             @{ Path='research/ngx-optiscaler-373/ngx-core-receipts.patch'; Sha='64858a26106fa6ef52f66dd5ef5f0eff5e7a208c4a874c92fed3a211c50eb55b'; Tree='23b23b0a7a92061fafbbdd1de9d39ab535d840f0' },
             @{ Path='research/texture-arena-pressure/texture-arena-pressure.patch'; Sha='72e72dc95e492c4766a8336e6f602272393c62c359a495a39e30d2de2280e53e'; Tree='60133a438f83b1ae679f88f64ee2bd0b5b1de50a' },
-            @{ Path='research/streamline-explicit-373/streamline-explicit.patch'; Sha='1d5d56f2728b15cd904488b8a43f91806c146e4909ac36bcee3878617a1ec38f'; Tree='0cfb990fb7ff7915e83abcc3198f1ebc6801e04a' }
+            @{ Path='research/streamline-explicit-373/streamline-explicit.patch'; Sha='1d5d56f2728b15cd904488b8a43f91806c146e4909ac36bcee3878617a1ec38f'; Tree='0cfb990fb7ff7915e83abcc3198f1ebc6801e04a' },
+            @{ Path='research/cache-full-374/cache-warning.patch'; Sha='39d4275672712dd06f9052f65c27084bdbe4423e4b6b8e85443513fc114b09ee'; Tree='562bd592cdc55895ed43d900d2a6374b01d86a1f' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -192,6 +195,12 @@ jobs:
           if (-not (Select-String -Path ../../launcher-save-tests.log -SimpleMatch 'normal_play_keeps_changed_raw_snapshots_without_overwriting_or_touching_active_saves ... ok')) { throw 'Auto-backup regression missing' }
           cargo test --locked --manifest-path src-tauri/Cargo.toml pcsetup::sources::tests -- --test-threads=1 2>&1 | Tee-Object -FilePath ../../launcher-source-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked --manifest-path src-tauri/Cargo.toml cache_disk_full_requires_exact_current_cache_write_warning -- --test-threads=1 2>&1 | Tee-Object -FilePath ../../launcher-source-tests.log -Append
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path ../../launcher-source-tests.log -SimpleMatch 'cache_disk_full_requires_exact_current_cache_write_warning ... ok')) { throw 'Cache disk-full receipt regression missing' }
+          cargo test --locked --manifest-path src-tauri/Cargo.toml process_status_and_batched_log_payloads -- --test-threads=1 2>&1 | Tee-Object -FilePath ../../launcher-source-tests.log -Append
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path ../../launcher-source-tests.log -SimpleMatch 'process_status_and_batched_log_payloads ... ok')) { throw 'Cache disk-full wire receipt regression missing' }
       - name: Compile ordinary package with complete manifest and matching launcher
         working-directory: source
         run: |
