@@ -1,0 +1,18 @@
+{
+  "name": "rx580-2048sp-ivybridge",
+  "description": "RX 580 2048SP 8 GB (Polaris) + Xeon E5-2650 v2 Ivy Bridge sem AVX2, 20 GB RAM. GPU: backend legado do vodka-legacy. CPU: tradutor Ivy Bridge (unlarp-ivybridge).",
+  "env": {
+    "LARP_RESOLUTION": "1280x720",
+    "LARP_AIM_VIGNETTE": "0",
+    "LARP_AMD_GLASS_PREPASS": "0",
+    "LARP_DARK_EDGES": "0",
+    "LARP_DEPTH_OF_FIELD": "0",
+    "LARP_HEAT_HAZE": "0",
+    "LARP_VIGNETTE": "0"
+  },
+  "notes": [
+    "RAM 20 GB abaixo dos 32 GB praticos: pagefile grande em SSD mitiga, nao resolve.",
+    "Sem skip groups do Victory: o legacy tem settings proprios; nao cortar water (quebrou missao no Victory).",
+    "Framegen FSR 2x pelo menu/settings do legacy, nao pelo perfil."
+  ]
+}
