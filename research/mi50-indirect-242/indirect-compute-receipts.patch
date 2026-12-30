@@ -1,0 +1,200 @@
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index cf5dfca..6afbddb 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -18642,11 +18642,13 @@ impl State {
+         if max == 0 { return true; }
+         // Skip before the argument clamp can mutate the indirect buffer.
+         if crate::pipeline::is_skipped(self.pipeline as This) {
++            crate::pipeline::note_indirect_compute_refusal(self.pipeline as This, kind, "pipeline intentionally skipped");
+             #[cfg(feature = "diagnostics")]
+             crate::pipeline::note_drop(self.pipeline as This);
+             return false;
+         }
+         if crate::pipeline::is_builder(self.pipeline as This) {
++            crate::pipeline::note_indirect_compute_refusal(self.pipeline as This, kind, "title structure builder");
+             return false;
+         }
+         const DRAW: u32 = 0;
+@@ -18657,18 +18659,21 @@ impl State {
+         if kind != DISPATCH && self.masked_out() {
+             return true;
+         }
+-        #[cfg(feature = "diagnostics")]
+-        let why = |what: &str| crate::pipeline::note_why(format!("indirect kind {kind}: {what}"));
+-        #[cfg(not(feature = "diagnostics"))]
+         let pipeline_id = self.pipeline;
+-        #[cfg(not(feature = "diagnostics"))]
+-        let why = |what: &str| tracing::debug!(kind, stride, max, list = list.id(), pipeline = pipeline_id, reason = what, "indirect execution refused");
++        let why = |what: &str| {
++            crate::pipeline::note_indirect_compute_refusal(pipeline_id as This, kind, what);
++            #[cfg(feature = "diagnostics")]
++            crate::pipeline::note_why(format!("indirect kind {kind}: {what}"));
++            #[cfg(not(feature = "diagnostics"))]
++            tracing::debug!(kind, stride, max, list = list.id(), pipeline = pipeline_id, reason = what, "indirect execution refused");
++        };
+         let setup_failed = |what: &str| {
+             #[cfg(feature = "diagnostics")]
+             my_counter_shard().failed(PrepPath::Indirect, PrepFailure::Setup);
+             why(what);
+         };
+         let Some(p) = crate::pipeline::host_pipeline(self.pipeline as This) else {
++            crate::pipeline::note_indirect_compute_refusal(self.pipeline as This, kind, "host pipeline unavailable");
+             #[cfg(feature = "diagnostics")]
+             {
+                 my_counter_shard().failed(PrepPath::Indirect, PrepFailure::Pipeline);
+@@ -18769,10 +18774,12 @@ impl State {
+         const INDEXED: u32 = 1;
+         const DISPATCH: u32 = 2;
+         const MESH: u32 = 10;
+-        #[cfg(feature = "diagnostics")]
+-        let why = |what: &str| crate::pipeline::note_why(format!("indirect kind {kind}: {what}"));
+-        #[cfg(not(feature = "diagnostics"))]
+-        let why = |_: &str| {};
++        let pipeline_id = self.pipeline;
++        let why = |what: &str| {
++            crate::pipeline::note_indirect_compute_refusal(pipeline_id as This, kind, what);
++            #[cfg(feature = "diagnostics")]
++            crate::pipeline::note_why(format!("indirect kind {kind}: {what}"));
++        };
+         let setup_failed = |what: &str| {
+             #[cfg(feature = "diagnostics")]
+             my_counter_shard().failed(PrepPath::Indirect, PrepFailure::Setup);
+diff --git a/crates/larp-gpu/src/list.rs b/crates/larp-gpu/src/list.rs
+index e5a16a7..0186251 100644
+--- a/crates/larp-gpu/src/list.rs
++++ b/crates/larp-gpu/src/list.rs
+@@ -3714,12 +3714,17 @@ fn execute_indirect_back(
+                         .filter(|_| count.is_null() || counter.is_some())
+                         .and_then(|src| crate::indirect::emulated_mesh_records(stride, max, src, counter))
+                         .is_some_and(|(r, n)| s.execute_indirect(list, (kind, stride, n), r, rr_frame)),
+-                    None => false,
++                    None => {
++                        crate::pipeline::note_indirect_compute_refusal(s.indirect_binding().0 as This, kind, "invalid indirect argument or counter range");
++                        false
++                    },
+                 };
+                 if kind != DISPATCH {
+                     s.queried(list, ran);
+                 }
+             });
++        } else {
++            crate::pipeline::note_indirect_compute_refusal(std::ptr::null_mut(), kind, "no recorded host list");
+         }
+     }
+     if !ran {
+diff --git a/crates/larp-gpu/src/pipeline.rs b/crates/larp-gpu/src/pipeline.rs
+index 082ab41..9241190 100644
+--- a/crates/larp-gpu/src/pipeline.rs
++++ b/crates/larp-gpu/src/pipeline.rs
+@@ -2746,6 +2746,90 @@ pub(crate) fn is_skipped(this: This) -> bool {
+     !this.is_null() && skipped_shader(&pipeline(this).shaders).is_some()
+ }
+ 
++// #242: opt-in, bounded receipts for a refused indirect compute dispatch.
++// Never queue a pipeline, read title data or relax a refusal. Count by
++// shader hashes and reason, not by process addresses or resource data.
++const INDIRECT_REFUSAL_KEYS: usize = 64;
++
++#[derive(Default)]
++struct IndirectRefusals {
++    counts: HashMap<(String, String), u64>,
++    saturated: bool,
++}
++
++#[derive(Debug, PartialEq, Eq)]
++enum IndirectReceipt {
++    Count(u64),
++    Saturated,
++    Quiet,
++}
++
++impl IndirectRefusals {
++    fn record(&mut self, shaders: &str, reason: &str) -> IndirectReceipt {
++        let key = (shaders.to_owned(), reason.to_owned());
++        if let Some(count) = self.counts.get_mut(&key) {
++            *count = count.saturating_add(1);
++            return if count.is_power_of_two() { IndirectReceipt::Count(*count) } else { IndirectReceipt::Quiet };
++        }
++        if self.counts.len() == INDIRECT_REFUSAL_KEYS {
++            return if std::mem::replace(&mut self.saturated, true) {
++                IndirectReceipt::Quiet
++            } else {
++                IndirectReceipt::Saturated
++            };
++        }
++        self.counts.insert(key, 1);
++        IndirectReceipt::Count(1)
++    }
++}
++
++pub(crate) fn note_indirect_compute_refusal(this: This, kind: u32, reason: &str) {
++    if kind != 2 { return; }
++    static ENABLED: OnceLock<bool> = OnceLock::new();
++    if !*ENABLED.get_or_init(|| std::env::var_os("LARP_INDIRECT_DROP_RECEIPTS").is_some_and(|v| v == "1")) {
++        return;
++    }
++    let (shaders, translation_refused) = if this.is_null() {
++        ("no title pipeline".to_owned(), false)
++    } else {
++        let p = pipeline(this);
++        (format!("{:?}", p.shaders),
++            p.shaders.iter().any(|s| matches!(s.translated.get(), Some(None))))
++    };
++    // A refusal is observed even if a worker publishes the host pipeline
++    // afterwards. Only name a failed translation if its terminal bit is set.
++    let reason = if reason == "host pipeline unavailable" && translation_refused {
++        "host pipeline unavailable; a title shader translation refused"
++    } else {
++        reason
++    };
++    static METER: OnceLock<Mutex<IndirectRefusals>> = OnceLock::new();
++    let receipt = METER.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
++        .record(&shaders, reason);
++    match receipt {
++        IndirectReceipt::Count(count) => tracing::info!(%shaders, reason, count, "indirect compute refusal receipt"),
++        IndirectReceipt::Saturated => tracing::info!("indirect compute refusal receipts: distinct key limit reached; subsequent new keys not reported"),
++        IndirectReceipt::Quiet => {}
++    }
++}
++
++#[test]
++fn indirect_compute_refusal_receipts_are_bounded_and_keep_known_keys() {
++    let mut m = IndirectRefusals::default();
++    for n in 1..=9 {
++        let expected = if (n as u64).is_power_of_two() { IndirectReceipt::Count(n) } else { IndirectReceipt::Quiet };
++        assert_eq!(m.record("compute 6871d6e4b3ac9a10", "host pipeline unavailable"), expected);
++    }
++    assert_eq!(m.record("compute 6871d6e4b3ac9a10", "prepare failed"), IndirectReceipt::Count(1));
++    for n in 2..INDIRECT_REFUSAL_KEYS {
++        assert_eq!(m.record(&format!("compute {n:016x}"), "other"), IndirectReceipt::Count(1));
++    }
++    assert_eq!(m.record("new", "other"), IndirectReceipt::Saturated);
++    assert_eq!(m.record("new2", "other"), IndirectReceipt::Quiet);
++    assert_eq!(m.counts.len(), INDIRECT_REFUSAL_KEYS);
++    assert_eq!(m.record("compute 6871d6e4b3ac9a10", "prepare failed"), IndirectReceipt::Count(2));
++}
++
+ /// Counts a draw or dispatch of `this` intentionally skipped or dropped
+ /// for want of a host pipeline (diagnostics).
+ #[cfg(feature = "diagnostics")]
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 2d10974..6b2fde7 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -204,6 +204,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_REFLEX_CPU_SLEEP",
+     "LARP_THIN_TRACE_MS",
+     "LARP_PSO_BIND_TRACE_US",
++    "LARP_INDIRECT_DROP_RECEIPTS",
+     "LARP_PSO_PREBIND",
+     "LARP_PSO_ACTIVITY",
+     "LARP_BG_ECORES",
+@@ -1691,6 +1692,7 @@ mod tests {
+             "LARP_D3D12_DRED",
+             "LARP_MESH_HWM_CPU_TRACE",
+             "LARP_XESS_DISPATCH_TRACE",
++            "LARP_INDIRECT_DROP_RECEIPTS",
+             "LARP_MESH_DRAIN",
+             "LARP_MESH_ARENA_BALANCED", "LARP_MESH_ARENA_PROBE", "LARP_DRIVER_CORES", "LARP_THROTTLE_NV_COMPILER",
+             "LARP_TEXEVENTS_DEFER_BLOCKED",
