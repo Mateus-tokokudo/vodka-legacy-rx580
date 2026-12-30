@@ -56,7 +56,8 @@
       "Actual title main camera preview and in-game saved gallery photo, actual front camera preview and its gallery photo in both groups. Record black/partial/correct explicitly, with normal scene available as control.",
       "Warm shader wait completed before judging; identical render dimensions and selected XeSS backend in both groups. Log whether real FG 2x is active; do not infer from requested setting.",
       "Only a matched physical comparison; no conclusion for GTX1070 if V100 differs.",
-      "Astinix #18 reports preview visible with filters 8, 10 and 13 at 1120x624 to 1920x1080 XeSS FG 2x. A black default preview in either group warrants fixed-pose filter comparison inside that session; a restored view then black on returning to default confirms filter dependency only, not which shader or alias caused it. B normal / C black is specifically worth testing. No extra session."
+      "Astinix #18 reports preview visible with filters 8, 10 and 13 at 1120x624 to 1920x1080 XeSS FG 2x. A black default preview in either group warrants fixed-pose filter comparison inside that session; a restored view then black on returning to default confirms filter dependency only, not which shader or alias caused it. B normal / C black is specifically worth testing. No extra session.",
+      "For every already scheduled visible preview and gallery check, verify that identifiable content is the actual current scene, not a stale or unrelated image. A small camera movement during the same session must produce corresponding live preview movement; record correct/black/partial/stale-unrelated separately. Restore the original fixed pose for the filter comparison; do not add a session, use private buffers, or extend the test."
     ],
     "visual_targets": [
       "main camera preview",
