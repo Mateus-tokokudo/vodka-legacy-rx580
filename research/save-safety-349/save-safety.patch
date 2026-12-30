@@ -1,0 +1,342 @@
+diff --git a/launcher/src-tauri/SAVES.md b/launcher/src-tauri/SAVES.md
+index 89332b2..06d43db 100644
+--- a/launcher/src-tauri/SAVES.md
++++ b/launcher/src-tauri/SAVES.md
+@@ -19,6 +19,20 @@ save volume. Updates take a snapshot after package verification, before
+ installing files. A backup error stops installation. An absent active tree
+ requires no backup.
+ 
++Before normal Play, including Quick Play, the launcher copies the raw
++save tree if it differs byte-for-byte from the last automatic Play backup.
++Empty profile/configuration scaffolding needs no copy. A corrupt or
++unrecognized container is not empty: its original bytes must be retained.
++A failed backup stops the launch rather than replacing or pruning backups.
++Native keeps its existing separate pre-launch backup. Every changed
++snapshot is retained, and no backup is automatically removed. These
++snapshots live with the chosen data folder, not outside it: keep a separate
++copy before moving or replacing the whole data folder manually.
++
++First-run setup requires an explicit source when multiple installations
++contain saves and shows the full path even for a single source. Review
++the source path and newest date before importing or switching.
++
+ Import and restore stage and validate the replacement before moving the
+ active directory into its backup. The launcher then renames the complete
+ staged tree into place. If that rename fails, the launcher moves the backup
+diff --git a/launcher/src-tauri/src/process/runner.rs b/launcher/src-tauri/src/process/runner.rs
+index 19f1c6f..0dcd48c 100644
+--- a/launcher/src-tauri/src/process/runner.rs
++++ b/launcher/src-tauri/src/process/runner.rs
+@@ -317,11 +317,21 @@ impl Runner {
+         }
+         let mut first = planned(&ctx, &config, &root, kind, false)?;
+         self.check_cancelled()?;
+-        #[cfg(windows)]
+-        if kind == Kind::Play && native::chosen(&config, kind) {
+-            crate::save_import::before_native(&config.paths.data_dir)
+-                .context("Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.")?;
++        if kind == Kind::Play {
++            #[cfg(windows)]
++            let use_native = native::chosen(&config, kind);
++            #[cfg(not(windows))]
++            let use_native = false;
++            if use_native {
++                #[cfg(windows)]
++                crate::save_import::before_native(&config.paths.data_dir)
++                    .context("Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.")?;
++            } else {
++                crate::save_import::before_play(&config.paths.data_dir)
++                    .context("Your saves could not be backed up, so the game was not started. Check free space and access to the save folder; keep a separate copy of your saves.")?;
++            }
+         }
++        self.check_cancelled()?;
+         let overrides = if kind == Kind::Play {
+             let changes = ctx.settings_changes(&config, changes);
+             Some(settings::save(&config.paths.data_dir, &changes)?)
+diff --git a/launcher/src-tauri/src/save_import.rs b/launcher/src-tauri/src/save_import.rs
+index 5e8e84d..ee0ecbf 100644
+--- a/launcher/src-tauri/src/save_import.rs
++++ b/launcher/src-tauri/src/save_import.rs
+@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
+ 
+ mod backup;
+ pub(crate) mod commands;
+-pub(crate) use backup::before_update;
++pub(crate) use backup::{before_play, before_update};
+ #[cfg(windows)]
+ pub(crate) use backup::before_native;
+ 
+@@ -42,6 +42,7 @@ enum Reason {
+     Restore,
+     Update(String),
+     Native,
++    Play,
+ }
+ 
+ impl Reason {
+@@ -52,6 +53,7 @@ impl Reason {
+             Self::Restore => "Before restore".into(),
+             Self::Update(version) => format!("Before update to v{version}"),
+             Self::Native => "Before the native renderer".into(),
++            Self::Play => "Before playing".into(),
+         }
+     }
+ 
+diff --git a/launcher/src-tauri/src/save_import/backup.rs b/launcher/src-tauri/src/save_import/backup.rs
+index 382cb88..aa47ce8 100644
+--- a/launcher/src-tauri/src/save_import/backup.rs
++++ b/launcher/src-tauri/src/save_import/backup.rs
+@@ -102,6 +102,7 @@ fn prepare(title: &Path, reason: Reason, slots: usize, copy: Option<&Path>) -> R
+     let id = format!("{PREFIX}{}", stamp.as_nanos());
+     let root = title.join(&id);
+     ensure!(!root.try_exists()?, reason.collision());
++    let verify_copy = matches!(&reason, Reason::Play);
+     let reason = reason.description();
+     let record = Record {
+         id: id.clone(),
+@@ -110,8 +111,12 @@ fn prepare(title: &Path, reason: Reason, slots: usize, copy: Option<&Path>) -> R
+     };
+     let staging = tempfile::tempdir_in(title)?;
+     if let Some(current) = copy {
+-        copy_tree(current, &staging.path().join("saves"))
++        let copied = staging.path().join("saves");
++        copy_tree(current, &copied)
+             .with_context(|| format!("Backing up {}", current.display()))?;
++        if verify_copy {
++            ensure!(same_tree(current, &copied)?, "Save tree changed during backup; no automatic snapshot was installed.");
++        }
+     }
+     fs::write(staging.path().join(RECORD), serde_json::to_vec(&record)?)
+         .with_context(|| format!("Writing backup record for {}", root.display()))?;
+@@ -157,25 +162,51 @@ pub(crate) fn before_update(base: &Path, version: &str) -> Result<()> {
+ /// copied before each start, unless the last such copy is the same.
+ #[cfg(windows)]
+ pub(crate) fn before_native(data_dir: &Path) -> Result<()> {
++    before_start(data_dir, Reason::Native)
++}
++
++/// Normal Play (including quick play, and the Linux runner) preserves each
++/// changed raw save tree before the title can migrate or write it. Empty
++/// profile/configuration scaffolding does not need a copy. An unreadable
++/// container is NOT empty: preserve its bytes too, or stop on copy failure.
++pub(crate) fn before_play(data_dir: &Path) -> Result<()> {
++    let data_dir = crate::config::absolute(data_dir)?;
++    if check_importable(&data_dir).is_ok() {
++        return Ok(());
++    }
++    before_start(&data_dir, Reason::Play)
++}
++
++fn before_start(data_dir: &Path, reason: Reason) -> Result<()> {
+     let title = crate::config::absolute(data_dir)?.join(TITLE);
+     let saves = title.join("saves");
+     if !regular_directory(&saves)? {
+         return Ok(());
+     }
+-    let reason = Reason::Native.description();
+-    let last = list(&title)?.into_iter().find(|b| b.reason == reason);
++    let description = reason.description();
++    let last = list(&title)?.into_iter().find(|b| b.reason == description);
+     if last.is_some_and(|b| same_tree(&saves, &b.path).unwrap_or(false)) {
+         return Ok(());
+     }
+-    snapshot(&title, Reason::Native)?;
++    snapshot(&title, reason)?;
+     Ok(())
+ }
+ 
+ /// Whether both folders hold the same files with the same bytes.
+-#[cfg(windows)]
+ fn same_tree(a: &Path, b: &Path) -> io::Result<bool> {
++    // Deduplication must not follow links or accept a special file in lieu
++    // of a plain snapshot. copy_tree also rejects these entries.
++    if !plain_dir(a) || !plain_dir(b) {
++        return Ok(false);
++    }
+     let names = |dir: &Path| -> io::Result<std::collections::BTreeMap<_, _>> {
+-        fs::read_dir(dir)?.map(|e| e.and_then(|e| Ok((e.file_name(), e.file_type()?.is_dir())))).collect()
++        fs::read_dir(dir)?.map(|e| e.and_then(|e| {
++            let metadata = e.metadata()?;
++            if linked(&metadata) || !(metadata.is_file() || metadata.is_dir()) {
++                return Err(io::Error::new(io::ErrorKind::InvalidData, "Non-plain save entry"));
++            }
++            Ok((e.file_name(), metadata.is_dir()))
++        })).collect()
+     };
+     let all = names(a)?;
+     if all != names(b)? {
+diff --git a/launcher/src-tauri/src/save_import/tests/page.rs b/launcher/src-tauri/src/save_import/tests/page.rs
+index 2c2ba96..90c2907 100644
+--- a/launcher/src-tauri/src/save_import/tests/page.rs
++++ b/launcher/src-tauri/src/save_import/tests/page.rs
+@@ -194,6 +194,55 @@ fn saves_are_copied_before_the_native_renderer_and_only_if_they_changed() {
+     assert_eq!(fs::read(title.join(LEGACY)).unwrap(), b"two");
+ }
+ 
++#[test]
++fn normal_play_keeps_changed_raw_snapshots_without_overwriting_or_touching_active_saves() {
++    let temp = tempfile::tempdir().unwrap();
++    let data = temp.path().join("data");
++    let title = data.join(TITLE);
++    before_play(&data).unwrap();
++    assert!(!data.exists());
++    fs::create_dir_all(title.join(PLAYED)).unwrap();
++    before_play(&data).unwrap();
++    assert!(backup::list(&title).unwrap().is_empty(), "empty scaffolding is not a save");
++    let active = title.join(LEGACY);
++    write(&active, b"one");
++    before_play(&data).unwrap();
++    before_play(&data).unwrap();
++    let first = backup::list(&title).unwrap();
++    assert_eq!((first.len(), first[0].reason.as_str()), (1, "Before playing"));
++    assert_eq!(fs::read(first[0].path.join(active.strip_prefix(title.join("saves")).unwrap())).unwrap(), b"one");
++    write(&active, b"two");
++    before_play(&data).unwrap();
++    let list = backup::list(&title).unwrap();
++    assert_eq!(list.len(), 2);
++    assert_eq!(list[1].id, first[0].id);
++    assert_eq!(fs::read(&active).unwrap(), b"two");
++    // Use the actual relative path, including a raw container the parser
++    // cannot read, to prove backups preserve bytes rather than slot count.
++    let raw = title.join(PLAYED).join("unrecognized").join("raw");
++    write(&raw, b"unreadable to story parser");
++    before_play(&data).unwrap();
++    before_play(&data).unwrap();
++    let list = backup::list(&title).unwrap();
++    assert_eq!(list.len(), 3);
++    let relative = raw.strip_prefix(title.join("saves")).unwrap();
++    assert_eq!(fs::read(list[0].path.join(relative)).unwrap(), b"unreadable to story parser");
++    assert_eq!(fs::read(&raw).unwrap(), b"unreadable to story parser");
++    assert_eq!(fs::read(&active).unwrap(), b"two");
++}
++
++#[test]
++fn normal_play_refuses_non_directory_save_path_without_mutating_it() {
++    let temp = tempfile::tempdir().unwrap();
++    let data = temp.path().join("data");
++    let title = data.join(TITLE);
++    let invalid = title.join("saves");
++    write(&invalid, b"retain this");
++    assert!(before_play(&data).is_err());
++    assert_eq!(fs::read(&invalid).unwrap(), b"retain this");
++    assert!(backup::list(&title).unwrap().is_empty());
++}
++
+ #[test]
+ fn a_full_drive_is_named_with_the_way_out() {
+     let error = |kind| anyhow::Error::from(io::Error::from(kind)).context("Copying");
+diff --git a/launcher/src/locales/zh-CN.ts b/launcher/src/locales/zh-CN.ts
+index c55506f..4a77322 100644
+--- a/launcher/src/locales/zh-CN.ts
++++ b/launcher/src/locales/zh-CN.ts
+@@ -607,6 +607,7 @@ export default {
+   "Resizable BAR": "Resizable BAR",
+   "Native draws straight from the game’s own data, which can give more FPS. It needs Windows 11 24H2 and works best with Resizable BAR. HDR, Ray Reconstruction, Neural Rendering, FSR, XeSS and mods do not work with it yet, and some other settings have no effect. Your saves are backed up before it starts.": "原生模式直接使用游戏自身的数据绘制，可能提高 FPS。需要 Windows 11 24H2，搭配 Resizable BAR 效果最佳。HDR、Ray Reconstruction、Neural Rendering、FSR、XeSS 和模组暂不支持，另有部分设置不起作用。启动前会备份你的存档。",
+   "Downloading the native renderer…": "正在下载原生渲染器…",
++  "Before playing": "开始游戏前",
+   "Before the native renderer": "原生渲染器启动前",
+   "The native renderer is missing next to vodka-continued.exe. Extract the complete vodka-continued-win64.zip again or choose Normal under Settings → Graphics → Renderer.": "vodka-continued.exe 旁缺少原生渲染器。请重新解压完整的 vodka-continued-win64.zip，或在 设置 → 图形 → 渲染器 中选择“普通”。",
+   "Your saves could not be backed up, so the native renderer was not started. Free up space on their drive or choose Normal under Settings → Graphics → Renderer.": "无法备份你的存档，因此未启动原生渲染器。请在存档所在的驱动器上释放空间，或在 设置 → 图形 → 渲染器 中选择“普通”。",
+diff --git a/launcher/src/pages/first-run.ts b/launcher/src/pages/first-run.ts
+index b94f325..da36960 100644
+--- a/launcher/src/pages/first-run.ts
++++ b/launcher/src/pages/first-run.ts
+@@ -24,7 +24,7 @@ let saves: { destination: string; result: ImportResult | null; used?: boolean }
+ let pathError: { key: SetupPath; message: string } | undefined
+ let importError: { destination: string; message: string } | undefined
+ let prepareError: string | undefined
+-let selectedSource: string | undefined
++let selectedSource: { destination: string; source: string } | undefined
+ let finishing = false
+ 
+ // The two optional steps remain visible after path validation enables Play.
+@@ -150,6 +150,7 @@ function savesStep(): string {
+   const disabled = setupBlocked('import') ? ' disabled' : ''
+   const skip = `<button type="button" class="btn sm ghost" id="setup-skip" data-onboard="skip"${setupBlocked('skip') ? ' disabled' : ''}>${tx('Skip')}</button>`
+   const importing = state.setupBusy === 'saves-preview' || state.setupBusy === 'saves-import'
++  const selected = selectedSource?.destination === dataDir ? selectedSource.source : undefined
+   const use = !!sources.length && !sources[0].importable
+   const error = importError?.destination === dataDir ? importError.message : state.saveSourcesNotice?.text
+   let detail = ''
+@@ -158,16 +159,17 @@ function savesStep(): string {
+     detail = `<small role="status" id="setup-import-status">${state.setupBusy === 'saves-preview' ? tx('Checking…') : tx('Importing saves…')}</small>`
+   } else if (sources.length) {
+     const description = (src: typeof sources[number]) => tx('{0} · {1} · newest {2}', t(src.label), slotCount(src.slots), saveDate(src.newest))
+-    detail = sources.length === 1 ? `<small>${description(sources[0])}</small>` : `
++    detail = sources.length === 1 ? `<small>${description(sources[0])}<br><bdi dir="ltr" class="save-path">${esc(sources[0].dataDir)}</bdi></small>` : `
+       <div class="select-wrap">
+         <select class="select-native" id="setup-source" aria-label="${tx('Save source')}"${disabled}>
+-          ${sources.map(src => `<option value="${esc(src.dataDir)}"${src.dataDir === selectedSource ? ' selected' : ''}>${description(src)} · ${esc(src.dataDir)}</option>`).join('')}
++          <option value="" disabled${sources.some(src => src.dataDir === selected) ? '' : ' selected'}>${tx('Select a save folder')}</option>
++          ${sources.map(src => `<option value="${esc(src.dataDir)}"${src.dataDir === selected ? ' selected' : ''}>${description(src)} · ${esc(src.dataDir)}</option>`).join('')}
+         </select>
+         <span class="select-chevron">${icons.chevron}</span>
+       </div>`
+     if (use) detail += `<small>${tx('Import is only possible while the folder in use has no saves. You can use the other folder instead.')}</small>`
+     actions += `<button type="button" class="btn sm primary" id="setup-import" data-onboard="${use ? 'use' : 'import'}" data-destination="${esc(dataDir)}"
+-      data-source="${esc(sources[0].dataDir)}"${disabled}>${use ? tx('Use this folder') : tx('Import…')}</button>`
++      data-source="${esc(sources.length === 1 ? sources[0].dataDir : '')}"${disabled}>${use ? tx('Use this folder') : tx('Import…')}</button>`
+   } else if (state.saveSources === null) {
+     detail = `<small role="status">${tx('Looking for saves…')}</small>`
+   } else if (error) {
+@@ -293,9 +295,15 @@ export async function runFirstRunAction(button: HTMLButtonElement, pick: PickPat
+     redrawSetup('setup-import')
+   } else if ((action === 'import' || action === 'use') && button.dataset.destination === destination) {
+     const source = el<HTMLSelectElement>('setup-source')?.value ?? button.dataset.source
+-    const src = state.saveSources?.find(item => item.dataDir === source)
++    const candidates = state.saveSources?.filter(item => item.slots && item.dataDir !== destination) ?? []
++    // Never infer a source from the first row of a multi-install list.
++    if (candidates.length > 1 && !el<HTMLSelectElement>('setup-source')?.value) {
++      importError = { destination, message: t('Select a save folder') }
++      return redrawSetup('setup-source')
++    }
++    const src = candidates.find(item => item.dataDir === source)
+     if (!src) return
+-    selectedSource = source
++    selectedSource = { destination, source: src.dataDir }
+     importError = undefined
+     const before = state.notice
+     if (action === 'use') {
+diff --git a/launcher/src/pages/saves.ts b/launcher/src/pages/saves.ts
+index 536ce86..fa71959 100644
+--- a/launcher/src/pages/saves.ts
++++ b/launcher/src/pages/saves.ts
+@@ -107,6 +107,7 @@ function saveReason(reason: string): string {
+   if (reason === 'Before restore') return t('Before restore')
+   if (reason === 'Before import') return t('Before import')
+   if (reason === 'Before the native renderer') return t('Before the native renderer')
++  if (reason === 'Before playing') return t('Before playing')
+   const from = /^Before import from (.+)$/.exec(reason)
+   if (from) return t('Before import from {0}', from[1])
+   const version = /^Before update to (.+)$/.exec(reason)
+diff --git a/launcher/tests/first-run.test.mjs b/launcher/tests/first-run.test.mjs
+index 8b80d9b..d8dac92 100644
+--- a/launcher/tests/first-run.test.mjs
++++ b/launcher/tests/first-run.test.mjs
+@@ -133,6 +133,26 @@ test('only a successful shared import for the current destination advances setup
+   assert.doesNotMatch(s.renderFirstRunSetup(), /setup-prepare/)
+ })
+ 
++test('multiple installed saves require an explicit source and one source shows its path', async () => {
++  const s = fixture()
++  assert.match(s.renderFirstRunSetup(), /class="save-path">\/source<\/bdi>/)
++  s.saveSources.push({ label: 'Other backup', dataDir: '/backup', newest: 5, slots: 1, importable: true })
++  assert.match(s.renderFirstRunSetup(), /<option value="" disabled selected>/)
++  assert.match(s.renderFirstRunSetup(), /data-source=""/)
++  const selected = []
++  s.importSaveSource = async src => { selected.push(src.dataDir); return null }
++  await s.click('import', { destination: '/current', source: '/source' })
++  assert.deepEqual(selected, [])
++  s.elements['setup-source'] = { value: '' }
++  await s.click('import', { destination: '/current', source: '/source' })
++  assert.deepEqual(selected, [])
++  s.elements['setup-source'].value = '/backup'
++  await s.click('import', { destination: '/current', source: '/source' })
++  assert.deepEqual(selected, ['/backup'])
++  s.config.paths.dataDir = '/new-destination'
++  assert.match(s.renderFirstRunSetup(), /<option value="" disabled selected>/)
++})
++
+ test('a folder with saves of its own is switched away from, never imported into', async () => {
+   const s = fixture()
+   const args = { source: '/source', destination: '/current' }

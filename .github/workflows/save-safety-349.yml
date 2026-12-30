@@ -1,0 +1,66 @@
+name: Launcher save safety regression (unpublished)
+on:
+  workflow_dispatch:
+  push:
+    branches: [vodka-continued-dev]
+    paths:
+      - 'research/save-safety-349/*.patch'
+      - '.github/workflows/save-safety-349.yml'
+permissions:
+  contents: read
+jobs:
+  launcher-safety:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/save-safety-349
+      - name: Verify the published source and isolated candidate patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.1 --repo $env:GITHUB_REPOSITORY --pattern vodka-legacy-v0.10.1-source.zip --dir .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = 'vodka-legacy-v0.10.1-source.zip'
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -cne '66c1d8c1f9934eb0043c05d81e93bf8be7c6b5f165018e3c79580d7aa624a1ba') { throw 'Source archive mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath source
+          $patch = (Resolve-Path research/save-safety-349/save-safety.patch).Path
+          if ((Get-FileHash $patch).Hash.ToLowerInvariant() -cne '546d7b9241934280c656a3298de0a72fd395f7e6b323557e5a0b742b0d8f5fca') { throw 'Patch mismatch' }
+          git -C source init -q
+          git -C source config core.autocrlf false
+          git -C source apply --check $patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C source apply $patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Launcher frontend regression and build
+        working-directory: source/launcher
+        run: |
+          npm install --global pnpm@11.21.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Test save import, backup, and source discovery on synthetic directories
+        working-directory: source/launcher/src-tauri
+        run: |
+          cargo test --locked save_import::tests -- --test-threads=1 2>&1 | Tee-Object -FilePath save-tests.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($test in @('normal_play_keeps_changed_raw_snapshots_without_overwriting_or_touching_active_saves','normal_play_refuses_non_directory_save_path_without_mutating_it','saves_are_copied_before_the_native_renderer_and_only_if_they_changed')) {
+            if (-not (Select-String -Path save-tests.log -SimpleMatch "$test ... ok")) { throw "Regression missing: $test" }
+          }
+          cargo test --locked pcsetup::sources::tests -- --test-threads=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
