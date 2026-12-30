@@ -7,6 +7,7 @@ on:
       - 'research/save-safety-349/*.patch'
       - 'research/taau-xefg-18/*.patch'
       - 'research/fsr-pacing-371/*.patch'
+      - 'research/vega-j1-profile/mi50-scalar.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -28,6 +29,7 @@ jobs:
             research/save-safety-349
             research/taau-xefg-18
             research/fsr-pacing-371
+            research/vega-j1-profile
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -41,7 +43,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and three ordered leaves
+      - name: Verify exact 0.10.1 release source and four ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -65,7 +67,8 @@ jobs:
           $patches = @(
             @{ Path='research/save-safety-349/save-safety.patch'; Sha='d7ea47250d0d82812de742e3cbc778de1a51a31c9ad5da44d0ca9c5dc5b65cb5'; Tree='7afdbf41a2cb2fb551498bfb95ba6ceab73867c9' },
             @{ Path='research/taau-xefg-18/native-stamp-receipts.patch'; Sha='1bf1f21dda50fc357e5e05cf380a55c4aba2e4d0bf5fb08d285b138b87f69903'; Tree='8f9adc9c71a2fe30aae5ec1d6c679609148652d0' },
-            @{ Path='research/fsr-pacing-371/fsr-drop-reasons.patch'; Sha='b8918e0d55e2069d149c047fee9802cd574371991385e780ab1b3c1a587c31d2'; Tree='8c0825427549080e8feae3ddc289d3404cb55691' }
+            @{ Path='research/fsr-pacing-371/fsr-drop-reasons.patch'; Sha='b8918e0d55e2069d149c047fee9802cd574371991385e780ab1b3c1a587c31d2'; Tree='8c0825427549080e8feae3ddc289d3404cb55691' },
+            @{ Path='research/vega-j1-profile/mi50-scalar.patch'; Sha='e5b5c0d5624ccf23acfba88f9474016bf6889a22d9b9787d99664c6942a8f9fb'; Tree='95d02c41b83158e33c19308580c6a8efea21fdc3' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -97,7 +100,7 @@ jobs:
           cargo test --locked -p larp-overlay 2>&1 | Tee-Object -FilePath ../overlay-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $tests = @(
-            'vendor::rdna1_confirmed_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
+            'vendor::rdna1_confirmed_scalar_prep_is_narrow_and_native_only','vendor::mi50_confirmed_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
             'dlssfg::release_fg_interval_reads_each_counter_once_and_preserves_the_next_window',
             'benchmark::present_delta_keeps_native_and_generated_separate',
             'dlssfg::generation_source_holds_cover_picture_and_every_overlay_until_private_fence',
