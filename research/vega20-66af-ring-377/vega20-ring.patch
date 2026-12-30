@@ -1,0 +1,151 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index fdfe3b4..c26e0de 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -3163,6 +3163,56 @@ fn large_pascal_ring_allowed(requested: Option<usize>, exact_native: bool, plain
+                 arena_pool_bytes(preferred_arena,4,compact,RING_MAX).saturating_add(1280<<20)))
+ }
+ 
++// #377: opt-in independent of the native Pascal experiment. The user
++// must explicitly request 128 batch-local slots, still plain mesh paths,
++// actual non-UMA architecture support and a fresh local-memory budget.
++// Known PCI identity is not a substitute for querying D3D12 architecture.
++fn vega20_wine_wide_ring_allowed(opt_in: bool, requested: Option<usize>,
++    batch_limit: Option<usize>, exact_wine: bool, plain_local_paths: bool,
++    arch_known: bool, uma: bool, dedicated: u64, local: Option<(u64,u64)>,
++    preferred_arena: u64, compact: u64) -> bool {
++    opt_in && requested == Some(RING_MAX) && batch_limit == Some(RING_MAX)
++        && exact_wine && plain_local_paths && arch_known && !uma
++        && ((15u64<<30)..(17u64<<30)).contains(&dedicated)
++        && local.is_some_and(|(budget,used)| budget>=12<<30
++            && arena_pool_allowed(preferred_arena,4,compact,RING_MAX,budget.min(dedicated))
++            && budget.saturating_sub(used)>=(3u64<<30).max(
++                arena_pool_bytes(preferred_arena,4,compact,RING_MAX).saturating_add(1280<<20)))
++}
++
++#[test]
++fn vega20_wine_wide_ring_requires_explicit_safe_plain_local_slot_path() {
++    let gib=1u64<<30; let mib=1u64<<20;
++    let check=|opt,ring,batch,id,plain,known,uma,mem,local| {
++        vega20_wine_wide_ring_allowed(opt,ring,batch,id,plain,known,uma,mem,local,256*mib,64<<10)
++    };
++    let budget=Some((14*gib,10*gib));
++    assert!(check(true,Some(128),Some(128),true,true,true,false,16128*mib,budget));
++    assert!(check(true,Some(128),Some(128),true,true,true,false,16*gib,Some((14*gib,11*gib))));
++    assert!(!check(true,Some(128),Some(128),true,true,true,false,16*gib,Some((14*gib,11*gib+1))));
++    for ring in [None,Some(64),Some(129)] {
++        assert!(!check(true,ring,Some(128),true,true,true,false,16*gib,budget));
++        assert!(!check(true,Some(128),ring,true,true,true,false,16*gib,budget));
++    }
++    for (opt,id,plain,known,uma,mem,local) in [
++        (false,true,true,true,false,16*gib,budget),
++        (true,false,true,true,false,16*gib,budget),
++        (true,true,false,true,false,16*gib,budget),
++        (true,true,true,false,false,16*gib,budget),
++        (true,true,true,true,true,16*gib,budget),
++        (true,true,true,true,false,8*gib,budget),
++        (true,true,true,true,false,17*gib,budget),
++        (true,true,true,true,false,16*gib,None),
++        (true,true,true,true,false,16*gib,Some((11*gib,0))),
++        (true,true,true,true,false,16*gib,Some((14*gib,15*gib))),
++    ] {
++        assert!(!check(opt,Some(128),Some(128),id,plain,known,uma,mem,local));
++    }
++    assert!(!vega20_wine_wide_ring_allowed(true,Some(128),Some(128),true,true,true,false,
++        16*gib,Some((14*gib,0)),256*mib,32*mib));
++    assert!(arena_pool_candidates(&[256*mib,112*mib],&[4,2],64<<10,128,14*gib).any(|(ring,_,_)|ring==64));
++}
++
+ #[test]
+ fn wide_mesh_ring_requires_exact_adapter_headroom_and_explicit_batch_limit() {
+     let gib=1u64<<30;let mib=1u64<<20;
+@@ -3273,8 +3323,26 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+     // their full high-slot geometry paths have real hardware coverage.
+     let plain_wide_ring = batch_enabled() && !fast && !compact_enabled()
+         && !indexed_unpack_enabled() && !fused_index_enabled();
+-    let wide_ring = large_pascal_ring_allowed(requested_ring, crate::vendor::gtx1080ti_large_arena(),
++    let pascal_wide_ring = large_pascal_ring_allowed(requested_ring, crate::vendor::gtx1080ti_large_arena(),
+         plain_wide_ring, arch_known, uma, dedicated, local, arena_candidates[0], preferred_compact_size);
++    let vega20_wide_requested = std::env::var_os("LARP_VEGA20_WIDE_RING").is_some_and(|v|v=="1");
++    let vega20_live_id = crate::vendor::vega20_wine_ring_candidate();
++    let vega20_batch_limit = std::env::var("LARP_MESH_EMU_BATCH_LIMIT").ok().and_then(|v|v.parse::<usize>().ok());
++    let vega20_plain_local = plain_wide_ring
++        && std::env::var_os("LARP_MESH_BATCH_LOCAL_SLOTS").is_some_and(|v|v=="1")
++        && !arena_probe::enabled()
++        && std::env::var_os("LARP_PRETEND_CARD_MB").is_none();
++    let vega20_wide_ring = vega20_wine_wide_ring_allowed(vega20_wide_requested,
++        requested_ring, vega20_batch_limit, vega20_live_id, vega20_plain_local,
++        arch_known, uma, dedicated, local, arena_candidates[0], preferred_compact_size);
++    if vega20_wide_requested {
++        tracing::info!(eligible=vega20_wide_ring, exact_wine_adapter=vega20_live_id,
++            plain_local=vega20_plain_local, arch_known, uma, dedicated_mb=dedicated>>20,
++            budget_mb=budget>>20, headroom_mb=?local.map(|(b,u)|b.saturating_sub(u)>>20),
++            requested_ring=?requested_ring, requested_batch=?vega20_batch_limit,
++            "Vega20 wide ring opt-in admission (allocation may still fall back)");
++    }
++    let wide_ring = pascal_wide_ring || vega20_wide_ring;
+     let target_ring = if wide_ring {RING_MAX} else {
+         requested_ring.filter(|&v|v>0 && v<=RING).unwrap_or(RING)
+     };
+@@ -3438,6 +3506,7 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+         ring = slots.len(),
+         wide_ring_requested = requested_ring == Some(RING_MAX),
+         wide_ring_admitted = wide_ring,
++        vega20_wide_ring_admitted = vega20_wide_ring && slots.len() == RING_MAX,
+         pool_mb,
+         balanced_arena_requested = balanced,
+         pascal_large_arena_requested = balanced_mode.as_deref() == Some("128"),
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index d45ba7f..7d67a0b 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -406,6 +406,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_MESH_ROOT_DELTA",
+     "LARP_MESH_GROUPED_PREP",
+     "LARP_MESH_MIXED_PREP",
++    "LARP_VEGA20_WIDE_RING",
+     "LARP_INPUT_SCRIPT",
+     "LARP_PROMPTS",
+     "LARP_MNK_BINDINGS",
+@@ -1700,7 +1701,7 @@ mod tests {
+             "LARP_TEXTURE_ARENA_PRESSURE",
+             "LARP_MESH_DRAIN",
+             "LARP_MESH_ARENA_BALANCED", "LARP_MESH_ARENA_PROBE", "LARP_DRIVER_CORES", "LARP_THROTTLE_NV_COMPILER",
+-            "LARP_MESH_GROUPED_PREP", "LARP_MESH_MIXED_PREP",
++            "LARP_MESH_GROUPED_PREP", "LARP_MESH_MIXED_PREP", "LARP_VEGA20_WIDE_RING",
+             "LARP_TEXEVENTS_DEFER_BLOCKED",
+             "LARP_TEXEVENTS_WAIT_LOG",
+             "LARP_DSTORAGE_WORKERS", "LARP_INFLATE",
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 2acd1df..24e18b7 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -583,6 +583,28 @@ pub(crate) fn gtx1080ti_large_arena() -> bool {
+     HOST.get().is_some_and(|host| gtx1080ti_large_arena_for(host.vendor, host.device_id, host.translator.wine))
+ }
+ 
++// #377: exact Radeon VII PCI identity on Wine. This qualifies only
++// the opt-in wide-ring experiment, not any other translator/vendor policy.
++fn vega20_wine_ring_for(vendor: Vendor, device: u32, wine: bool) -> bool {
++    vendor == Vendor::Amd && device == 0x66af && wine
++}
++
++pub(crate) fn vega20_wine_ring_candidate() -> bool {
++    HOST.get().is_some_and(|host| vega20_wine_ring_for(host.vendor, host.device_id, host.translator.wine))
++}
++
++#[test]
++fn vega20_wine_ring_candidate_is_exact_and_wine_only() {
++    for vendor in [Vendor::Amd, Vendor::Nvidia, Vendor::Other(0)] {
++        for id in [0, 0x66a1, 0x66ae, 0x66af, 0x687f, 0x67df, 0x6fdf, 0x731f, 0x7340] {
++            for wine in [false, true] {
++                assert_eq!(vega20_wine_ring_for(vendor, id, wine),
++                    vendor == Vendor::Amd && id == 0x66af && wine);
++            }
++        }
++    }
++}
++
+ #[test]
+ fn gtx1080ti_large_arena_requires_exact_native_adapter() {
+     assert!(gtx1080ti_large_arena_for(Vendor::Nvidia, 0x1b06, false));
