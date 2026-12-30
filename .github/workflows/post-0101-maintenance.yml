@@ -130,7 +130,7 @@ jobs:
           cargo test --locked -p larp-overlay 2>&1 | Tee-Object -FilePath ../overlay-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $tests = @(
-            'cardmem::launch_budget_sources_choose_only_valid_smallest_caps','cardmem::launch_cap_can_only_lower_a_known_budget','cardmem::vega_auto_cap_is_narrow_and_explicit_budget_wins',
+            'cardmem::tests::launch_budget_sources_choose_only_valid_smallest_caps','cardmem::tests::launch_cap_can_only_lower_a_known_budget','cardmem::tests::vega_auto_cap_is_narrow_and_explicit_budget_wins',
             'vendor::rdna1_confirmed_scalar_prep_is_narrow_and_native_only','vendor::mi50_confirmed_scalar_prep_is_narrow_and_native_only','vendor::polaris_6fdf_confirmed_scalar_prep_is_narrow_and_preserves_other_profiles','vendor::vega20_wine_ring_candidate_is_exact_and_wine_only','mesh_emu::vega20_wine_wide_ring_requires_explicit_safe_plain_local_slot_path','mesh_emu::wide_mesh_ring_requires_exact_adapter_headroom_and_explicit_batch_limit','mesh_emu::wide_mesh_slot_masks_distinguish_both_halves','mesh_emu::batch_local_slots_never_alias_or_exceed_allocated_ring','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::mixed_prep_can_be_disabled_without_bypassing_grouped_policy','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
             'dlssfg::release_fg_interval_reads_each_counter_once_and_preserves_the_next_window',
             'benchmark::present_delta_keeps_native_and_generated_separate',
