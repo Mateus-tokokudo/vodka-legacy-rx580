@@ -1,0 +1,77 @@
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index d413807..418f9ce 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -560,21 +560,48 @@ fn native_taau_recording() -> bool {
+     TITLE_FRAME_INPUTS.get().is_some_and(|i| i.native_stamp.is_some())
+ }
+ 
++// Producer-side observations, drained by XeFG's existing five-second
++// meter. These are NOT per-present receipts and never change acceptance.
++// A recording can safely fail before producing a submission; do not replace
++// a stale stamp with the current epoch or attribute it to another picture.
++static NATIVE_STAMP_MISSES: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++#[repr(usize)]
++enum NativeStampMiss { NoStamp, Frame, Epoch, Both }
++
++fn native_stamp_miss(stamp: Option<(u64,u64)>, frame: u64, epoch: u64) -> Option<NativeStampMiss> {
++    let Some((recorded_frame, recorded_epoch)) = stamp else {
++        return Some(NativeStampMiss::NoStamp);
++    };
++    match (recorded_frame == frame, recorded_epoch == epoch) {
++        (true, true) => None,
++        (false, true) => Some(NativeStampMiss::Frame),
++        (true, false) => Some(NativeStampMiss::Epoch),
++        (false, false) => Some(NativeStampMiss::Both),
++    }
++}
++
+ pub(crate) fn native_taau_recording_current() -> bool {
+-    TITLE_FRAME_INPUTS.get().is_some_and(|i| native_stamp_matches(
+-        i.native_stamp, crate::frame::current(), crate::dlss::temporal_epoch()))
++    let stamp = TITLE_FRAME_INPUTS.get().and_then(|i| i.native_stamp);
++    let miss = native_stamp_miss(stamp, crate::frame::current(), crate::dlss::temporal_epoch());
++    if let Some(reason) = miss {
++        NATIVE_STAMP_MISSES[reason as usize].fetch_add(1, Relaxed);
++    }
++    miss.is_none()
+ }
+ 
+-fn native_stamp_matches(stamp: Option<(u64,u64)>, frame: u64, epoch: u64) -> bool {
+-    stamp == Some((frame, epoch))
++pub(crate) fn take_native_stamp_misses() -> [u32; 4] {
++    NATIVE_STAMP_MISSES.each_ref().map(|count| count.swap(0, Relaxed))
+ }
+ 
+ #[test]
+ fn native_taau_receipt_does_not_cross_frame_or_temporal_epoch_and_scope_restores() {
+-    assert!(native_stamp_matches(Some((42,7)), 42,7));
+-    assert!(!native_stamp_matches(Some((42,7)), 43,7));
+-    assert!(!native_stamp_matches(Some((42,7)), 42,8));
+-    assert!(!native_stamp_matches(None, 42,7));
++    assert_eq!(native_stamp_miss(Some((42,7)), 42,7), None);
++    assert_eq!(native_stamp_miss(Some((42,7)), 43,7), Some(NativeStampMiss::Frame));
++    assert_eq!(native_stamp_miss(Some((42,7)), 42,8), Some(NativeStampMiss::Epoch));
++    assert_eq!(native_stamp_miss(Some((42,7)), 43,8), Some(NativeStampMiss::Both));
++    assert_eq!(native_stamp_miss(None, 42,7), Some(NativeStampMiss::NoStamp));
+     let original = TITLE_FRAME_INPUTS.get();
+     let outer = TitleFrameInputs { camera: None, consumed: Default::default(), native_stamp: Some((42,7)) };
+     let inner = TitleFrameInputs { native_stamp: Some((43,8)), ..outer };
+diff --git a/crates/larp-gpu/src/xefg.rs b/crates/larp-gpu/src/xefg.rs
+index cecfc13..ffb1aff 100644
+--- a/crates/larp-gpu/src/xefg.rs
++++ b/crates/larp-gpu/src/xefg.rs
+@@ -606,8 +606,11 @@ impl Meter {
+         self.shown += u64::from(shown.max(1));
+         let secs = now.duration_since(self.start).as_secs_f64();
+         if secs >= 5.0 {
++            let [no_stamp, frame, epoch, both] = crate::dlssfg::take_native_stamp_misses();
+             tracing::info!(
+                 input_receipts = ?self.receipts,
++                native_recording_no_stamp = no_stamp, native_recording_frame_crossed = frame,
++                native_recording_epoch_crossed = epoch, native_recording_both_crossed = both,
+                 "XeSS frame generation: {:.1} presents a second, {:.1} pictures shown; between presents longest {:.1} ms, {} over 50 ms, {} over 100 ms; {} without inputs, {} paused; XeLL waited {:.1} ms a present, longest {:.1}",
+                 f64::from(self.presents) / secs,
+                 self.shown as f64 / secs,
