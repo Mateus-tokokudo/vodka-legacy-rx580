@@ -15,9 +15,6 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    env:
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +53,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Test save import, backup, and source discovery on synthetic directories
         working-directory: source/launcher/src-tauri
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           cargo test --locked save_import::tests -- --test-threads=1 2>&1 | Tee-Object -FilePath save-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
