@@ -1,0 +1,185 @@
+diff --git a/apps/larp/src/run.rs b/apps/larp/src/run.rs
+index c696143..13c9d57 100644
+--- a/apps/larp/src/run.rs
++++ b/apps/larp/src/run.rs
+@@ -184,7 +184,11 @@ pub fn run(
+         Console::SeriesS => larp_hle::console::Console::SeriesS,
+     });
+     println!("console        {}", larp_hle::console::current().name());
+-    larp_hle::cardmem::ask(card_budget.map(|mb| mb << 20));
++    let card_env = std::env::var("LARP_CARD_BUDGET_MB").ok();
++    let pretend_env = std::env::var("LARP_PRETEND_BUDGET_MB").ok();
++    larp_hle::cardmem::ask_with_source(larp_hle::cardmem::resolve_launch_budget(
++        card_budget, card_env.as_deref(), pretend_env.as_deref(),
++    ));
+     let dlls = larp_loader::load_title_dlls(image.info(), title_dir, &images, &wanted)?;
+     for (name, dll) in &dlls {
+         println!("title dll      {name} at {:#x}", dll.base());
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index c6415db..0945fa4 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -43,7 +43,7 @@
+ //! line ([`line`]).
+ 
+ use std::sync::{Mutex, OnceLock};
+-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++use std::sync::atomic::{AtomicU8, AtomicU64, Ordering::Relaxed};
+ use std::time::{Duration, Instant};
+ 
+ use crate::hostmem::Pool;
+@@ -100,6 +100,64 @@ pub(crate) fn class(pool: Pool) -> Class {
+ /// The budget the launch asked for, in bytes; 0: the system's.
+ static ASKED: AtomicU64 = AtomicU64::new(0);
+ 
++// Continued #1020: a launch cap may come from either supported environment
++// override or the existing CLI option. It is always a cap, never a synthetic
++// DXGI budget. Keep the smallest positive representable explicit value.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++#[repr(u8)]
++pub enum LaunchBudgetSource { Cli = 1, CardEnv = 2, PretendEnv = 3 }
++
++impl LaunchBudgetSource {
++    fn label(self) -> &'static str {
++        match self {
++            Self::Cli => "--card-budget",
++            Self::CardEnv => "LARP_CARD_BUDGET_MB",
++            Self::PretendEnv => "LARP_PRETEND_BUDGET_MB",
++        }
++    }
++}
++
++static ASKED_SOURCE: AtomicU8 = AtomicU8::new(0);
++
++fn asked_source_tag() -> &'static str {
++    match ASKED_SOURCE.load(Relaxed) {
++        2 => " (LARP_CARD_BUDGET_MB)",
++        3 => " (LARP_PRETEND_BUDGET_MB)",
++        _ => " (--card-budget)",
++    }
++}
++
++fn valid_budget_bytes(mb: u64) -> Option<u64> {
++    (mb != 0).then_some(mb)?.checked_mul(1 << 20)
++}
++
++fn env_budget_bytes(raw: &str) -> Option<u64> {
++    valid_budget_bytes(raw.trim().parse().ok()?)
++}
++
++/// Resolve explicit launch caps in bytes, before the first budget sample.
++/// Ties keep CLI, then CardEnv, then PretendEnv for reproducible receipts.
++pub fn resolve_launch_budget(cli: Option<u64>, card_env: Option<&str>, pretend_env: Option<&str>)
++    -> Option<(u64, LaunchBudgetSource)> {
++    [
++        cli.and_then(valid_budget_bytes).map(|b| (b, LaunchBudgetSource::Cli)),
++        card_env.and_then(env_budget_bytes).map(|b| (b, LaunchBudgetSource::CardEnv)),
++        pretend_env.and_then(env_budget_bytes).map(|b| (b, LaunchBudgetSource::PretendEnv)),
++    ].into_iter().flatten().min_by_key(|&(b, _)| b)
++}
++
++/// Set a verified explicit launch cap without changing Vega auto-cap or
++/// LowSpec precedence. This must run before the first gameplay budget sample.
++pub fn ask_with_source(budget: Option<(u64, LaunchBudgetSource)>) {
++    let (bytes, source) = budget.unwrap_or((0, LaunchBudgetSource::Cli));
++    ASKED_SOURCE.store(if bytes == 0 { 0 } else { source as u8 }, Relaxed);
++    ASKED.store(bytes, Relaxed);
++    if bytes != 0 {
++        tracing::info!(source=source.label(), "card memory: budget {} MB ({}); the lower of it and the system's holds", bytes >> 20, source.label());
++    }
++}
++
++
+ /// Independently verified by #303/#237 on native legacy-barrier Vega 56.
+ /// Match only the tested Vega 56/64 device family and 8 GiB class;
+ /// other adapters and explicit --card-budget keep their existing policy.
+@@ -153,7 +211,7 @@ pub(crate) fn select_vega_budget(vendor: u32, device: u32, dedicated: u64, legac
+         tracing::info!(dedicated_mib = low >> 20, "experimental LowSpec budget recovery (LARP_LOWSPEC_4G=1); explicit cap wins");
+     }
+     if cap != 0 {
+-        tracing::info!(cap_mb = cap >> 20, "native Vega 8 GiB automatic VRAM cap; explicit --card-budget overrides");
++        tracing::info!(cap_mb = cap >> 20, "native Vega 8 GiB automatic VRAM cap; explicit launch budget overrides");
+     }
+ }
+ 
+@@ -165,10 +223,7 @@ fn selected_budget(asked: u64, auto: u64) -> u64 {
+ /// --card-budget`), in bytes: it takes the place of the system's where it
+ /// is lower. Call before the title runs.
+ pub fn ask(budget: Option<u64>) {
+-    ASKED.store(budget.unwrap_or(0), Relaxed);
+-    if let Some(b) = budget {
+-        tracing::info!("card memory: budget {} MB (--card-budget); the lower of it and the system's holds", b >> 20);
+-    }
++    ask_with_source(budget.map(|b| (b, LaunchBudgetSource::Cli)));
+ }
+ 
+ /// The card's memory as the layer goes by it, in bytes.
+@@ -1321,7 +1376,7 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
+         mb(f.target()),
+         mb(f.budget),
+         if f.budget >= f.system { "" }
+-        else if ASKED.load(Relaxed) != 0 { " (--card-budget)" }
++        else if ASKED.load(Relaxed) != 0 { asked_source_tag() }
+         else { " (Vega auto-cap)" },
+         if f.used > f.target() { "over" } else { "under" },
+         mb(f.used.abs_diff(f.target())),
+@@ -1387,6 +1442,38 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn launch_budget_sources_choose_only_valid_smallest_caps() {
++        use LaunchBudgetSource::*;
++        let mib = 1u64 << 20;
++        let check = |cli: Option<u64>, card: Option<&str>, pretend: Option<&str>, expected: Option<(u64, LaunchBudgetSource)>| {
++            assert_eq!(resolve_launch_budget(cli, card, pretend),
++                expected.map(|(mb, source)| (mb*mib, source)));
++        };
++        check(None, None, None, None);
++        check(Some(7168), None, None, Some((7168, Cli)));
++        check(None, Some(" 6144 "), None, Some((6144, CardEnv)));
++        check(None, None, Some("5120"), Some((5120, PretendEnv)));
++        check(Some(8192), Some("7168"), Some("6144"), Some((6144, PretendEnv)));
++        check(Some(4096), Some("7168"), Some("6144"), Some((4096, Cli)));
++        check(Some(7168), Some("7168"), Some("7168"), Some((7168, Cli)));
++        check(None, Some("7168"), Some("7168"), Some((7168, CardEnv)));
++        for bad in ["", " ", "0", "-1", "x", "17592186044416", "18446744073709551615"] {
++            check(Some(u64::MAX), Some(bad), Some(bad), None);
++            check(Some(0), Some(bad), Some("6144"), Some((6144, PretendEnv)));
++        }
++        assert_eq!(resolve_launch_budget(Some(u64::MAX >> 20), None, None),
++            Some(((u64::MAX >> 20)*mib, Cli)));
++        let (explicit, _) = resolve_launch_budget(None, Some("6144"), None).unwrap();
++        let auto = 7000*mib;
++        assert_eq!(selected_budget(explicit, auto), explicit);
++        assert_eq!(capped_budget(0, explicit), 0);
++        assert_eq!(capped_budget(5000*mib, explicit), 5000*mib);
++        assert_eq!(capped_budget(8192*mib, explicit), explicit);
++        let mut governor = LowSpecGovernor::default();
++        assert_eq!(governor.update(8192*mib, 4096*mib, explicit, Instant::now()), explicit);
++    }
++
+     #[test]
+     fn launch_cap_can_only_lower_a_known_budget() {
+         assert_eq!(capped_budget(0, 7 * GIB), 0);
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 7d67a0b..bad2b52 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -586,6 +586,8 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_FG_EDGE_FIX",
+     // Diagnostics: how the card's memory is shared out.
+     "LARP_PRETEND_CARD_MB",
++    "LARP_CARD_BUDGET_MB",
++    "LARP_PRETEND_BUDGET_MB",
+     "LARP_COALESCE_SENDS",
+     "LARP_DROP_UNBUILT_RT",
+     "LARP_TURN_LIMIT",
+@@ -1699,6 +1701,7 @@ mod tests {
+             "LARP_INDIRECT_DROP_RECEIPTS",
+             "LARP_FG_RESET_RECEIPTS",
+             "LARP_TEXTURE_ARENA_PRESSURE",
++            "LARP_CARD_BUDGET_MB", "LARP_PRETEND_BUDGET_MB",
+             "LARP_MESH_DRAIN",
+             "LARP_MESH_ARENA_BALANCED", "LARP_MESH_ARENA_PROBE", "LARP_DRIVER_CORES", "LARP_THROTTLE_NV_COMPILER",
+             "LARP_MESH_GROUPED_PREP", "LARP_MESH_MIXED_PREP", "LARP_VEGA20_WIDE_RING",
