@@ -238,37 +238,6 @@ mod tests {
     }
 }
 
-/// `len` writable, zeroed bytes within `rel32` reach of `[base, base +
-/// size)`, leaked like [`near`]'s page.
-pub(crate) fn near_block(base: usize, size: usize, len: usize) -> Result<*mut u8> {
-    const GRANULE: usize = 0x1_0000;
-    // The search spans 1 GiB each side, so every call site stays in reach.
-    if size >= 1 << 30 {
-        bail!("image too large for a page of ours within rel32 reach");
-    }
-    let above = (base + size).next_multiple_of(GRANULE);
-    for k in 0..(1usize << 14) {
-        for hint in [
-            base.checked_sub(len.next_multiple_of(GRANULE) + k * GRANULE),
-            Some(above + k * GRANULE),
-        ] {
-            let Some(hint) = hint else { continue };
-            // SAFETY: a fresh allocation at a free address, or null.
-            let p = unsafe {
-                VirtualAlloc(
-                    hint as *const c_void,
-                    len,
-                    MEM_COMMIT | MEM_RESERVE,
-                    PAGE_READWRITE,
-                )
-            };
-            if !p.is_null() {
-                return Ok(p.cast());
-            }
-        }
-    }
-    bail!("no free page near the image")
-}
 /// A heap-leaked executable code slab allocated within `rel32` reach of a
 /// mapped image. Starts read-write so callers can populate trampolines and
 /// transitions to `PAGE_EXECUTE_READ` via [`CodeSlab::seal`].
