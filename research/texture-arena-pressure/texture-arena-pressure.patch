@@ -1,0 +1,119 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index dd76bcf..6125c9a 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -2598,6 +2598,7 @@ fn sweep() {
+     let card_pressure = crate::cardmem::figures().is_some_and(|f| f.used >= f.target());
+     let shared_pressure = crate::cardmem::shared_pressure() >= 2;
+     peer_upload_sweep(now);
++    crate::texevents::trim_pressure_spares();
+     crate::pipeline::save_lists_soon();
+     crate::drivercache::start();
+     crate::shadow::let_go_idle();
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index afb6d64..8d3f325 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -206,6 +206,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_PSO_BIND_TRACE_US",
+     "LARP_INDIRECT_DROP_RECEIPTS",
+     "LARP_FG_RESET_RECEIPTS",
++    "LARP_TEXTURE_ARENA_PRESSURE",
+     "LARP_PSO_PREBIND",
+     "LARP_PSO_ACTIVITY",
+     "LARP_BG_ECORES",
+@@ -1695,6 +1696,7 @@ mod tests {
+             "LARP_XESS_DISPATCH_TRACE",
+             "LARP_INDIRECT_DROP_RECEIPTS",
+             "LARP_FG_RESET_RECEIPTS",
++            "LARP_TEXTURE_ARENA_PRESSURE",
+             "LARP_MESH_DRAIN",
+             "LARP_MESH_ARENA_BALANCED", "LARP_MESH_ARENA_PROBE", "LARP_DRIVER_CORES", "LARP_THROTTLE_NV_COMPILER",
+             "LARP_TEXEVENTS_DEFER_BLOCKED",
+diff --git a/crates/larp-gpu/src/texevents.rs b/crates/larp-gpu/src/texevents.rs
+index d9ccf45..0862000 100644
+--- a/crates/larp-gpu/src/texevents.rs
++++ b/crates/larp-gpu/src/texevents.rs
+@@ -2269,10 +2269,65 @@ fn ahead(used: Option<u64>, spares: usize, making: bool) -> bool {
+     used.is_some_and(|used| spares > 0 || used > ARENA / 4)
+ }
+ 
++// Protect demand uploads: only pre-created, never-cut spare arenas are
++// affected. The normal allocation/cut/wait path remains available.
++// Opt-in while actual memory/throughput effects are measured on old GPUs.
++fn arena_reserve_pressure(enabled: bool, low_ram: bool, shared: u64) -> bool {
++    enabled && (low_ram || shared >= 2)
++}
++
++fn texture_arena_pressure() -> bool {
++    static ENABLED: OnceLock<bool> = OnceLock::new();
++    let enabled = *ENABLED.get_or_init(|| std::env::var_os("LARP_TEXTURE_ARENA_PRESSURE").is_some_and(|v| v == "1"));
++    arena_reserve_pressure(enabled, crate::heaps::low_ram(), crate::cardmem::shared_pressure())
++}
++
++fn ahead_under_pressure(pressure: bool, used: Option<u64>, spares: usize, making: bool) -> bool {
++    !pressure && ahead(used, spares, making)
++}
++
++fn take_idle_spares<T>(spares: &mut Vec<T>, pressure: bool) -> Vec<T> {
++    if pressure { std::mem::take(spares) } else { Vec::new() }
++}
++
++/// One-second sweep: do not wait for the queue or release any active arena,
++/// and destroy only the never-used reserves after leaving QUEUE.
++pub(crate) fn trim_pressure_spares() {
++    if !texture_arena_pressure() { return; }
++    let retired = {
++        let Ok(mut queue) = QUEUE.try_lock() else { return };
++        queue.as_mut().map_or_else(Vec::new, |q| take_idle_spares(&mut q.spares, true))
++    };
++    if !retired.is_empty() {
++        tracing::info!(spares = retired.len(), bytes = retired.len() as u64 * ARENA,
++            "texture upload reserve: retired unused arenas under memory pressure");
++    }
++    drop(retired);
++}
++
++#[test]
++fn texture_arena_pressure_only_gates_speculation_and_unused_reserves() {
++    assert!(!arena_reserve_pressure(false, true, 2));
++    assert!(!arena_reserve_pressure(true, false, 1));
++    assert!(arena_reserve_pressure(true, true, 0));
++    assert!(arena_reserve_pressure(true, false, 2));
++    assert!(ahead_under_pressure(false, Some(ARENA / 2), 0, false));
++    assert!(!ahead_under_pressure(true, Some(ARENA / 2), 0, false));
++    let mut idle = vec![1u32, 2];
++    assert!(take_idle_spares(&mut idle, false).is_empty());
++    assert_eq!(idle, [1,2]);
++    assert_eq!(take_idle_spares(&mut idle, true), [1,2]);
++    assert!(idle.is_empty());
++    // Required allocations still choose Make after no spare, or use a
++    // foreground-made spare; no pressure check in short() or cut().
++    assert!(matches!(short(0, false, false), Short::Make));
++    assert!(matches!(short(1, false, false), Short::Spare));
++}
++
+ impl Queue {
+     fn make_ahead(&mut self) -> bool {
+         let go = crate::perf_flags::upload_arena_ahead()
+-            && ahead(self.arena.as_ref().map(|a| a.used), self.spares.len(), self.making);
++            && ahead_under_pressure(texture_arena_pressure(), self.arena.as_ref().map(|a| a.used), self.spares.len(), self.making);
+         if go {
+             self.making = true;
+         }
+@@ -2405,11 +2460,14 @@ fn make_ahead() {
+         let work = move || {
+             crate::host::frame_thread();
+             for () in receive {
+-                let made = make_upload(Want::Arena);
++                // Pressure may arrive after the caller queued the refill,
++                // or during the driver call. Neither cancels a demand cut.
++                let made = if texture_arena_pressure() { None } else { make_upload(Want::Arena) };
+                 let mut g = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+                 let q = g.get_or_insert_with(Queue::default);
+                 q.making = false;
+                 let extra = match made {
++                    Some(Made::Arena(arena)) if texture_arena_pressure() => Some(arena),
+                     Some(Made::Arena(arena)) => q.keep_spare(arena),
+                     _ => None,
+                 };
