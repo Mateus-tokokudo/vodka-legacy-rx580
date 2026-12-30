@@ -1,0 +1,61 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index 9ea3ccb..fdfe3b4 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -1437,7 +1437,7 @@ fn grouped_prep_enabled() -> bool {
+         crate::host::HostList::close_trace_enabled(), scalar_default);
+     if scalar_default && value.is_none() {
+         static SAID: std::sync::Once = std::sync::Once::new();
+-        SAID.call_once(|| tracing::info!("Verified reported native AMD IDs (7340/731f/66a1) compatibility: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
++        SAID.call_once(|| tracing::info!("Verified reported native AMD IDs (7340/731f/66a1/6fdf) compatibility: scalar mesh prep by default; LARP_MESH_GROUPED_PREP=1 enables the grouped comparison"));
+     }
+     enabled
+ }
+diff --git a/crates/larp-gpu/src/vendor.rs b/crates/larp-gpu/src/vendor.rs
+index 20c2b5b..2acd1df 100644
+--- a/crates/larp-gpu/src/vendor.rs
++++ b/crates/larp-gpu/src/vendor.rs
+@@ -609,14 +609,40 @@ fn mi50_confirmed_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> bo
+     vendor == Vendor::Amd && device == 0x66a1 && !wine
+ }
+ 
++// #365: a native RX 590 GME (Polaris, PCI 6fdf) user verified that
++// v0.10.1 no longer exhibits rainbow color corruption or screen flashing
++// with LARP_MESH_GROUPED_PREP=0, TAAU and FG off. The clean log confirms
++// actual scalar prep. Do not widen this to 67df or all Polaris.
++fn polaris_6fdf_confirmed_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> bool {
++    vendor == Vendor::Amd && device == 0x6fdf && !wine
++}
++
++fn confirmed_scalar_prep_for(vendor: Vendor, device: u32, wine: bool) -> bool {
++    rdna1_confirmed_scalar_prep_for(vendor, device, wine)
++        || mi50_confirmed_scalar_prep_for(vendor, device, wine)
++        || polaris_6fdf_confirmed_scalar_prep_for(vendor, device, wine)
++}
++
+ pub(crate) fn confirmed_scalar_prep() -> bool {
+     HOST.get().is_some_and(|host| {
+-        let (vendor, device, wine) = (host.vendor, host.device_id, host.translator.wine);
+-        rdna1_confirmed_scalar_prep_for(vendor, device, wine)
+-            || mi50_confirmed_scalar_prep_for(vendor, device, wine)
++        confirmed_scalar_prep_for(host.vendor, host.device_id, host.translator.wine)
+     })
+ }
+ 
++#[test]
++fn polaris_6fdf_confirmed_scalar_prep_is_narrow_and_preserves_other_profiles() {
++    for vendor in [Vendor::Amd, Vendor::Nvidia, Vendor::Other(0)] {
++        for id in [0, 0x6fde, 0x6fdf, 0x67df, 0x67ef, 0x687f, 0x66a1, 0x731f, 0x7340, 0x73df] {
++            for wine in [false, true] {
++                assert_eq!(polaris_6fdf_confirmed_scalar_prep_for(vendor, id, wine),
++                    vendor == Vendor::Amd && id == 0x6fdf && !wine);
++                assert_eq!(confirmed_scalar_prep_for(vendor, id, wine),
++                    vendor == Vendor::Amd && matches!(id, 0x6fdf | 0x66a1 | 0x731f | 0x7340) && !wine);
++            }
++        }
++    }
++}
++
+ #[test]
+ fn mi50_confirmed_scalar_prep_is_narrow_and_native_only() {
+     for vendor in [Vendor::Amd, Vendor::Nvidia, Vendor::Other(0)] {
