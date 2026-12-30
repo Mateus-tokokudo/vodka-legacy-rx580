@@ -1,0 +1,85 @@
+diff --git a/crates/larp-gpu/src/mesh_emu.rs b/crates/larp-gpu/src/mesh_emu.rs
+index e15b1e5..9ea3ccb 100644
+--- a/crates/larp-gpu/src/mesh_emu.rs
++++ b/crates/larp-gpu/src/mesh_emu.rs
+@@ -1442,6 +1442,39 @@ fn grouped_prep_enabled() -> bool {
+     enabled
+ }
+ 
++// Separate the heterogeneous multi-SRV packet from homogeneous grouped
++// prep for driver comparisons. The original grouped policy remains the
++// hard gate: an explicit mixed setting cannot re-enable a scalar-only path.
++fn mixed_prep_for(grouped_allowed: bool, value: Option<&str>) -> bool {
++    grouped_allowed && value != Some("0")
++}
++
++fn mixed_prep_enabled(grouped_allowed: bool) -> bool {
++    static OVERRIDE: OnceLock<Option<String>> = OnceLock::new();
++    let value = OVERRIDE.get_or_init(|| std::env::var("LARP_MESH_MIXED_PREP").ok()).as_deref();
++    let enabled = mixed_prep_for(grouped_allowed, value);
++    if grouped_allowed && !enabled {
++        static SAID: std::sync::Once = std::sync::Once::new();
++        SAID.call_once(|| tracing::info!("mixed PREP_FAST disabled explicitly; homogeneous grouped and scalar prep remain available"));
++    }
++    enabled
++}
++
++#[test]
++fn mixed_prep_can_be_disabled_without_bypassing_grouped_policy() {
++    for grouped in [false, true] {
++        for value in [None, Some("0"), Some("1"), Some(""), Some("unknown")] {
++            assert_eq!(mixed_prep_for(grouped, value), grouped && value != Some("0"));
++        }
++    }
++    // Existing safety decisions always win over the new explicit setting.
++    assert!(!mixed_prep_for(grouped_prep_for(Some("0"), false, false, false), Some("1")));
++    assert!(!mixed_prep_for(grouped_prep_for(Some("1"), true, false, false), Some("1")));
++    assert!(!mixed_prep_for(grouped_prep_for(Some("1"), false, true, false), Some("1")));
++    assert!(!mixed_prep_for(grouped_prep_for(None, false, false, true), Some("1")));
++    assert!(mixed_prep_for(grouped_prep_for(Some("1"), false, false, true), Some("1")));
++}
++
+ #[test]
+ fn grouped_prep_preserves_scalar_fallback_and_explicit_comparisons() {
+     for value in [None, Some(""), Some("unknown")] {
+@@ -3349,14 +3382,16 @@ fn create_buffers(h: &Host) -> Option<Buffers> {
+ 
+     let (prep_root, prep_pso) = create_prep_pipeline(&h.device)?;
+     let (prep_fast_root, prep_fast_pso) = create_prep_fast_pipeline(&h.device)?;
+-    let grouped_prep = if grouped_prep_enabled() {
++    let grouped_allowed = grouped_prep_enabled();
++    let grouped_prep = if grouped_allowed {
+         let p=create_prep_fast_pipeline_source(&h.device,grouped_prep::SOURCE,grouped_prep::GROUP_DWORDS as u32);
+         if p.is_none() { tracing::warn!("grouped PREP_FAST pipeline unavailable; using baseline"); }
+         p
+     } else { None };
+-    // Same rollback/profile as the proven homogeneous PREP_FAST path.
+-    // Independent optional PSO: failure leaves homogeneous/scalar intact.
+-    let mixed_prep = if grouped_prep_enabled() {
++    // Same base rollback/profile as homogeneous PREP_FAST; allow an
++    // explicit mixed-only disable. Independent optional PSO: failure
++    // leaves homogeneous/scalar intact (even if homogeneous PSO failed).
++    let mixed_prep = if mixed_prep_enabled(grouped_allowed) {
+         let p=create_prep_fast_pipeline_source_with_srvs(&h.device,grouped_prep::MIXED_SOURCE,grouped_prep::MIXED_DWORDS as u32,grouped_prep::MIXED_LANES as u32);
+         if p.is_none() { tracing::warn!("mixed PREP_FAST pipeline unavailable; using compatible fallback"); }
+         p
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index 8d3f325..d45ba7f 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -405,6 +405,7 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_LEGACY_PROVED_COPY_ORDER",
+     "LARP_MESH_ROOT_DELTA",
+     "LARP_MESH_GROUPED_PREP",
++    "LARP_MESH_MIXED_PREP",
+     "LARP_INPUT_SCRIPT",
+     "LARP_PROMPTS",
+     "LARP_MNK_BINDINGS",
+@@ -1699,6 +1700,7 @@ mod tests {
+             "LARP_TEXTURE_ARENA_PRESSURE",
+             "LARP_MESH_DRAIN",
+             "LARP_MESH_ARENA_BALANCED", "LARP_MESH_ARENA_PROBE", "LARP_DRIVER_CORES", "LARP_THROTTLE_NV_COMPILER",
++            "LARP_MESH_GROUPED_PREP", "LARP_MESH_MIXED_PREP",
+             "LARP_TEXEVENTS_DEFER_BLOCKED",
+             "LARP_TEXEVENTS_WAIT_LOG",
+             "LARP_DSTORAGE_WORKERS", "LARP_INFLATE",
