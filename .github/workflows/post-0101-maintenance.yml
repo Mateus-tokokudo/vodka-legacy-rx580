@@ -18,6 +18,7 @@ on:
       - 'research/polaris-6fdf-365/*.patch'
       - 'research/vega20-66af-ring-377/*.patch'
       - 'research/continued-116-budget/*.patch'
+      - 'research/continued-116-watchdog/*.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -50,6 +51,7 @@ jobs:
             research/polaris-6fdf-365
             research/vega20-66af-ring-377
             research/continued-116-budget
+            research/continued-116-watchdog
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -63,7 +65,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and fourteen ordered leaves
+      - name: Verify exact 0.10.1 release source and fifteen ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -98,7 +100,8 @@ jobs:
             @{ Path='research/mixed-prep-isolation/mixed-only.patch'; Sha='1cb03fbdf61b3eec768caf0270cdc7891ecac3f30d49927ff5d55c55eca0cc27'; Tree='6f27efa26b09ec2e2acf90c78a6da81328ab4d4b' },
             @{ Path='research/polaris-6fdf-365/polaris-6fdf-scalar.patch'; Sha='d4c9d71b1c10bfe6949cda04df87966c24fa5aeab2cfd7d582958a1f2ef9b974'; Tree='e9fe1587a7d7952b7a4ff09f878b384c48b0121f' },
             @{ Path='research/vega20-66af-ring-377/vega20-ring.patch'; Sha='ab4864cc26c6e6dcdd7a99bd00c397d51ca7c44c96dbfa5f8cb7acc480215b28'; Tree='300441639f826ea1dc0082c546e614c08f5df50e' },
-            @{ Path='research/continued-116-budget/budget-env.patch'; Sha='8bd76811ab360f953261879452cd66ad7c43dd09d210870fc3b9b8e246384a33'; Tree='82546cec3203df3e653a8a1ea947546c3905c0ec' }
+            @{ Path='research/continued-116-budget/budget-env.patch'; Sha='8bd76811ab360f953261879452cd66ad7c43dd09d210870fc3b9b8e246384a33'; Tree='82546cec3203df3e653a8a1ea947546c3905c0ec' },
+            @{ Path='research/continued-116-watchdog/watchdog-caller.patch'; Sha='41f41c4bb081a08028efc6f4aadf38a1546854b97ca1530c015608987a18e52b'; Tree='2db6078292064f318db7e09f8cd2c899a68333ae' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -214,6 +217,9 @@ jobs:
           cargo test --locked --manifest-path src-tauri/Cargo.toml process_status_and_batched_log_payloads -- --test-threads=1 2>&1 | Tee-Object -FilePath ../../launcher-source-tests.log -Append
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (-not (Select-String -Path ../../launcher-source-tests.log -SimpleMatch 'process_status_and_batched_log_payloads ... ok')) { throw 'Cache disk-full wire receipt regression missing' }
+          cargo test --locked --manifest-path src-tauri/Cargo.toml process::crash::tests -- --test-threads=1 2>&1 | Tee-Object -FilePath ../../launcher-source-tests.log -Append
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path ../../launcher-source-tests.log -SimpleMatch 'watchdog_direct_caller_must_match_primary_title_image_and_site ... ok')) { throw 'Exact watchdog direct caller regression missing' }
       - name: Compile ordinary package with complete manifest and matching launcher
         working-directory: source
         run: |
