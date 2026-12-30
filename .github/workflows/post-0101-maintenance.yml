@@ -15,6 +15,7 @@ on:
       - 'research/streamline-explicit-373/*.patch'
       - 'research/cache-full-374/*.patch'
       - 'research/mixed-prep-isolation/*.patch'
+      - 'research/polaris-6fdf-365/*.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -44,6 +45,7 @@ jobs:
             research/streamline-explicit-373
             research/cache-full-374
             research/mixed-prep-isolation
+            research/polaris-6fdf-365
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -57,7 +59,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and eleven ordered leaves
+      - name: Verify exact 0.10.1 release source and twelve ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -89,7 +91,8 @@ jobs:
             @{ Path='research/texture-arena-pressure/texture-arena-pressure.patch'; Sha='72e72dc95e492c4766a8336e6f602272393c62c359a495a39e30d2de2280e53e'; Tree='60133a438f83b1ae679f88f64ee2bd0b5b1de50a' },
             @{ Path='research/streamline-explicit-373/streamline-explicit.patch'; Sha='1d5d56f2728b15cd904488b8a43f91806c146e4909ac36bcee3878617a1ec38f'; Tree='0cfb990fb7ff7915e83abcc3198f1ebc6801e04a' },
             @{ Path='research/cache-full-374/cache-warning.patch'; Sha='39d4275672712dd06f9052f65c27084bdbe4423e4b6b8e85443513fc114b09ee'; Tree='562bd592cdc55895ed43d900d2a6374b01d86a1f' },
-            @{ Path='research/mixed-prep-isolation/mixed-only.patch'; Sha='1cb03fbdf61b3eec768caf0270cdc7891ecac3f30d49927ff5d55c55eca0cc27'; Tree='6f27efa26b09ec2e2acf90c78a6da81328ab4d4b' }
+            @{ Path='research/mixed-prep-isolation/mixed-only.patch'; Sha='1cb03fbdf61b3eec768caf0270cdc7891ecac3f30d49927ff5d55c55eca0cc27'; Tree='6f27efa26b09ec2e2acf90c78a6da81328ab4d4b' },
+            @{ Path='research/polaris-6fdf-365/polaris-6fdf-scalar.patch'; Sha='d4c9d71b1c10bfe6949cda04df87966c24fa5aeab2cfd7d582958a1f2ef9b974'; Tree='e9fe1587a7d7952b7a4ff09f878b384c48b0121f' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -121,7 +124,7 @@ jobs:
           cargo test --locked -p larp-overlay 2>&1 | Tee-Object -FilePath ../overlay-tests.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $tests = @(
-            'vendor::rdna1_confirmed_scalar_prep_is_narrow_and_native_only','vendor::mi50_confirmed_scalar_prep_is_narrow_and_native_only','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::mixed_prep_can_be_disabled_without_bypassing_grouped_policy','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
+            'vendor::rdna1_confirmed_scalar_prep_is_narrow_and_native_only','vendor::mi50_confirmed_scalar_prep_is_narrow_and_native_only','vendor::polaris_6fdf_confirmed_scalar_prep_is_narrow_and_preserves_other_profiles','mesh_emu::grouped_prep_preserves_scalar_fallback_and_explicit_comparisons','mesh_emu::mixed_prep_can_be_disabled_without_bypassing_grouped_policy','mesh_emu::tests::warp_grouped_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::warp_mixed_prep_matches_scalar_indirect_and_hwm_bytes','mesh_emu::tests::mesh_switch_matrix','vendor::tests::tool_and_runtime_publish_same_settings',
             'dlssfg::release_fg_interval_reads_each_counter_once_and_preserves_the_next_window',
             'benchmark::present_delta_keeps_native_and_generated_separate',
             'dlssfg::generation_source_holds_cover_picture_and_every_overlay_until_private_fence',
