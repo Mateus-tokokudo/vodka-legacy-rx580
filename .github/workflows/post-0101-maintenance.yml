@@ -11,6 +11,7 @@ on:
       - 'research/mi50-indirect-242/*.patch'
       - 'research/fg-shared-reset-18/*.patch'
       - 'research/ngx-optiscaler-373/*.patch'
+      - 'research/texture-arena-pressure/*.patch'
       - '.github/workflows/post-0101-maintenance.yml'
 permissions:
   contents: read
@@ -36,6 +37,7 @@ jobs:
             research/mi50-indirect-242
             research/fg-shared-reset-18
             research/ngx-optiscaler-373
+            research/texture-arena-pressure
             research/release-0100/translation
       - uses: actions/download-artifact@v4
         with:
@@ -49,7 +51,7 @@ jobs:
           run-id: 51838008063
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: virage-bundle
-      - name: Verify exact 0.10.1 release source and seven ordered leaves
+      - name: Verify exact 0.10.1 release source and eight ordered leaves
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,7 +79,8 @@ jobs:
             @{ Path='research/vega-j1-profile/mi50-scalar.patch'; Sha='e5b5c0d5624ccf23acfba88f9474016bf6889a22d9b9787d99664c6942a8f9fb'; Tree='95d02c41b83158e33c19308580c6a8efea21fdc3' },
             @{ Path='research/mi50-indirect-242/indirect-compute-receipts.patch'; Sha='70863b407d0f15c496e48057d1ba5f1a024836d75b25980196cf6bcf94ac8ea0'; Tree='54cabcb631bf9bd2d2cfaa0e74290560ef9a7634' },
             @{ Path='research/fg-shared-reset-18/shared-reset-receipts.patch'; Sha='9f7563e16bcb7a7ff49834f25ddca7e14ff12561001c0f0178a2b1f5a6b73a9f'; Tree='167d2dd7d2363ac4876fd25ca4900c48af213ac4' },
-            @{ Path='research/ngx-optiscaler-373/ngx-core-receipts.patch'; Sha='64858a26106fa6ef52f66dd5ef5f0eff5e7a208c4a874c92fed3a211c50eb55b'; Tree='23b23b0a7a92061fafbbdd1de9d39ab535d840f0' }
+            @{ Path='research/ngx-optiscaler-373/ngx-core-receipts.patch'; Sha='64858a26106fa6ef52f66dd5ef5f0eff5e7a208c4a874c92fed3a211c50eb55b'; Tree='23b23b0a7a92061fafbbdd1de9d39ab535d840f0' },
+            @{ Path='research/texture-arena-pressure/texture-arena-pressure.patch'; Sha='72e72dc95e492c4766a8336e6f602272393c62c359a495a39e30d2de2280e53e'; Tree='60133a438f83b1ae679f88f64ee2bd0b5b1de50a' }
           )
           foreach ($entry in $patches) {
             $patch = (Resolve-Path $entry.Path).Path
@@ -150,7 +153,12 @@ jobs:
             'dlssfg::tests::recording_replacement_carries_reset_and_misses_within_the_epoch',
             'dlssfg::tests::a_submitted_miss_forces_the_next_success_to_reset',
             'dlss::ngx_core_origin_reports_local_candidate_and_unknown_without_loading',
-            'vendor::user_ngx_sr_route_never_changes_native_or_wine_policy'
+            'vendor::user_ngx_sr_route_never_changes_native_or_wine_policy',
+            'texevents::texture_arena_pressure_only_gates_speculation_and_unused_reserves',
+            'texevents::arena_tests::a_cut_short_of_room_takes_a_spare_then_waits_then_makes',
+            'texevents::arena_tests::early_ahead_asks_at_a_quarter_and_tops_the_spares_up',
+            'texevents::arena_tests::failed_arena_creation_rechecks_space_and_permission_once',
+            'texevents::arena_tests::dedicated_uploads_bypass_an_in_progress_arena'
           )
           foreach ($test in $tests) {
             cargo test --locked -p larp-gpu --lib $test -- --exact --nocapture 2>&1 | Tee-Object -FilePath ../one-runtime-test.log
