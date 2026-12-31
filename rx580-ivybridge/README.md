@@ -47,3 +47,32 @@ Menu carregou, entrou no jogo, tela preta, device removed 0x887A0006 apos
    acima de 0, e `session watch` saindo do `no second in the world`.
    Se ainda ficar preto com stream default, mandar o log: ai o proximo
    suspeito e o caminho legado/mesh, nao o perfil.
+
+## Segundo teste 31/12/2026 (stream_budget=default) — nao era (so) o stream
+
+Com `stream_budget=default` continuou 8-9 draws/frame, 0,0 ms GPU e
+`no second of it in the world` ate o minuto 8, com texturas streaming
+subindo (212 -> 460 MB). Ou seja, o stream budget nao era a causa unica.
+O que o log novo mostra:
+
+- 19x `host pipeline: refused error=0x80070057` — exatamente o sintoma
+  que o PR upstream cgz12345/vodka-legacy#144 do lucabae corrige
+  (sanitizar PSO hostil a Polaris: conservative raster, forced sample
+  count, blend em formato nao-blendable, sampler aniso point-mip).
+  Esse PR esta aberto e nao mergeado no upstream; aqui ele foi aplicado
+  com credito ao lucabae (GPL-3.0, mesma licenca). No teste dele em
+  RX 580 real: refused 49 -> 0, dropped draws do mundo 6575 -> 0.
+- So no minuto ~8 o mundo comecou a emitir mesh
+  (`mesh emulation runtime buffers ready ... batch=true`), e ai crashou:
+  `a host command list did not close (0x80004005) ... mesh_used=true,
+  mesh_flushes=6, mesh_batch=true, mesh_compact=false`, logo apos um
+  `indirect execution: dropped stride=12 args=[[10, 0, 29998, 0]]`.
+  Correcao aqui: no caminho de barriers legadas o batch de mesh agora
+  vem desligado por padrao (caminho imediato, um draw por vez);
+  `LARP_MESH_EMU_BATCH=1` forca de volta so para teste A/B.
+
+Proximo teste: mergear, baixar artefato novo, manter stream default e
+cache, FG desligado. Observar: `host pipeline: refused` perto de zero,
+draws/frame saindo de 8-9, GPU ms acima de 0, session watch saindo do
+`no second in the world`, e nenhum `did not close` quando o mesh acordar.
+Se ainda ficar preto, mandar o log com DRED (ja ligado no perfil).

@@ -392,10 +392,21 @@ pub(crate) fn note_dred(list: &crate::host::HostList, what: impl FnOnce() -> Str
     list.note_op(what);
 }
 
-/// Returns whether 3-phase emulated mesh batching is enabled (default: on).
+/// Returns whether 3-phase emulated mesh batching is enabled (default: on,
+/// except on the legacy-barrier path, where it defaults off: on Polaris
+/// (RX 580 2048SP, legacy barriers) the first batched mesh flush recorded a
+/// command the driver rejected at `Close()` with `E_FAIL (0x80004005)`,
+/// aborting the process the moment the world started issuing mesh draws.
+/// The immediate (unbatched) path records the same draws one at a time.
+/// Set `LARP_MESH_EMU_BATCH=1` to force batching back on for testing.)
 pub(crate) fn batch_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| batch_enabled_for(std::env::var("LARP_MESH_EMU_BATCH").ok().as_deref()))
+    *ON.get_or_init(|| {
+        batch_enabled_for(
+            std::env::var("LARP_MESH_EMU_BATCH").ok().as_deref(),
+            crate::barriers::legacy::enabled(),
+        )
+    })
 }
 
 /// Returns whether GPU primitive stream compaction (`COMPACT` -> `DrawIndexedInstanced`)
@@ -486,8 +497,14 @@ pub(crate) fn batch_limit() -> usize {
     *LIMIT.get_or_init(|| batch_limit_for(std::env::var("LARP_MESH_EMU_BATCH_LIMIT").ok().as_deref()))
 }
 
-fn batch_enabled_for(value: Option<&str>) -> bool {
-    value != Some("0")
+fn batch_enabled_for(value: Option<&str>, legacy_barriers: bool) -> bool {
+    match value {
+        Some("1") => true,
+        Some("0") => false,
+        // Legacy-barrier hosts (Polaris) default to the immediate path;
+        // see `batch_enabled`. Explicit values above always win.
+        _ => !legacy_barriers,
+    }
 }
 
 fn compact_enabled_for(value: Option<&str>) -> bool {
@@ -2235,7 +2252,8 @@ mod tests {
             }
         }
         for value in [None, Some("0"), Some("1"), Some("2"), Some("invalid")] {
-            assert_eq!(batch_enabled_for(value), value != Some("0"));
+            assert_eq!(batch_enabled_for(value, false), value != Some("0"));
+            assert_eq!(batch_enabled_for(value, true), value == Some("1"));
             assert_eq!(compact_enabled_for(value), value == Some("1"));
             assert_eq!(root_delta_enabled_for(value), value == Some("1"));
             for wine in [false, true] {
