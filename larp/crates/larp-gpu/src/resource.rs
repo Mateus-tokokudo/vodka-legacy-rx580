@@ -3288,26 +3288,49 @@ pub(crate) fn first_mip(view: &[u32]) -> u32 {
     }
 }
 
-fn parse_texture_at_cache(raw: Option<&str>) -> bool {
-    raw.map(str::trim).is_some_and(|v| {
-        v.eq_ignore_ascii_case("1")
-            || v.eq_ignore_ascii_case("on")
-            || v.eq_ignore_ascii_case("true")
-            || v.eq_ignore_ascii_case("yes")
-    })
+fn parse_texture_at_cache(raw: Option<&str>, legacy: bool) -> bool {
+    match raw.map(str::trim) {
+        Some(v)
+            if v.eq_ignore_ascii_case("1")
+                || v.eq_ignore_ascii_case("on")
+                || v.eq_ignore_ascii_case("true")
+                || v.eq_ignore_ascii_case("yes") =>
+        {
+            true
+        }
+        Some(v)
+            if v.eq_ignore_ascii_case("0")
+                || v.eq_ignore_ascii_case("off")
+                || v.eq_ignore_ascii_case("false")
+                || v.eq_ignore_ascii_case("no") =>
+        {
+            false
+        }
+        // Unset (or unreadable): on for the legacy-barrier path, where
+        // the recording threads are the bottleneck (RX 580 / Polaris),
+        // off elsewhere as before.
+        _ => legacy,
+    }
 }
 
-/// Opt-in per-thread cache for [`texture_at`] (`LARP_TEXTURE_AT_CACHE`, default
-/// off / `0`; `1`/`on`/`true`/`yes` enables).
+/// Per-thread cache for [`texture_at`] (`LARP_TEXTURE_AT_CACHE`):
+/// default on on the legacy-barrier path, off elsewhere; `=0`/`off`
+/// disables it for A/B, `=1`/`on` forces it on. The variable is read
+/// once; whether the legacy path is selected is an atomic load, so a
+/// call before device creation cannot freeze the wrong default.
 fn texture_at_cache_on() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = parse_texture_at_cache(std::env::var("LARP_TEXTURE_AT_CACHE").ok().as_deref());
-        if on {
-            tracing::info!("resource: LARP_TEXTURE_AT_CACHE=1, per-thread texture_at cache enabled");
+    static RAW: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let raw = RAW.get_or_init(|| {
+        let raw = std::env::var("LARP_TEXTURE_AT_CACHE").ok();
+        if raw.is_some() {
+            tracing::info!(
+                value = ?raw,
+                "resource: LARP_TEXTURE_AT_CACHE set (unset: on for legacy barriers, off elsewhere; =0 disables)"
+            );
         }
-        on
-    })
+        raw
+    });
+    parse_texture_at_cache(raw.as_deref(), crate::barriers::legacy::enabled())
 }
 
 /// Maximum entries kept per thread in [`TextureAtCache`] before clearing.
@@ -3347,7 +3370,8 @@ impl TextureAtCache {
 /// The resource for a texture placed at `address` with the resource
 /// description `desc` (as words), made on first use.
 ///
-/// With `LARP_TEXTURE_AT_CACHE=1` (opt-in, default off), each recording thread
+/// With the cache on (legacy barriers by default, `LARP_TEXTURE_AT_CACHE=0`
+/// turns it off), each recording thread
 /// caches canonicalized `(address, placed_desc_key(desc)) -> This` entries
 /// locally to avoid locking `PLACED_TEXTURES` and walking its 15-word
 /// `BTreeMap` on repeated draws. `PLACED_TEXTURES` is append-only for the
@@ -3661,19 +3685,24 @@ mod texture_at_cache_tests {
     use super::*;
 
     #[test]
-    fn texture_at_cache_defaults_off_and_honors_enable_values() {
-        assert!(!parse_texture_at_cache(None));
-        assert!(!parse_texture_at_cache(Some("")));
-        assert!(!parse_texture_at_cache(Some("0")));
-        assert!(!parse_texture_at_cache(Some("off")));
-        assert!(!parse_texture_at_cache(Some("FALSE")));
-        assert!(!parse_texture_at_cache(Some(" no ")));
-        assert!(!parse_texture_at_cache(Some("invalid")));
+    fn texture_at_cache_defaults_on_for_legacy_and_honors_values() {
+        // Unset: on for legacy barriers, off elsewhere.
+        assert!(!parse_texture_at_cache(None, false));
+        assert!(parse_texture_at_cache(None, true));
+        assert!(!parse_texture_at_cache(Some(""), false));
+        assert!(parse_texture_at_cache(Some("invalid"), true));
+        assert!(!parse_texture_at_cache(Some("invalid"), false));
 
-        assert!(parse_texture_at_cache(Some("1")));
-        assert!(parse_texture_at_cache(Some("on")));
-        assert!(parse_texture_at_cache(Some("TRUE")));
-        assert!(parse_texture_at_cache(Some(" yes ")));
+        // Explicit values win on either path (=0 is the A/B way back).
+        assert!(!parse_texture_at_cache(Some("0"), true));
+        assert!(!parse_texture_at_cache(Some("off"), true));
+        assert!(!parse_texture_at_cache(Some("FALSE"), true));
+        assert!(!parse_texture_at_cache(Some(" no "), true));
+
+        assert!(parse_texture_at_cache(Some("1"), false));
+        assert!(parse_texture_at_cache(Some("on"), false));
+        assert!(parse_texture_at_cache(Some("TRUE"), false));
+        assert!(parse_texture_at_cache(Some(" yes "), false));
     }
 
     #[test]

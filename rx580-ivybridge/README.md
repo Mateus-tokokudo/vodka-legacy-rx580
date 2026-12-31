@@ -3,8 +3,9 @@
 Alvo: Xeon E5-2650 v2 (Ivy Bridge, sem AVX2) + RX 580 2048SP 8 GB + 20 GB RAM.
 
 - GPU: o vodka-legacy ja resolve (barriers legadas, mesh por compute, sem
-  SV_Barycentrics, sem RT). Nada do Victory foi transplantado aqui alem de
-  perfil/preflight: mesh-as-vertex, skip lists e mod menu duplicariam o legacy.
+  SV_Barycentrics, sem RT). Do Victory/Old Wolf entraram so as skip
+  lists cosmeticas e a convencao de taxa (ver secao no fim); mod menu
+  e framegen dele duplicariam o legacy.
 - CPU: tradutor estatico em load-time AVX2/FMA/BMI/LZCNT/MOVBE -> AVX1
   (`ivy_bridge.rs` + `ivy_bridge_rewriter.rs` + `ud2_traps.rs`), credito
   unlarp-ivybridge/allydevs0, GPL-3.0. Build com `-C target-cpu=ivybridge`
@@ -166,3 +167,65 @@ Neste PR:
 Proximo ganho grande, ainda nao feito: reativar mesh batching no
 legado com seguranca (foi desligado apos crash na entrada do
 mundo) e copyback assincrono.
+
+## Transplante Victory/Old Wolf (skip groups + caminho quente)
+
+Credito: listas de skip e convencao de taxa `%2`/`%4` do Victory/Old
+Wolf (`bymsec/victory-rx580`, fork RX 580 do fork do Simo sobre o
+VIctory do Marvisak), GPL-3.0, mesma licenca desta arvore. Os hashes
+sao os mesmos 16 hex de BLAKE3 que o LARP loga, entao as listas
+`rx580/skip/skip_*.txt` entraram 1:1, embutidas em
+`larp/crates/larp-gpu/src/pipeline.rs`.
+
+- `LARP_SKIP_GROUPS`: padrao DESLIGADO no codigo; ligado so no
+  `user.ps1` (`safe`). Grupos embutidos (so cosmeticos): `ao`,
+  `fogvol`, `cloudbake`, `farshadow`, `cableshadow`, `killfx`,
+  `sptrace`, `sprays`, `probegather` (148 hashes unicos). FORA de
+  proposito: `water` (quebrou missao no Victory), `shadow`,
+  `bvhskin`, `probes`, `spfilter`, `spinject` — alimentam luz/logica,
+  nao so visual. Sintaxe: `safe`, lista `ao,farshadow`, taxa
+  `ao%2`/`cloudbake%4` (roda 1 frame em 2/4), `off` volta tudo.
+- Skip permanente nao compila: nao entra na fila dos workers nem na
+  lista do proximo start (unifica `LARP_LEAVE_OUT`, que virou o mesmo
+  skip permanente; `LARP_SKIP_PIPELINES` idem, com `%n` opcional).
+  Cada build novo recompila ~93 mil pipelines: grupo pulado e fila
+  menor. Taxa `%2`/`%4` compila normal (roda alguns frames).
+- Veredito cacheado na pipeline + HashMap: por comando e um load
+  atomico, nao busca linear em `Vec<String>` por shader.
+- Diagnostico fora do caminho quente: `dred_on()`/`close_trace`
+  leem env uma vez (antes: por comando). `LARP_DRED_MARKERS` separa
+  marker por comando das settings do DRED: no legado, breadcrumb e
+  page-fault continuam forcados por padrao, marker vem DESLIGADO
+  (`=1` liga na rodada de diagnostico). Close trace virou opt-in
+  (`LARP_CLOSE_TRACE=1`), nao e mais implicado por legado/DRED.
+  `user.ps1` de performance nao seta DEBUG/CLOSE_TRACE/DRED; bloco
+  de diagnostico comentado no fim dele.
+- `LARP_LEGACY_COPY_BATCH=1` (opt-in): lote de copy do caminho
+  legado num unico `ExecuteCommandLists` (uma lista por run, na
+  ordem), sem a enhanced barrier que o batch moderno usa.
+- `LARP_TEXTURE_AT_CACHE`: padrao ligado no caminho legado
+  (`=0` desliga p/ A/B); fora do legado continua opt-in.
+- `LARP_MESH_FAST=1` (mesh-as-vertex) ja existia opt-in: nao foi
+  duplicado, so entrou no roteiro A/B.
+- NAO transplantado: heapfeed/async, mesh_packed, framegen do
+  Victory, SIMD AVX2, byte-patch. Gargalo medido e mesh
+  dispatch/CPU a 4-9 fps; nada aqui promete fps, so tira trabalho
+  cosmetico e custo por comando — medir um por vez.
+
+### Roteiro A/B (uma variavel por vez, mesma cena, anotar fps/log)
+
+0. Baseline: `LARP_SKIP_GROUPS=off`, resto do `user.ps1` como esta.
+1. `LARP_SKIP_GROUPS=safe` (conferir no log: linha "draws and
+   dispatches left out", fila de pipelines menor, visual ok).
+   Se algo sumir errado, bissecar grupo a grupo (`ao`, `fogvol`...).
+2. `LARP_SKIP_SHADOW_MESH=far`.
+3. LOD/cull nos settings do jogo (distancia/densidade), um por vez.
+4. Mesh batch em degraus: `LARP_MESH_EMU_BATCH=1` com
+   `LARP_MESH_EMU_BATCH_LIMIT=1`, depois 2, 4, 8. Batch ja crashou
+   no legado (Close 0x80004005): se cair num degrau, voltar um.
+5. `LARP_MESH_FAST=1`.
+6. `LARP_LEGACY_COPY_BATCH=1`.
+7. `LARP_TEXTURE_AT_CACHE=0` so para medir o cache (padrao ligado).
+8. MVFG/FG so depois de fps nativo estavel.
+Crash em qualquer passo: repetir so ele com o bloco de diagnostico
+do `user.ps1` (DEBUG + CLOSE_TRACE + DRED_MARKERS) e mandar o log.

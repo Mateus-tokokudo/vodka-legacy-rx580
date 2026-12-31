@@ -1327,8 +1327,10 @@ pub(crate) fn shared(p: Pending) -> Arc<Pending> {
     shared.get_or_insert_with(HashMap::new).entry(p.key.clone()).or_insert_with(|| Arc::new(p)).clone()
 }
 
-/// Hands `p` to the workers unless it is queued or made, or one of its
-/// shaders is skipped (`LARP_SKIP_PIPELINES`).
+/// Hands `p` to the workers unless it is queued or made, or it is
+/// permanently skipped (`LARP_SKIP_GROUPS` / `LARP_SKIP_PIPELINES` /
+/// `LARP_LEAVE_OUT`): a pipeline that never runs is never compiled. A
+/// rate-limited skip (`%2`/`%4`) runs some frames, so it is made.
 fn queue(p: &Arc<Pending>) {
     // One made and released already has its blob: its first draw makes it,
     // unless the title created it during its world's load: a blob on disk
@@ -1336,7 +1338,7 @@ fn queue(p: &Arc<Pending>) {
     if queue_skips_warmed(p.warmed.load(Ordering::Relaxed), p.world.load(Ordering::Relaxed)) {
         return;
     }
-    if super::skipped_shader(&p.shaders).is_none() && !p.shaders.is_empty() {
+    if !super::skipped_always(&p.shaders) && !p.shaders.is_empty() {
         start(p, QUEUED);
     }
 }
@@ -2659,6 +2661,12 @@ fn amd_glass_left_out(shaders: &[Arc<Shader>]) -> bool {
 fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
     if !leave_out().is_empty() && shaders.iter().any(|s| leave_out().contains(&s.hash)) {
         return Some("named in LARP_LEAVE_OUT");
+    }
+    // The permanent skip is the same leave-out (see `super::skips`): a
+    // pipeline a skip group names is refused here even if a draw or a
+    // quad variant asks for it after creation bypassed the queue.
+    if super::skipped_always(shaders) {
+        return Some("permanently skipped (LARP_SKIP_GROUPS / LARP_SKIP_PIPELINES)");
     }
     if amd_glass_left_out(shaders) {
         return Some("AMD amdxc64 breakable-glass prepass crash workaround (LARP_AMD_GLASS_PREPASS=1 keeps it)");

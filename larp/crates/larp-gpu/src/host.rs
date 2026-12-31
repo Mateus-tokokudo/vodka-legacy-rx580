@@ -4310,6 +4310,27 @@ fn record_twin_copy(
     }
 }
 
+/// A switch variable's word, read once per process: per-command callers
+/// must not pay two env lookups (and a possible warning) per draw.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SwitchWord {
+    On,
+    Off,
+    Unset,
+}
+
+fn switch_word(cell: &'static std::sync::OnceLock<SwitchWord>, name: &str) -> SwitchWord {
+    *cell.get_or_init(|| {
+        if larp_core::switch::on(name) {
+            SwitchWord::On
+        } else if larp_core::switch::off(name) {
+            SwitchWord::Off
+        } else {
+            SwitchWord::Unset
+        }
+    })
+}
+
 /// Whether device-removed data is on (`LARP_D3D12_DRED`, in every
 /// build): the runtime keeps each list's commands by kind and how far the
 /// card came in it, and names what a faulting address lies in. A diagnostics
@@ -4321,11 +4342,35 @@ pub(crate) fn dred_on() -> bool {
     // On by default on the legacy-barrier path, where a device removal
     // is the expected failure mode and breadcrumbs are the only way to
     // name the faulting command; LARP_D3D12_DRED=0 turns it back off,
-    // =1 forces it everywhere. Not cached: legacy is only known after
-    // device creation, and this is read on failure paths and per noted
-    // command, where two env lookups are noise next to the string built.
-    larp_core::switch::on("LARP_D3D12_DRED")
-        || (crate::barriers::legacy::enabled() && !larp_core::switch::off("LARP_D3D12_DRED"))
+    // =1 forces it everywhere. The variable is read once; whether the
+    // legacy path is selected (only known after device creation) is an
+    // atomic load, so an early call cannot freeze the wrong default.
+    // This is the DRED settings/reporting switch; the per-command
+    // markers are `dred_markers_on`, separately.
+    static WORD: std::sync::OnceLock<SwitchWord> = std::sync::OnceLock::new();
+    match switch_word(&WORD, "LARP_D3D12_DRED") {
+        SwitchWord::On => true,
+        SwitchWord::Off => false,
+        SwitchWord::Unset => crate::barriers::legacy::enabled(),
+    }
+}
+
+/// Whether each noted command also records a DRED marker (a `SetMarker`
+/// plus a kept text per draw/dispatch: the hot-path cost of DRED).
+/// `LARP_DRED_MARKERS=1` forces markers on, `=0` forces them off;
+/// unset, markers follow [`dred_on`] except on the legacy-barrier path,
+/// where they default off: the breadcrumb/page-fault settings stay
+/// forced on there (a TDR still names the list and how far it got),
+/// but a 4-9 fps recording thread does not pay a marker per command
+/// until a crash actually needs naming. Turn markers (and the close
+/// trace) on for the diagnostic run, not the performance run.
+pub(crate) fn dred_markers_on() -> bool {
+    static WORD: std::sync::OnceLock<SwitchWord> = std::sync::OnceLock::new();
+    match switch_word(&WORD, "LARP_DRED_MARKERS") {
+        SwitchWord::On => true,
+        SwitchWord::Off => false,
+        SwitchWord::Unset => dred_on() && !crate::barriers::legacy::enabled(),
+    }
 }
 
 /// Indirect mesh dispatches since the last frame line: the largest group
@@ -8752,6 +8797,17 @@ impl Host {
         self.copy_send_refs(number, &refs);
     }
 
+    /// `LARP_LEGACY_COPY_BATCH=1` (opt-in): on the legacy-barrier path,
+    /// submit a copy batch's runs in one `ExecuteCommandLists` call
+    /// (one list per run, in run order) instead of one call per run.
+    /// The enhanced-barrier single-list batch above cannot run there;
+    /// this keeps the exact run ordering the queue already guarantees
+    /// between calls, and only drops the per-run submission overhead.
+    fn legacy_copy_batch() -> bool {
+        static WORD: OnceLock<SwitchWord> = OnceLock::new();
+        switch_word(&WORD, "LARP_LEGACY_COPY_BATCH") == SwitchWord::On
+    }
+
     pub(crate) fn copy_send_refs(&self, number: u64, copies: &[CopyRef<'_>]) {
         let _zone = larp_tracy::zone!("copy_send");
         if copies.is_empty() {
@@ -8826,6 +8882,48 @@ impl Host {
             }
             // Reuse the already-open base list for the first fallback run.
             first_list = Some((lease, list));
+        }
+        if Self::legacy_copy_batch() && count > 1 && crate::barriers::legacy::enabled() {
+            // One list per run (overlapping runs keep their order), all
+            // closed and submitted in a single ExecuteCommandLists.
+            let mut lists: Vec<Small> = Vec::with_capacity(count);
+            let mut local = [0u64; 2 * COPY_CLASSES];
+            for r_idx in 0..count {
+                let Some((lease, list)) = first_list.take().or_else(|| self.copy_list()) else {
+                    fail(format_args!("no list for the copy queue"));
+                };
+                emit_run(&list, r_idx, &mut local);
+                lists.push((lease, list));
+            }
+            // SAFETY: the lists' last submissions finished; live buffers
+            // (the caller keeps them until this one has). The queue runs
+            // the lists in array order, as it ran the separate calls.
+            let sent = unsafe {
+                crate::submitzones::host(|| -> windows::core::Result<()> {
+                    let mut cmds: Vec<Option<ID3D12CommandList>> =
+                        Vec::with_capacity(lists.len());
+                    for (_, list) in &lists {
+                        list.Close()?;
+                        cmds.push(Some(list.cast()?));
+                    }
+                    self.copy_queue.ExecuteCommandLists(&cmds);
+                    Ok(())
+                })
+            };
+            if let Err(e) = sent {
+                fail(format_args!("copies could not be sent on the copy queue ({e})"));
+            }
+            for (lease, list) in lists {
+                keep_copy(number, (lease, list));
+            }
+            for (idx, val) in local.into_iter().enumerate() {
+                if val != 0 {
+                    COPY_COUNTS[idx].fetch_add(val, Ordering::Relaxed);
+                }
+            }
+            COPY_COUNTS[COPY_LIST_COUNT].fetch_add(count as u64, Ordering::Relaxed);
+            COPIES_UNSIGNALLED.store(true, Ordering::Relaxed);
+            return;
         }
         for r_idx in 0..count {
             let Some((lease, list)) = first_list.take().or_else(|| self.copy_list()) else {
@@ -13178,18 +13276,15 @@ impl HostList {
     }
 
     pub(crate) fn close_trace_enabled() -> bool {
-        static ON: OnceLock<bool> = OnceLock::new();
-        // On the legacy-barrier path a recorded command the driver rejects
-        // only surfaces at Close() as a bare E_FAIL, with no debug layer
-        // naming it (RX 580/Polaris, 31/12/2026). Keep the last-32 ring on
-        // there by default; the cost is a short string per noted command,
-        // paid only where the path is already experimental.
-        // LARP_CLOSE_TRACE=0 turns it back off.
-        *ON.get_or_init(|| {
-            larp_core::switch::on("LARP_CLOSE_TRACE")
-                || (crate::barriers::legacy::enabled()
-                    && !larp_core::switch::off("LARP_CLOSE_TRACE"))
-        }) || dred_on()
+        // The last-32 ring names the command a driver rejects at Close()
+        // (RX 580/Polaris, 31/12/2026), at a short string per noted
+        // command. That is diagnostic cost on the recording thread, so
+        // it is opt-in now (`LARP_CLOSE_TRACE=1`), no longer implied by
+        // the legacy path or by DRED: breadcrumbs stay on by default
+        // there, markers and this ring are for the diagnostic run.
+        // Read once; per-command callers pay one atomic load.
+        static WORD: OnceLock<SwitchWord> = OnceLock::new();
+        switch_word(&WORD, "LARP_CLOSE_TRACE") == SwitchWord::On
     }
 
     pub(crate) fn trace_close(&self, what: impl FnOnce() -> String) {
@@ -13211,7 +13306,7 @@ impl HostList {
 
     #[cfg(feature = "diagnostics")]
     fn note(&self, what: impl FnOnce() -> String, range: Option<(u64, u64)>) {
-        if !dred_on() {
+        if !dred_markers_on() {
             if Self::close_trace_enabled() {
                 let what = what();
                 self.trace_close(|| what.clone());
@@ -13244,7 +13339,7 @@ impl HostList {
     /// command of the layer's own has no marker before it.
     #[cfg(not(feature = "diagnostics"))]
     pub(crate) fn note_program(&self, what: impl FnOnce() -> String) {
-        if dred_on() {
+        if dred_markers_on() {
             let what = what();
             self.trace_close(|| what.clone());
             self.marker(what, None);
@@ -13273,7 +13368,7 @@ impl HostList {
     /// Under `LARP_D3D12_DRED`, keeps `notes` (and timestamp stamps) aligned
     /// with D3D12's `D3D12_AUTO_BREADCRUMB_OP_SETMARKER` breadcrumb history.
     pub(crate) fn pix_set_marker(&self, name: &str) {
-        let notes = dred_on().then(|| self.notes.lock().unwrap_or_else(|e| e.into_inner()));
+        let notes = dred_markers_on().then(|| self.notes.lock().unwrap_or_else(|e| e.into_inner()));
         let text = if let Some(_notes) = notes.as_ref() {
             #[cfg(feature = "diagnostics")]
             {
