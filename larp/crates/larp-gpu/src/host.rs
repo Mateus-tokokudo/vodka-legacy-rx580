@@ -12144,7 +12144,13 @@ impl Host {
                      lists (on NVIDIA check the shader heap: larp.exe nv-profile)",
                 );
             }
+            // Detail only the first list that actually started: every list
+            // queued behind a hang sits at command 0, and naming all of
+            // them made one 83 KB log line on an RX 580 (31/12/2026) that
+            // buried the one faulting command. The rest are counted.
             let mut plain = crumbs.pHeadAutoBreadcrumbNode;
+            let mut detailed = false;
+            let mut queued = 0usize;
             for _ in 0..progress.len() {
                 let Some(p) = dred_read(plain) else { break };
                 let Some(done) = dred_read(p.pLastBreadcrumbValue).map(|v| *v) else {
@@ -12152,7 +12158,10 @@ impl Host {
                     plain = p.pNext;
                     continue;
                 };
-                if done < p.BreadcrumbCount {
+                if done < p.BreadcrumbCount && detailed {
+                    queued += 1;
+                } else if done < p.BreadcrumbCount {
+                    detailed = true;
                     let Some(history) = dred_history(p.pCommandHistory, p.BreadcrumbCount as usize) else {
                         text.push_str("; unreadable or oversized DRED command history");
                         plain = p.pNext;
@@ -12179,6 +12188,11 @@ impl Host {
                     }
                 }
                 plain = p.pNext;
+            }
+            if queued > 0 {
+                text.push_str(&format!(
+                    "; {queued} further incomplete lists queued behind it, not detailed"
+                ));
             }
         }
         text

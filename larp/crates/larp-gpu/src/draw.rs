@@ -8650,6 +8650,28 @@ impl State {
         let parts = based
             .filter(|_| exempt.is_none())
             .zip(host_signature(DISPATCH, crate::indirect::PART_BYTES as u32));
+        // DRED on an RX 580 2048SP (31/12/2026, build 21cead5) stopped in
+        // exactly this shape: a split indirect dispatch, part 0, compute
+        // b96880482a17f632, every later list still at command 0. A split
+        // part is the one indirect dispatch that can ask for 65,535 groups
+        // at once, and on the legacy path null descriptor slots
+        // (missing_wide_variants) can turn that into a hang the watchdog
+        // resets. Drop split dispatches on legacy hosts until the A/B
+        // says otherwise; LARP_LEGACY_SPLIT_DISPATCH=1 records them again.
+        if parts.is_some()
+            && crate::barriers::legacy::enabled()
+            && !larp_core::switch::on("LARP_LEGACY_SPLIT_DISPATCH")
+        {
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                tracing::warn!(
+                    "split indirect dispatch dropped on legacy-barrier host \
+                     (LARP_LEGACY_SPLIT_DISPATCH=1 records it)"
+                )
+            });
+            why("split indirect dispatch on legacy-barrier host");
+            return false;
+        }
         let (bounded, at) = {
             args.refresh(list, arguments, len, Ask::sized(Who::Indirect, len));
             if let Some((s, at)) = &counter {
