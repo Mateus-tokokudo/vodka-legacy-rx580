@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Preflight RX 580 + Ivy Bridge para o vodka-legacy (fork no-AVX2).
 
-Nao executa o jogo. Checa perfil, RAM, AVX2 e arquivos. O vodka-legacy ja
-resolve o lado GPU (barriers legadas, mesh por compute, sem SV_Barycentrics);
-o tradutor Ivy Bridge resolve o lado CPU sem AVX2.
-Falha = arquivo obrigatorio faltando. Aviso = hardware abaixo do recomendado.
+Nao executa o jogo. Checa perfil, RAM, AVX2, env do launcher e arquivos.
+Falha = arquivo obrigatorio faltando. Aviso = config abaixo do recomendado
+(ex.: stream budget faminto, que deu tela preta no teste de 31/12/2026).
 """
-import argparse, json, os, platform, sys
+import argparse, json, os, re, sys
 from pathlib import Path
 
 def find_exe(explicit=None):
@@ -20,8 +19,40 @@ def find_exe(explicit=None):
             return cand
     return None
 
-def check(exe=None, ram_gb=None, has_avx2=None):
-    results = []  # (nivel, mensagem) nivel: OK|AVISO|FALHA
+def check_env(env=None):
+    env = os.environ if env is None else env
+    out = []
+    threads = env.get("LARP_PRELOAD_THREADS", "").strip()
+    if threads.isdigit() and int(threads) <= 2:
+        out.append(("AVISO", f"LARP_PRELOAD_THREADS={threads} sobrescreve o automatico "
+                             "(6 workers com 20 GB); remova ou use 6"))
+    if env.get("LARP_KEEP_DRAWN_PIPELINES", "").strip() in ("0", "off", "false", "no"):
+        out.append(("AVISO", "LARP_KEEP_DRAWN_PIPELINES=0 desliga a residencia das "
+                             "pipelines desenhadas; o default (1) e o recomendado"))
+    for noop in ("LARP_ON_DEMAND_PIPELINES", "LARP_PIPELINE_ASYNC_GRAPHICS"):
+        if noop in env:
+            out.append(("AVISO", f"{noop} nao existe neste build (no-op); pode remover"))
+    return out
+
+def check_stream_budget(exe_path):
+    """options.ini ao lado do exe / em Larp/: stream_budget < 2500 = faminto."""
+    if exe_path is None:
+        return []
+    for cand in [exe_path.parent / "options.ini",
+                 exe_path.parent / "Larp" / "options.ini"]:
+        try:
+            text = cand.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        m = re.search(r"stream_budget\s*=\s*(\d+)", text)
+        if m and int(m.group(1)) < 2500:
+            return [("AVISO", f"stream_budget={m.group(1)} em {cand.name} abaixo do "
+                              "automatico (~2500 numa placa de 8 GB): streaming faminto, "
+                              "tela preta. Use default ou 2500")]
+    return []
+
+def check(exe=None, ram_gb=None, has_avx2=None, env=None):
+    results = []
     profile = Path(__file__).resolve().parents[1] / "profiles" / "rx580-2048sp-ivybridge.json"
     try:
         data = json.loads(profile.read_text(encoding="utf-8"))
@@ -39,18 +70,20 @@ def check(exe=None, ram_gb=None, has_avx2=None):
         results.append(("OK", f"RAM {ram_gb:.0f} GB"))
     if has_avx2 is False:
         results.append(("OK", "CPU sem AVX2: este fork tem tradutor AVX2->AVX1"))
+    results += check_env(env)
     exe_path = find_exe(exe)
     if exe_path is None:
-        results.append(("AVISO", "vodka.exe nao localizado; passe --exe"))
+        results.append(("AVISO", "vodka.exe/larp.exe nao localizado; passe --exe"))
     else:
-        results.append(("OK", f"vodka.exe em {exe_path}"))
+        results.append(("OK", f"exe em {exe_path}"))
+        results += check_stream_budget(exe_path)
         dll = exe_path.parent / "D3D12" / "D3D12Core.dll"
-        if dll.exists():
-            results.append(("OK", "D3D12/D3D12Core.dll presente"))
+        alt = exe_path.parent / "bin" / "D3D12" / "D3D12Core.dll"
+        if dll.exists() or alt.exists():
+            results.append(("OK", "D3D12Core.dll presente"))
         else:
-            results.append(("FALHA", "falta D3D12/D3D12Core.dll ao lado do vodka.exe; "
-                                     "sem ela o host nao cria device (0x887E0003). "
-                                     "Coloque a D3D12Core.dll do Agility SDK em D3D12/ ao lado do exe."))
+            results.append(("FALHA", "falta D3D12/D3D12Core.dll ao lado do exe; "
+                                     "sem ela o host nao cria device (0x887E0003)"))
     return results
 
 def main(argv=None):

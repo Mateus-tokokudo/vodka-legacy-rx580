@@ -3,6 +3,10 @@
   "description": "RX 580 2048SP 8 GB (Polaris) + Xeon E5-2650 v2 Ivy Bridge sem AVX2, 20 GB RAM. GPU: backend legado do vodka-legacy. CPU: tradutor Ivy Bridge (unlarp-ivybridge).",
   "env": {
     "LARP_RESOLUTION": "1280x720",
+    "LARP_KEEP_DRAWN_PIPELINES": "1",
+    "LARP_KEEP_WORLD_LOAD": "1",
+    "LARP_PIPELINE_WAIT_MS": "8",
+    "LARP_D3D12_DRED": "1",
     "LARP_AIM_VIGNETTE": "0",
     "LARP_AMD_GLASS_PREPASS": "0",
     "LARP_DARK_EDGES": "0",
@@ -10,9 +14,20 @@
     "LARP_HEAT_HAZE": "0",
     "LARP_VIGNETTE": "0"
   },
+  "launcher": {
+    "stream_budget": "default",
+    "stream_budget_min_mb": 2500,
+    "note": "Nunca 1500: abaixo do automatico (~2500 numa placa de 8 GB) o streaming fica faminto, modelos/texturas somem e a tela fica preta (log 31/12/2026: 227256 loads recusados em 60 s)."
+  },
+  "settings": {
+    "frame_generation": "off ate renderizar; religar FSR FG 2x so depois de ver o mundo",
+    "upscaler": "fsr ultra performance ok para isolar; se renderizar, testar performance"
+  },
   "notes": [
     "RAM 20 GB abaixo dos 32 GB praticos: pagefile grande em SSD mitiga, nao resolve.",
-    "Sem skip groups do Victory: o legacy tem settings proprios; nao cortar water (quebrou missao no Victory).",
-    "Framegen FSR 2x pelo menu/settings do legacy, nao pelo perfil."
+    "NAO definir LARP_PRELOAD_THREADS=2: sobrescreve o automatico (6 workers com 20 GB, teto AMD 8 no menu). Deixar sem definir, ou 6.",
+    "LARP_ON_DEMAND_PIPELINES e LARP_PIPELINE_ASYNC_GRAPHICS nao existem neste build (no-op do launcher); remover.",
+    "Cache de pipelines ja e persistente em disco (blobs + warm manifest): a 2a rodada pula 85783/88491 pelo manifest; nao apagar a pasta cache entre testes.",
+    "Sem skip groups do Victory: o legacy tem settings proprios; nao cortar water (quebrou missao no Victory)."
   ]
 }
