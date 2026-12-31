@@ -124,6 +124,16 @@ pub(crate) fn buffer(size: u64, make: impl FnOnce(&ID3D12Heap, u64) -> Option<ID
     if !packed(size) || !crate::cardmem::pack_copies() {
         return None;
     }
+    // On the legacy-barrier path (Polaris) copies are made committed:
+    // placed copies in a shared heap are a remaining suspect in the
+    // device removal on first world render (31/12/2026), and a
+    // committed copy costs only an allocation. LARP_PACK_COPIES=1
+    // forces packing back on for A/B.
+    if crate::barriers::legacy::enabled()
+        && std::env::var("LARP_PACK_COPIES").as_deref() != Ok("1")
+    {
+        return None;
+    }
     let placed = place(size).and_then(|(heap, offset)| make(&heap, offset).filter(|buffer| hold(buffer, &heap)));
     match placed {
         Some(_) => PLACED.fetch_add(1, Relaxed),
