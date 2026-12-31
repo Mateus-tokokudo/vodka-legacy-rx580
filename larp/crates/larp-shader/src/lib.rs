@@ -148,4 +148,5 @@ pub const SWITCHES: &[&str] = &[
     "LARP_RT_MISS",
     "LARP_SHADER_LOOP_LIMIT",
     "LARP_SHADER_OPT",
+    "LARP_LEGACY_MUL_ADD_ZERO",
 ];

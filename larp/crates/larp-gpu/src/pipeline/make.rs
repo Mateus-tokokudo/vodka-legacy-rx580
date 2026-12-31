@@ -448,7 +448,16 @@ fn keep_drawn_pipelines_enabled() -> bool {
         // The same reading as the preload run's own check (`preload_asked`),
         // so `LARP_PRELOAD=0 ` (cmd keeps the space) is a normal run here too.
         let preload = preload_asked(std::env::var("LARP_PRELOAD").ok().as_deref());
-        !preload && parse_keep_drawn_pipelines(std::env::var("LARP_KEEP_DRAWN_PIPELINES").ok().as_deref())
+        // RX 580 legacy path: old launchers force KEEP_DRAWN=0, which makes
+        // in-world pipeline creation repeat every run. Ignore that unless
+        // LARP_RX580_CONFIG=0 opts out of these legacy defaults.
+        let legacy_default = crate::barriers::legacy::enabled()
+            && !larp_core::switch::off("LARP_RX580_CONFIG");
+        !preload
+            && (legacy_default
+                || parse_keep_drawn_pipelines(
+                    std::env::var("LARP_KEEP_DRAWN_PIPELINES").ok().as_deref(),
+                ))
     })
 }
 
@@ -2107,6 +2116,23 @@ fn worker_count() -> (usize, usize) {
         Some("max" | "full") => Some(logical.clamp(2, 32)),
         Some(n) => n.parse::<usize>().ok().map(|v| v.clamp(1, 32)),
         None => None,
+    };
+    // RX 580 legacy path: old launchers force PRELOAD_THREADS=2, turning
+    // pipeline compilation into an hour-long menu hold on many-thread CPUs.
+    // A request below the automatic count is raised to it on this path;
+    // LARP_RX580_CONFIG=0 opts out for A/B tests.
+    let legacy_default = crate::barriers::legacy::enabled()
+        && !larp_core::switch::off("LARP_RX580_CONFIG");
+    let asked = match asked {
+        Some(n) if legacy_default && n < default => {
+            tracing::warn!(
+                asked = n,
+                using = default,
+                "host pipeline workers: legacy path raises LARP_PRELOAD_THREADS to the automatic count (LARP_RX580_CONFIG=0 keeps it)"
+            );
+            None
+        }
+        other => other,
     };
     let (mut workers, mut while_held) = match asked {
         Some(n) => (n, n),

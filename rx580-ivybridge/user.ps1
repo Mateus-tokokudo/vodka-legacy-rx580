@@ -31,3 +31,9 @@ $env:LARP_MESH_EMU_BATCH = '0'
 $env:LARP_CLOSE_TRACE = '1'
 $env:LARP_D3D12_DEBUG = '1'
 $env:LARP_D3D12_DRED = '1'
+# Performance (31/12/2026): FG so depois de fps nativo estavel; ele e
+# criado no primeiro present, entao ligar desde o inicio quando for usar.
+$env:LARP_FRAME_GENERATION = 'off'
+$env:LARP_TEXTURE_DETAIL = '2'
+$env:LARP_FRAME_RATE = '30'
+# Opt-in, recompila shaders: LARP_LEGACY_MUL_ADD_ZERO=1 (lucabae #169).
