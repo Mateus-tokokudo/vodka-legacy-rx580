@@ -57,7 +57,19 @@ $env:LARP_FRAME_RATE = '30'
 # 7) $env:LARP_LEGACY_COPY_BATCH = '1'    # um ExecuteCommandLists por lote de copy
 # 8) $env:LARP_TEXTURE_AT_CACHE = '0'     # so p/ medir o cache (padrao ligado)
 # 9) MVFG/FG so depois de fps nativo estavel (settings.ini)
+# 10) $env:LARP_MIP_BIAS = '0.5'         # mip mais grosso: menos banda/streaming,
+#                                        # imagem mais borrada (Acontese AMD Legacy,
+#                                        # GPL-3.0). Testar '0.5' e depois '1'.
+#                                        # Recompila shaders (chave de cache).
 # Opt-in, recompila shaders: LARP_LEGACY_MUL_ADD_ZERO=1 (lucabae #169).
+#
+# Settings do jogo (settings.ini, secao [untested]; valores do modo
+# Balanceado/Seco do Acontese AMD Legacy p/ RX 580 2048SP, um por vez):
+#   grass_lod = 0.5
+#   object_detail_distance = 0.5
+#   small_cull_threshold = 1
+#   texture_streaming_quality = low
+#   hair_gpu_memory_budget = low
 
 # ---- Diagnostico (so na rodada de crash, NUNCA na de performance) ----
 # $env:LARP_D3D12_DEBUG = '1'
