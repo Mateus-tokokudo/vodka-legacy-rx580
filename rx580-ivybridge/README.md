@@ -76,3 +76,40 @@ cache, FG desligado. Observar: `host pipeline: refused` perto de zero,
 draws/frame saindo de 8-9, GPU ms acima de 0, session watch saindo do
 `no second in the world`, e nenhum `did not close` quando o mesh acordar.
 Se ainda ficar preto, mandar o log com DRED (ja ligado no perfil).
+
+## Terceiro teste 31/12/2026 (build 6053240, PR #4) — 101 min de fila
+
+O fix PSO funcionou (`host pipeline: refused` = 0) e o mesh batch ficou
+desligado no legado sem precisar de env. Mas a sessao durou 101 min sem
+entrar no mundo, e o log inteiro explica:
+
+- Nao foi loading do mundo: foi a fila de 93.491 pipelines segurando o
+  titulo no menu sem input (`holding_input`), compilando com so 2 workers.
+  `LARP_PRELOAD_THREADS=2` vinha do `bin\launch.ps1` ANTIGO: o artefato
+  so traz exe + shader-replace + esta pasta, e o perfil JSON nao e lido
+  por ninguem. Sem a variavel, o automatico e 6 workers.
+- O manifest quente nao pulou nada (`manifest_skipped=0`,
+  `created_without_blob=64347`): a identidade dele inclui o hash do exe,
+  entao cada build novo recompila a fila. Com 2 workers: 93 min.
+- Fila vazia as 06:02 UTC, mundo comecou a carregar (streaming
+  116 -> 422 MB, geometria 4 -> 292), mesh emu acordou 06:10:47 com
+  `batch=false` e gravou mesh por ~43 s. Crash 06:11:30:
+  `did not close 0x80004005, mesh_used=true, mesh_flushes=0,
+  mesh_batch=false`. Ou seja, o imediato funciona na Polaris; um comando
+  especifico novo na entrada do mundo foi rejeitado no Close().
+- Descriptor heap capado: `missing_wide_variants=8` (pasta
+  `bin\shader-replace` velha) forca o heap portatil de 606.782 slots;
+  638.402 slots do titulo leem null.
+
+Correcoes neste PR: guarda contra `DispatchMesh` nativo direto no
+legado (o PR #4 so guardava o ExecuteIndirect; pipeline mesh sem
+emulacao caia no nativo, que a Polaris rejeita no Close), close trace
+ligado por padrao no caminho legado, `user.ps1` na raiz do artefato
+com o bloco de ambiente e as linhas para apagar do launch.ps1 antigo.
+
+Proximo teste, tudo de uma vez (qualquer mudanca recompila a fila):
+aplicar o user.ps1 no launch.ps1 depois da limpeza de LARP_*,
+substituir `bin\shader-replace` pela pasta do artefato, FG desligado.
+Observar: `workers=6`, `missing_wide_variants=0`, fila em dezenas de
+minutos (nao 93), e se crashar no mesh, as ultimas linhas do close
+trace nomeando o comando.

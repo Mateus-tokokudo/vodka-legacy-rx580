@@ -13153,7 +13153,17 @@ impl HostList {
 
     pub(crate) fn close_trace_enabled() -> bool {
         static ON: OnceLock<bool> = OnceLock::new();
-        *ON.get_or_init(|| larp_core::switch::on("LARP_CLOSE_TRACE")) || dred_on()
+        // On the legacy-barrier path a recorded command the driver rejects
+        // only surfaces at Close() as a bare E_FAIL, with no debug layer
+        // naming it (RX 580/Polaris, 31/12/2026). Keep the last-32 ring on
+        // there by default; the cost is a short string per noted command,
+        // paid only where the path is already experimental.
+        // LARP_CLOSE_TRACE=0 turns it back off.
+        *ON.get_or_init(|| {
+            larp_core::switch::on("LARP_CLOSE_TRACE")
+                || (crate::barriers::legacy::enabled()
+                    && !larp_core::switch::off("LARP_CLOSE_TRACE"))
+        }) || dred_on()
     }
 
     pub(crate) fn trace_close(&self, what: impl FnOnce() -> String) {
