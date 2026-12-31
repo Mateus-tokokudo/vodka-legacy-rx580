@@ -5680,6 +5680,22 @@ impl State {
                 return;
             }
         }
+        // A mesh pipeline without emulation on a legacy-barrier host has no
+        // native mesh shaders to fall back to: never record a native
+        // DispatchMesh there. Polaris accepts recording it and only rejects
+        // the list at Close() with E_FAIL (0x80004005), which is how the
+        // first world mesh list died on an RX 580 2048SP (31/12/2026,
+        // mesh_used=true, mesh_batch=false). This mirrors the guard the
+        // indirect path already has; drop the draw and say so once.
+        if crate::barriers::legacy::enabled() {
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| {
+                tracing::warn!(
+                    "mesh pipeline without emulation on legacy-barrier host:                      native DispatchMesh dropped instead of recorded"
+                )
+            });
+            return;
+        }
         list.flush_mesh_emu();
         #[cfg(feature = "diagnostics")]
         self.trace("mesh", x, 0);
