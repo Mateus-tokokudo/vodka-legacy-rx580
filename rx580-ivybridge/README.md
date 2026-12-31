@@ -229,3 +229,36 @@ sao os mesmos 16 hex de BLAKE3 que o LARP loga, entao as listas
 8. MVFG/FG so depois de fps nativo estavel.
 Crash em qualquer passo: repetir so ele com o bloco de diagnostico
 do `user.ps1` (DEBUG + CLOSE_TRACE + DRED_MARKERS) e mandar o log.
+
+## Acontese AMD Legacy (analise 31/12/2026)
+
+baianoleek2/acontese-amd-legacy (git.gtahub.st), GPL-3.0-or-later:
+lancador Windows/Linux + motor da linhagem LarpCity/VIctory
+adaptado a RX 580 2048SP, v1.20.0. Numeros deles (Ryzen 5 5500):
+Linux/RADV 28,5-30 fps Balanceado 1080p; Windows driver AMD
+~15 fps; Windows RADV 18,4 fps. Eles mesmos avisam: Xeon E5
+antigo fica bem abaixo (GPU esperando CPU) e ReBAR desligado
+custa ~2 fps. O motor completo so sai no ZIP de fontes de cada
+release; no repo ficam lancador, patches graficos parciais
+(render/FSR, mip bias, mesh pull, wave32) e patches RADV/vkd3d.
+
+O que NAO transfere para ca: RADV ajustado (Linux/Vulkan; no
+Windows e experimental e preso a um driver), F16/GCN float e
+LEGACY_FORM=4 (tradutor de shader da linhagem deles, nao do
+vodka-legacy), MESH_VS/MESH_IB/MESH_SOFT (mesh-as-vertex ja
+existe aqui como LARP_MESH_FAST=1), SUBRENDER_ASYNC/EARLY
+(aqui subrender ja vai ao maximo por padrao).
+
+O que entrou neste PR, com credito ao Acontese AMD Legacy
+(Equipe Acontese/baianoleek2, GPL-3.0):
+- LARP_MIP_BIAS opt-in: offset somado ao LOD bias dos samplers
+  com mip filter (positivo = mip mais grosso, menos banda e
+  streaming, mais borrado). Na chave de cache de shader, entao
+  mudar recompila. A/B '0.5' depois '1', uma variavel por vez.
+- user.ps1: settings [untested] do modo Balanceado deles
+  (grass_lod/object_detail_distance 0.5, small_cull_threshold 1)
+  como A/B documentado, nao ligados por padrao.
+
+Hipotese, nao promessa: mip bias ataca banda de textura, nao
+o gargalo principal medido (mesh emulation sem batching +
+espera de CPU). Se nao ganhar fps, fica desligado.

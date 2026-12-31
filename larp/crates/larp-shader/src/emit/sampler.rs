@@ -33,6 +33,26 @@ pub struct StaticSampler {
 // The floats come from fixed-point fields: never NaN.
 impl Eq for StaticSampler {}
 
+/// `LARP_MIP_BIAS`: an opt-in offset added to every mip-filtered
+/// sampler's LOD bias (technique from Acontese AMD Legacy,
+/// baianoleek2/acontese-amd-legacy, GPL-3.0-or-later). Positive values
+/// sample coarser mips: less texture bandwidth and streaming pressure
+/// on Polaris at the cost of blur; negative values sharpen an
+/// upscaled image at the cost of bandwidth. Unset or unparsable is
+/// 0 (the title's own bias, unchanged); the value is clamped to
+/// -2..=4. Part of the translation, so the shader cache keys on it
+/// ([`crate::SWITCHES`]) and changing it recompiles shaders.
+pub fn mip_bias_offset() -> f32 {
+    static OFFSET: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+    *OFFSET.get_or_init(|| parse_mip_bias(std::env::var("LARP_MIP_BIAS").ok().as_deref()))
+}
+
+fn parse_mip_bias(text: Option<&str>) -> f32 {
+    text.and_then(|v| v.trim().parse::<f32>().ok())
+        .filter(|v| v.is_finite())
+        .map_or(0.0, |v| v.clamp(-2.0, 4.0))
+}
+
 impl StaticSampler {
     /// Decodes the four sampler words.
     pub fn from_words(w: [u32; 4]) -> Self {
@@ -61,7 +81,9 @@ impl StaticSampler {
         StaticSampler {
             filter,
             address: [0, 3, 6].map(|at| address(bits(w[0], at, 3))),
-            mip_lod_bias: ((bits(w[2], 0, 14) << 18) as i32 >> 18) as f32 / 256.0,
+            // Without a mip filter there is no mip to bias.
+            mip_lod_bias: ((bits(w[2], 0, 14) << 18) as i32 >> 18) as f32 / 256.0
+                + if mip == 0 { 0.0 } else { mip_bias_offset() },
             max_anisotropy: 1 << bits(w[0], 9, 3).min(4),
             comparison: bits(w[0], 12, 3) + 1,
             // shortcut: a custom border colour (type 3, a table entry) becomes
@@ -70,5 +92,23 @@ impl StaticSampler {
             min_lod,
             max_lod,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_mip_bias;
+
+    #[test]
+    fn mip_bias_parses_and_clamps() {
+        assert_eq!(parse_mip_bias(None), 0.0);
+        assert_eq!(parse_mip_bias(Some("")), 0.0);
+        assert_eq!(parse_mip_bias(Some("auto")), 0.0);
+        assert_eq!(parse_mip_bias(Some(" 0.5 ")), 0.5);
+        assert_eq!(parse_mip_bias(Some("-1")), -1.0);
+        assert_eq!(parse_mip_bias(Some("99")), 4.0);
+        assert_eq!(parse_mip_bias(Some("-99")), -2.0);
+        assert_eq!(parse_mip_bias(Some("inf")), 0.0);
+        assert_eq!(parse_mip_bias(Some("NaN")), 0.0);
     }
 }
