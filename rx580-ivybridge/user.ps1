@@ -13,11 +13,11 @@
 #   $env:LARP_ON_DEMAND_PIPELINES = '1'      # nao existe neste build (no-op)
 #   $env:LARP_PIPELINE_ASYNC_GRAPHICS = '1'  # nao existe neste build (no-op)
 #
-# E conferir: LARP_SHADER_REPLACE precisa apontar para a pasta
-# shader-replace NOVA do artefato, nao a bin\shader-replace velha.
-# Com a velha, missing_wide_variants=8 e o heap de descriptors fica
-# capado em 606782 slots (638402 leem null). Objetivo no log:
-# missing_wide_variants=0.
+# Extraia o artefato POR CIMA da pasta do jogo: ele traz bin\larp.exe e
+# bin\shader-replace novos, substituindo os velhos nos caminhos que o
+# launch.ps1 ja usa. Com a shader-replace velha, missing_wide_variants=8
+# e o heap de descriptors fica capado em 606782 slots (638402 leem null).
+# Objetivo no log: missing_wide_variants=0 e workers=6.
 #
 # options.ini: stream_budget = default (nunca 1500).
 # settings.ini: frame_generation desligado ate ver o mundo renderizar.

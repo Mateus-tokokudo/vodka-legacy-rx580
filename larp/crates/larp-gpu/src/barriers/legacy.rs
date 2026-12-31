@@ -18,6 +18,27 @@ pub(crate) fn enabled() -> bool {
     ENABLED.load(Relaxed)
 }
 
+/// Whether to record the aliasing barrier that activates a placed
+/// texture on its first use. Off by default on the legacy path: it is
+/// a suspect in the Polaris device removal on first world render
+/// (31/12/2026), it is only valid for placed/reserved resources, and
+/// the transition barrier recorded right after still puts the texture
+/// in the state the title asked for. The cost of skipping it is at
+/// worst stale cache contents, not a fault. LARP_LEGACY_ALIASING=1
+/// records it again for A/B.
+fn aliasing_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = larp_core::switch::on("LARP_LEGACY_ALIASING");
+        if !on {
+            tracing::info!(
+                "legacy barriers: aliasing barriers skipped (LARP_LEGACY_ALIASING=1 records them)"
+            );
+        }
+        on
+    })
+}
+
 pub(crate) fn state(layout: u32, flags: u32) -> D3D12_RESOURCE_STATES {
     let read = 0xc0 | 0x800;
     let depth = if flags & 2 != 0 { 0x20 } else { 0 };
@@ -104,7 +125,7 @@ pub(super) fn record(list: &ID3D12GraphicsCommandList, globals: &[Global], textu
         let desc = unsafe { resource.GetDesc() };
         let from = state(t.layout[0], desc.Flags.0 as u32);
         let to = state(t.layout[1], desc.Flags.0 as u32);
-        if t.layout[0] == LAYOUT_UNDEFINED || t.flags & 1 != 0 {
+        if (t.layout[0] == LAYOUT_UNDEFINED || t.flags & 1 != 0) && aliasing_on() {
             unsafe { list.ResourceBarrier(&[alias(resource)]); }
         }
         if from != to {

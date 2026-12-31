@@ -41,6 +41,14 @@ jobs:
           Copy-Item larp/target/release/larp.exe dist/package -ErrorAction SilentlyContinue
           Copy-Item larp/target/release/vodka.exe dist/package -ErrorAction SilentlyContinue
           if (Test-Path larp/target/shader-replace) { Copy-Item larp/target/shader-replace dist/package -Recurse }
+          # O pacote que o Mateus executa aponta LARP_SHADER_REPLACE para
+          # bin\shader-replace (launch.ps1 antigo). Sem esta copia, extrair
+          # o artefato por cima da pasta do jogo mantem a pasta velha:
+          # missing_wide_variants=8 e 638402 slots de descriptor lendo null
+          # (31/12/2026). Com ela, extrair por cima substitui a velha.
+          New-Item -ItemType Directory -Path dist/package/bin -Force | Out-Null
+          if (Test-Path larp/target/shader-replace) { Copy-Item larp/target/shader-replace dist/package/bin -Recurse }
+          Copy-Item larp/target/release/larp.exe dist/package/bin/larp.exe -ErrorAction SilentlyContinue
           Copy-Item -Recurse rx580-ivybridge dist/package/rx580-ivybridge
           # A configuracao precisa viajar com o exe: o perfil JSON sozinho
           # nao e lido por ninguem, e o launch.ps1 do pacote antigo limpa

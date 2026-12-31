@@ -113,3 +113,28 @@ substituir `bin\shader-replace` pela pasta do artefato, FG desligado.
 Observar: `workers=6`, `missing_wide_variants=0`, fila em dezenas de
 minutos (nao 93), e se crashar no mesh, as ultimas linhas do close
 trace nomeando o comando.
+
+## Teste 31/12/2026 (build 5c13f1b): renderizou, depois TDR
+
+O mundo renderizou pela primeira vez no Xeon + RX 580 2048SP:
+draws 8-9 -> 66 -> 5883/frame, GPU 221,9 ms/frame, 2,2 fps,
+placa 64% ocupada, som presente. Cerca de 15-25 s de mundo e
+device removed 0x887A0006 (TDR/comando invalido), 9 submissoes
+a frente, 134 listas. Sem breadcrumbs: DRED estava desligado
+(user.ps1 ainda nao aplicado; workers=2 e
+missing_wide_variants=8 no log).
+
+Correcoes neste PR: DRED forcado antes da criacao do device
+(desligavel com LARP_D3D12_DRED=0) e ligado por padrao no
+legado, para o proximo TDR nomear comando e endereco;
+aliasing barriers legadas puladas por padrao
+(LARP_LEGACY_ALIASING=1 volta); copias pequenas committed no
+legado em vez de placed em heap compartilhado
+(LARP_PACK_COPIES=1 volta); artefato com bin\larp.exe e
+bin\shader-replace novos, para extrair por cima da pasta do
+jogo e substituir os velhos nos caminhos do launch.ps1.
+
+Proximo teste: extrair o artefato por cima da pasta do jogo,
+aplicar o user.ps1, FG desligado, stream default. Observar:
+workers=6, missing_wide_variants=0, tempo de mundo antes do
+crash, e se cair, as linhas de DRED (breadcrumb + endereco).

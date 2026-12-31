@@ -3258,15 +3258,21 @@ fn create() -> windows::core::Result<Host> {
             }
         }
         // Device-removed data (the command that faulted, the faulting
-        // address), read when the device is removed.
-        if dred_on() {
+        // address), read when the device is removed. The settings must be
+        // forced before the device exists, but whether the legacy-barrier
+        // path will be selected is only known during device creation, so
+        // force them unless explicitly off: on the legacy path (Polaris)
+        // a TDR without breadcrumbs names nothing (31/12/2026, device
+        // removed after the world first rendered), and elsewhere the
+        // marker cost is small. LARP_D3D12_DRED=0 turns it back off.
+        if !larp_core::switch::off("LARP_D3D12_DRED") {
             let mut dred: Option<ID3D12DeviceRemovedExtendedDataSettings> = None;
             if D3D12GetDebugInterface(&mut dred).is_ok()
                 && let Some(dred) = dred
             {
                 dred.SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
                 dred.SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
-                tracing::info!("device-removed data on (LARP_D3D12_DRED): breadcrumbs and page faults");
+                tracing::info!("device-removed data on (LARP_D3D12_DRED, default on; =0 turns it off): breadcrumbs and page faults");
             } else {
                 tracing::warn!("device-removed data asked (LARP_D3D12_DRED) but this D3D12 gave no settings for it");
             }
@@ -4312,8 +4318,14 @@ fn record_twin_copy(
 /// ([`HostList::note_program`]), so the report of either names the programs
 /// the card stood in.
 pub(crate) fn dred_on() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| larp_core::switch::on("LARP_D3D12_DRED"))
+    // On by default on the legacy-barrier path, where a device removal
+    // is the expected failure mode and breadcrumbs are the only way to
+    // name the faulting command; LARP_D3D12_DRED=0 turns it back off,
+    // =1 forces it everywhere. Not cached: legacy is only known after
+    // device creation, and this is read on failure paths and per noted
+    // command, where two env lookups are noise next to the string built.
+    larp_core::switch::on("LARP_D3D12_DRED")
+        || (crate::barriers::legacy::enabled() && !larp_core::switch::off("LARP_D3D12_DRED"))
 }
 
 /// Indirect mesh dispatches since the last frame line: the largest group
