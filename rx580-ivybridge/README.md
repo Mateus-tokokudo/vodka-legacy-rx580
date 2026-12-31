@@ -138,3 +138,31 @@ Proximo teste: extrair o artefato por cima da pasta do jogo,
 aplicar o user.ps1, FG desligado, stream default. Observar:
 workers=6, missing_wide_variants=0, tempo de mundo antes do
 crash, e se cair, as linhas de DRED (breadcrumb + endereco).
+
+## Performance (31/12/2026, cutscene 4-9 fps nativos, FG 11-12)
+
+Gargalo medido nos logs: nao e resolucao (FSR ultra performance =
+render ~432x240, tudo low). Na janela de mundo: 452 ms/frame com
+221,9 ms de GPU (mesh emulation sem batching: ~16,7 mil dispatches
+mesh/frame), 178 ms de residuo CPU/espera nao instrumentado,
+copyback 27 ms para 0,3 MB (latencia de sincronizacao). VRAM
+max ~4,8 GB de 7,4 GB de budget: nao e o teto.
+
+Neste PR:
+- Workers de pipeline: no caminho legado, pedido abaixo do
+  automatico (launch.ps1 antigo forca 2) e elevado ao automatico
+  (6 com 20 GB); KEEP_DRAWN_PIPELINES=0 idem ignorado no legado.
+  LARP_RX580_CONFIG=0 desliga esses defaults para A/B.
+- Fence do frame generation por evento em vez de polling de
+  200 us (porte de lucabae, cgz12345/vodka-legacy#169, GPL-3.0;
+  medido +7,4% com FG ligado em Ryzen 5 5500, nao e promessa aqui).
+- LARP_LEGACY_MUL_ADD_ZERO=1 opt-in (lucabae #169, +4% medido
+  empilhado; recompila shaders, 0*inf/NaN vira NaN).
+- Piso de VRAM do shadow-slab do #169 NAO portado: nesta base o
+  slab ja e incondicional, o ganho ja esta embutido.
+- user.ps1: FG off ate fps estavel, texture_detail 2 niveis,
+  frame_rate 30.
+
+Proximo ganho grande, ainda nao feito: reativar mesh batching no
+legado com seguranca (foi desligado apos crash na entrada do
+mundo) e copyback assincrono.

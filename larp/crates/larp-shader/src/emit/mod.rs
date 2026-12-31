@@ -276,6 +276,18 @@ pub fn join_edges() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| windows_switch("LARP_JOIN_EDGES"))
 }
+
+/// `LARP_LEGACY_MUL_ADD_ZERO`: the legacy product as `a * b + 0.0` instead
+/// of two compares, an or and a select. Opt-in only (`1`): `0 * inf` and
+/// NaN inputs yield NaN where the exact form yields +0, so it can leave
+/// point artefacts. Measured +4% stacked on RX 580 2048SP by lucabae
+/// (cgz12345/vodka-legacy#169, GPL-3.0); part of the translation, so the
+/// shader cache keys on it ([`crate::SWITCHES`]) and turning it on
+/// recompiles shaders.
+pub fn legacy_mul_add_zero() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("LARP_LEGACY_MUL_ADD_ZERO").is_ok_and(|v| v.trim() == "1"))
+}
 /// The clean-up passes that run over a translated program before it is
 /// written (`bitcode::opt`): a set of that module's pass bits. Every pass
 /// is exact, so the switch is for telling a translator fault from a

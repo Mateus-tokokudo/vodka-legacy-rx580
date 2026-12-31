@@ -93,6 +93,8 @@ use windows::Win32::Graphics::Direct3D12::{
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT, DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_SAMPLE_DESC};
 use windows::Win32::Graphics::Dxgi::IDXGISwapChain3;
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
+use windows::Win32::System::Threading::{CreateEventW, ResetEvent, WaitForSingleObject};
 use windows::core::Interface;
 
 use crate::dlss::{Map, Params, init_result_text, result_text, succeeded};
@@ -1413,6 +1415,9 @@ struct Presenting {
     /// The size and format of the swap chain's buffers.
     window: ([u32; 2], DXGI_FORMAT),
     fence: ID3D12Fence,
+    /// Event the fence signals, so waiting does not poll (ported from
+    /// lucabae, cgz12345/vodka-legacy#169, GPL-3.0).
+    wait_event: HANDLE,
     /// The value last signalled behind a list of ours.
     sent: u64,
     lists: Vec<OwnList>,
@@ -1452,6 +1457,15 @@ struct Presenting {
 
 // SAFETY: host objects that are free-threaded (a swap chain, a fence, lists
 // used by whoever holds the lock) and plain values.
+impl Drop for Presenting {
+    fn drop(&mut self) {
+        // SAFETY: our own event, closed once here.
+        unsafe {
+            let _ = CloseHandle(self.wait_event);
+        }
+    }
+}
+
 unsafe impl Send for Presenting {}
 // SAFETY: two integers that name NGX objects, used under `crate::dlss::lock`.
 unsafe impl Send for NgxFeature {}
@@ -1512,6 +1526,8 @@ fn frame_generation_backpressure_waits_only_at_capacity() {
 
 impl Presenting {
     fn wait_value(&self, target: u64) {
+        // Event wait instead of 200us polling (lucabae, #169): on a slow
+        // translated CPU the polling itself competes with the title.
         let until = Instant::now() + Duration::from_secs(10);
         while self.completed() < target {
             if Instant::now() >= until {
@@ -1519,17 +1535,35 @@ impl Presenting {
                     "frame generation: timed out waiting for fence {target}; context and textures still in use"
                 ));
             }
-            std::thread::sleep(Duration::from_micros(200));
+            // SAFETY: our fence and event; rechecked above each round, so a
+            // stale signal only costs one extra loop.
+            let armed = unsafe {
+                let _ = ResetEvent(self.wait_event);
+                self.fence.SetEventOnCompletion(target, self.wait_event).is_ok()
+            };
+            if armed {
+                let left = until.saturating_duration_since(Instant::now());
+                let slice = left.min(Duration::from_millis(100)).as_millis().max(1) as u32;
+                // SAFETY: our own event.
+                unsafe {
+                    WaitForSingleObject(self.wait_event, slice);
+                }
+            } else {
+                std::thread::sleep(Duration::from_micros(200));
+            }
         }
     }
 
     fn new(host: &Host, swap_chain: &IDXGISwapChain3, window: ([u32; 2], DXGI_FORMAT)) -> Option<Presenting> {
         // SAFETY: plain object creation.
         let fence = unsafe { host.device.CreateFence::<ID3D12Fence>(0, D3D12_FENCE_FLAG_NONE) }.ok()?;
+        // SAFETY: plain event creation; failure makes FG unavailable.
+        let wait_event = unsafe { CreateEventW(None, false, false, None) }.ok()?;
         Some(Presenting {
             swap_chain: swap_chain.clone(),
             window,
             fence,
+            wait_event,
             sent: 0,
             lists: Vec::new(),
             pictures: None,
