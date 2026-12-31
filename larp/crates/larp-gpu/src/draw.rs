@@ -8602,6 +8602,14 @@ impl State {
                 );
             }
         }
+        // A mesh pipeline without emulation on a legacy-barrier host has no
+        // native mesh shaders to fall back to: never record a native
+        // DISPATCH_MESH ExecuteIndirect there (the driver may accept the
+        // signature and only reject the command at Close()).
+        if kind == MESH && p.mesh_emu.is_none() && crate::barriers::legacy::enabled() {
+            why("mesh pipeline without emulation on legacy-barrier host");
+            return false;
+        }
         list.flush_mesh_emu();
         let Some(signature) = matches!(kind, DRAW | INDEXED | DISPATCH | MESH)
             .then(|| host_signature(kind, stride))
