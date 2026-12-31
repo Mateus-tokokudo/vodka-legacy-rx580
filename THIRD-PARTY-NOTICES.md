@@ -9,3 +9,11 @@ LARP/Vodka contributors retain their respective authorship and notices. See [sou
 The Windows distribution contains the GPLv3 license as `LICENSE`, and a corresponding source archive for the exact build revision is provided separately with the release assets. The source archive includes the vendored LARP source, patch series, build scripts, shader sources and launchers. Pinned dependency acquisition is documented in the repository.
 
 Bundled third-party runtimes have their own licensing terms, not a blanket GPL grant: FidelityFX notices are in `fidelityfx/`, and DittoSR notices, component licenses and source provenance are in `dittosr/`. The DirectX Agility SDK and other upstream dependency notices remain with their respective distributions. Game executables, data, saves and compiled game-specific pipeline caches are not distributed.
+
+Skip-group shader-hash lists and the `%<n>` rate convention in
+`larp/crates/larp-gpu/src/pipeline.rs` are transplanted from
+Victory / Old Wolf ([bymsec/victory-rx580](https://github.com/bymsec/victory-rx580),
+the RX 580 fork of Simo's fork of [Marvisak's VIctory](https://github.com/Marvisak/VIctory)),
+GPL-3.0. Only the cosmetic groups (`ao`, `fogvol`, `cloudbake`,
+`farshadow`, `cableshadow`, `killfx`, `sptrace`, `sprays`,
+`probegather`) are embedded; see `rx580-ivybridge/README.md`.

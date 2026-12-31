@@ -6,7 +6,6 @@
     "LARP_KEEP_DRAWN_PIPELINES": "1",
     "LARP_KEEP_WORLD_LOAD": "1",
     "LARP_PIPELINE_WAIT_MS": "8",
-    "LARP_D3D12_DRED": "1",
     "LARP_AIM_VIGNETTE": "0",
     "LARP_AMD_GLASS_PREPASS": "0",
     "LARP_DARK_EDGES": "0",
@@ -14,8 +13,7 @@
     "LARP_HEAT_HAZE": "0",
     "LARP_VIGNETTE": "0",
     "LARP_MESH_EMU_BATCH": "0",
-    "LARP_CLOSE_TRACE": "1",
-    "LARP_D3D12_DEBUG": "1"
+    "LARP_SKIP_GROUPS": "safe"
   },
   "launcher": {
     "stream_budget": "default",
@@ -31,8 +29,9 @@
     "NAO definir LARP_PRELOAD_THREADS=2: sobrescreve o automatico (6 workers com 20 GB, teto AMD 8 no menu). Deixar sem definir, ou 6.",
     "LARP_ON_DEMAND_PIPELINES e LARP_PIPELINE_ASYNC_GRAPHICS nao existem neste build (no-op do launcher); remover.",
     "Cache de pipelines ja e persistente em disco (blobs + warm manifest): a 2a rodada pula 85783/88491 pelo manifest; nao apagar a pasta cache entre testes.",
-    "Sem skip groups do Victory: o legacy tem settings proprios; nao cortar water (quebrou missao no Victory).",
     "LARP_MESH_EMU_BATCH=0: no caminho legado/Polaris o batch de mesh gravou comando invalido e o Close() falhou com 0x80004005 quando o mundo comecou a emitir mesh (log 31/12/2026, mesh_flushes=6). O runtime agora tambem desliga o batch por padrao no legado; =1 forca de volta so para teste.",
-    "Diagnostico ate renderizar: LARP_CLOSE_TRACE=1 + LARP_D3D12_DEBUG=1 nomeiam o comando invalido se o Close() falhar de novo; tirar depois que o mundo abrir (debug layer custa performance)."
+    "LARP_SKIP_GROUPS=safe: grupos cosmeticos do Victory/Old Wolf (bymsec/Simo/Marvisak, GPL-3.0); off volta. Fora: water/shadow/bvhskin/probes/spfilter/spinject.",
+    "Diagnostico fora do perfil de performance: breadcrumb DRED ja e padrao no legado, marker por comando e opt-in (LARP_DRED_MARKERS=1); DEBUG/CLOSE_TRACE so na rodada de crash (bloco comentado no user.ps1).",
+    "LARP_TEXTURE_AT_CACHE padrao ligado no legado (=0 desliga); LARP_LEGACY_COPY_BATCH=1 e LARP_MESH_FAST=1 sao A/B opt-in, um por vez."
   ]
 }
